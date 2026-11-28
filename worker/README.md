@@ -20,6 +20,27 @@ Without this the request rules apply but no one is counted.
 2. Workers & Pages > `ria-scorer` > Settings > Bindings > Add > KV namespace.
    Variable name `LIMITS`, namespace `ria-scorer-limits`. Deploy.
 
+## Turn on the pictures (once)
+
+The scorer shows pictures of the site it scored: its home page, the same
+page on a phone, and up to three of the pages it read. The relay takes them
+with Cloudflare's Browser Run. Without this step the scorer works exactly as
+before and shows no pictures.
+
+1. Deploy the current `ria-scorer.js` (above).
+2. Workers & Pages > `ria-scorer` > Settings > Bindings > Add > Browser Run
+   (it may be listed as Browser Rendering). Variable name `BROWSER`. Deploy.
+
+If the account has no such binding to add, the relay can use Cloudflare's
+API instead: set `CF_ACCOUNT_ID` (a plain variable, the account's id) and
+`BROWSER_TOKEN` (a secret: an API token with the one permission
+"Browser Run - Edit"). The token is never put in this repository or a chat.
+
+A free Workers account gets ten minutes of browser time a day and one
+picture every ten seconds (Cloudflare's limits, read 2026-11-27). The scorer
+asks for them one at a time and waits between them. A picture taken is kept
+for a week in the `LIMITS` namespace, so the same page is not taken twice.
+
 ## Settings
 
 Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
@@ -31,12 +52,18 @@ Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
 | `LOOKUPS_PER_DAY` | Per visitor: a firm's name looked up for its website (the scorer's "Is this the right one?"). | 8 |
 | `RESUMES_PER_DAY` | Per visitor: resume reads. | 4 |
 | `DAILY_TOTAL` | All visitors together, every kind. | 150 |
+| `SHOTS_PER_DAY` | Per visitor: pictures taken of scored sites (a kept one is not counted). | 16 |
+| `SHOTS_TOTAL` | All visitors together: pictures taken. | 120 |
 | `TRUSTED_IPS` | Comma-separated addresses that are not held to the per-visitor allowance. | none |
 
 A visitor is a network address. Everyone on one office or conference
 network shares an allowance, which is why the defaults are generous.
 
 ## What it refuses
+
+A picture is one more request it takes, and only this: `{ "shot": { "url",
+"view" } }`, a public `https` page by name (no address by number, no port, no
+sign-in, nothing local), at one of two fixed sizes, answered as a JPEG.
 
 Anything that is not one of the five requests the site's tools make (a
 website score, a LinkedIn score, a firm's name looked up for its website, an

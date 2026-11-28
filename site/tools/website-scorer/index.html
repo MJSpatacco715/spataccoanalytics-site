@@ -268,6 +268,33 @@
   .res-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
   .res-chips span { padding: 0.125rem 0.625rem; border: 1px solid var(--border); border-radius: 1.25rem; font-size: max(0.75rem,var(--tfloor,0px)); color: var(--text-mid); background: rgba(var(--lift),0.04); }
   .res-chips:empty { display: none; }
+  /* Pictures of the site scored: its home page in front, the same page on a phone and the pages read fanned behind it.
+     (The owner, 2026-11-28: "I am not seeing the (desired) screenshot of main page and the cards around it".) They are
+     taken by the relay while the score runs and stand in the header's empty middle, so nothing below moves down. */
+  .res-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+  .res-shots { flex: none; position: relative; width: 16.5rem; height: 5.75rem; }
+  /* with pictures over it the date and the scope share one line, so the header is no taller than the firm beside it */
+  .res-side.has-shots .res-meta { display: flex; gap: 0.625rem; align-items: baseline; white-space: nowrap; line-height: 1.4; }
+  .res-side.has-shots .res-meta > div:nth-child(2) { display: none; }
+  .res-side.has-shots #res-scope-label { margin-top: 0 !important; }
+  .res-shots[hidden] { display: none; }
+  .shot { position: absolute; top: 0.25rem; left: 0; width: 8.5rem; height: 5.3125rem; padding: 0; border: 1px solid var(--border); border-radius: 0.375rem; overflow: hidden; background: #fff; cursor: zoom-in; box-shadow: 0 0.5rem 1.25rem rgba(0,0,0,0.35); transition: transform .2s ease; transform-origin: 50% 100%; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .shot.s1 { left: 2.125rem; transform: rotate(4deg); z-index: 4; }
+  .shot.s2 { left: 4.25rem; transform: rotate(8deg); z-index: 3; }
+  .shot.s3 { left: 6.375rem; transform: rotate(12deg); z-index: 2; }
+  .shot.s0 { z-index: 6; }
+  .shot.phone { left: auto; right: 0; top: 0.375rem; width: 2.625rem; height: 5.25rem; border-radius: 0.5rem; z-index: 7; transform: rotate(5deg); }
+  .shot:hover, .shot:focus-visible { transform: translateY(-0.125rem) rotate(0deg); z-index: 9; outline: none; border-color: var(--teal); }
+  @media (prefers-reduced-motion: reduce) { .shot { transition: none; } }
+  .shot-view { position: fixed; inset: 0; z-index: 2000; background: rgba(8,14,24,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 1.25rem; }
+  .shot-view[hidden] { display: none; }
+  .shot-view img { max-width: min(100%, 70rem); max-height: calc(100vh - 7rem); border-radius: 0.5rem; background: #fff; box-shadow: 0 1.25rem 3.75rem rgba(0,0,0,0.5); cursor: pointer; }
+  .shot-view-bar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: center; font-size: 0.9375rem; color: #EEF2F7; }
+  .shot-view-bar a { color: #4FE0E0; }
+  .shot-view-bar button { font: inherit; font-weight: 600; color: #0C1626; background: #4FE0E0; border: 0; border-radius: 0.25rem; padding: 0.5rem 0.875rem; cursor: pointer; }
+  .pdf-done { text-align: center; margin-top: 0.75rem; font-size: max(0.875rem,var(--tfloor,0px)); color: var(--text-mid); }
+  .pdf-done:empty { display: none; }
   .res-meta { text-align: right; font-size: max(0.75rem,var(--tfloor,0px)); color: var(--text-light); line-height: 1.7; }
 
   /* SCORE OVERVIEW */
@@ -393,6 +420,7 @@
     .card { padding: 1.5rem 1.25rem; }
     .unlock-card { padding: 1.5rem 1.25rem; }
     .res-meta { text-align: left; }
+    .res-side { align-items: flex-start; width: 100%; }
   }
   /* a phone: the menu is two rows tall there */
   @media (max-width: 560px) {
@@ -572,10 +600,13 @@
           <div class="res-chips" id="res-chips"></div>
         </div>
       </div>
+      <div class="res-side">
+      <div class="res-shots" id="res-shots" hidden aria-label="Pictures of the site scored"></div>
       <div class="res-meta">
         <div id="res-date">&nbsp;</div>
         <div>Spatacco Analytics LLC</div>
         <div id="res-scope-label" style="color:var(--teal);font-weight:600;font-size:max(0.6875rem,var(--tfloor,0px));letter-spacing:0.1em;text-transform:uppercase;margin-top:0.125rem;">&nbsp;</div>
+      </div>
       </div>
     </div>
 
@@ -653,6 +684,11 @@
       <button class="btn-outline" id="btn-restart">Score Another Site</button>
     </div>
     <p class="pdf-error gated" id="pdf-error" role="status"></p>
+    <p class="pdf-done gated" id="pdf-done" role="status"></p>
+    <div class="shot-view" id="shot-view" hidden role="dialog" aria-modal="true" aria-label="Picture of the site">
+      <img id="shot-view-img" alt="">
+      <div class="shot-view-bar"><span id="shot-view-label"></span><a id="shot-view-link" target="_blank" rel="noopener">Open this page</a><button type="button" id="shot-view-next">Next picture</button><button type="button" id="shot-view-close">Close</button></div>
+    </div>
 
   </div>
 
@@ -1010,6 +1046,80 @@ function readPages(p, site) {
   });
   return out;
 }
+
+// ── PICTURES OF THE SITE ─────────────────────────────────────────
+// The relay takes them ({ shot: { url, view } }, a JPEG back). They are asked for one at a time, the home page as
+// soon as the address is known, so they arrive while the score is still running; the browser service lets a free
+// account take one every ten seconds, so a picture really taken is followed by a pause, and one the relay had kept
+// (it answers at once) is not. Anything that goes wrong only means fewer pictures: the score never waits on one.
+const SHOT_GAP = 10500, SHOT_PAGES = [["team","Team page"],["services","Services page"],["contact","Contact page"],["disclosures","Disclosures page"]];
+const shots = { run: 0, list: [], tail: Promise.resolve(), off: false };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+function shotReset() { shots.run++; shots.list.forEach((x) => URL.revokeObjectURL(x.src)); shots.list = []; shots.tail = Promise.resolve(); drawShots(); }
+async function shotFetch(url, view) {
+  const res = await fetch(WORKER_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ shot:{ url, view } }) });
+  if (!res.ok) { const e = new Error("no picture"); e.status = res.status; throw e; }
+  const b = await res.blob();
+  if (!/^image\//.test(b.type) || !b.size) throw new Error("not a picture");
+  return URL.createObjectURL(b);
+}
+function shotQueue(jobs) {
+  const run = shots.run;
+  shots.tail = shots.tail.then(async () => {
+    for (const j of jobs) {
+      if (run !== shots.run || shots.off || shots.list.length >= 5) return;
+      if (shots.list.some((x) => x.url === j.url && x.view === j.view)) continue;
+      const began = Date.now();
+      try {
+        const src = await shotFetch(j.url, j.view);
+        if (run !== shots.run) { URL.revokeObjectURL(src); return; }
+        shots.list.push({ ...j, src }); drawShots();
+      } catch (e) {
+        if (e.status === 503 || e.status === 403 || e.status === 400) { shots.off = true; return; }      // not set up, or not for us: ask no more
+      }
+      if (Date.now() - began > 2000) await pause(SHOT_GAP);
+    }
+  }).catch(() => {});
+}
+function shotsBegin(site) { shotReset(); if (site) shotQueue([{ url:site, view:"desk", label:"Home page" }, { url:site, view:"phone", label:"Home page on a phone" }]); }
+function shotsPages(pages) {
+  const jobs = SHOT_PAGES.filter(([k]) => pages && pages[k]).slice(0, 3).map(([k, label]) => ({ url:pages[k], view:"desk", label }));
+  if (jobs.length) shotQueue(jobs);
+}
+function drawShots() {
+  const box = $("res-shots"); if (!box) return;
+  box.textContent = "";
+  let desk = 0;
+  shots.list.forEach((x, i) => {
+    const b = document.createElement("button"), im = document.createElement("img");
+    b.type = "button"; b.className = "shot " + (x.view === "phone" ? "phone" : "s" + Math.min(desk++, 3));
+    b.title = x.label; b.setAttribute("aria-label", x.label + ": see it larger");
+    im.src = x.src; im.alt = ""; b.appendChild(im);
+    b.addEventListener("click", () => shotOpen(i));
+    box.appendChild(b);
+  });
+  box.hidden = !shots.list.length;
+  box.parentElement.classList.toggle("has-shots", shots.list.length > 0);
+}
+let shotAt = 0;
+function shotOpen(i) {
+  const x = shots.list[i]; if (!x) return;
+  shotAt = i;
+  $("shot-view-img").src = x.src; $("shot-view-img").alt = x.label;
+  $("shot-view-label").textContent = x.label;
+  $("shot-view-link").href = x.url;
+  $("shot-view-next").hidden = shots.list.length < 2;
+  $("shot-view").hidden = false; $("shot-view-close").focus();
+}
+const shotClose = () => { $("shot-view").hidden = true; };
+const shotNext = () => shotOpen((shotAt + 1) % shots.list.length);
+document.addEventListener("DOMContentLoaded", () => {
+  $("shot-view-close").addEventListener("click", shotClose);
+  $("shot-view-next").addEventListener("click", shotNext);
+  $("shot-view-img").addEventListener("click", shotNext);
+  $("shot-view").addEventListener("click", (e) => { if (e.target === $("shot-view")) shotClose(); });
+  document.addEventListener("keydown", (e) => { if ($("shot-view").hidden) return; if (e.key === "Escape") shotClose(); if (e.key === "ArrowRight") shotNext(); });
+});
 
 // Scores stay whole numbers inside their range, whatever came back.
 function clampScore(v, max) {
@@ -1403,6 +1513,7 @@ $("btn-analyze").addEventListener("click", async () => {
   $("legend-bar").classList.add("hidden");
   $("screen-hero").classList.add("hidden");
   showOnly("screen-progress");
+  shotsBegin(scope === "linkedin" ? "" : website);
 
   try {
     let result = {};
@@ -1451,6 +1562,7 @@ $("btn-analyze").addEventListener("click", async () => {
     const known = knownLead();
     $("screen-results").classList.toggle("locked", !known);
     shown = [result, scope, website]; renderResults(result, scope, website);
+    shotsPages(result.pages);
     track("score", { website, linkedin: result.linkedin_url || linkedin || "", found: runFound, firm_scored: result.firm_name || "",
       score: appState.total, score_max: appState.totalMax, tier: appState.tier, held_from: appState.held || "",
       flags: (result.flags || []).map(f => ({ kind:f.kind, text:f.text })), profile: result.profile || {}, scores: result.scores || {}, known: !!known });
@@ -1484,6 +1596,8 @@ $("btn-gate-submit").addEventListener("click", async () => {
   rememberLead(name,email,firm);
   $("screen-results").classList.remove("locked");
   $("res-summary").scrollIntoView({ behavior:"smooth", block:"center" });
+  // the report they asked for comes to them: on a computer the scorecard downloads by itself (a phone needs a press)
+  if (!(window.matchMedia && matchMedia("(pointer: coarse)").matches)) $("btn-pdf").click();
 });
 
 // ── PDF ───────────────────────────────────────────────────────────
@@ -1719,8 +1833,38 @@ async function generatePDF() {
   }
 
   const fn = (firm.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "") || "Digital-Presence") + "_Scorecard_" + new Date().toISOString().slice(0,10) + ".pdf";
-  doc.save(fn);
+  return deliverPdf(doc, fn);
 }
+
+// Handing the scorecard over without losing the visitor (the owner, 2026-11-28: "it should auto download the pdf and
+// offer them chance to save. return to site ... currently lost"). On a computer it is downloaded and the page stays
+// where it is. On a phone a downloaded PDF used to open over the page, with no way back: there it goes to the phone's
+// own share sheet (Save to Files, Mail, Messages), or, where a phone has none, opens in a tab of its own.
+async function deliverPdf(doc, fn) {
+  const phone = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  if (!phone) { doc.save(fn); return { how:"saved", name:fn }; }
+  const blob = doc.output("blob");
+  try {
+    const file = new File([blob], fn, { type:"application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files:[file] })) {
+      await navigator.share({ files:[file], title:fn });
+      return { how:"shared", name:fn };
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return { how:"closed", name:fn };       // the sheet was opened and put away
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.download = fn;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return { how:"opened", name:fn };
+}
+const PDF_SAID = {
+  saved: (n) => "Your scorecard was downloaded as " + n + ". It is in your Downloads folder, and you are still on your results.",
+  shared: () => "Your scorecard was handed to your phone. You are still on your results.",
+  closed: () => "Nothing was saved. Press the button again whenever you want the scorecard.",
+  opened: () => "Your scorecard opened in its own tab. This page is still here with your results.",
+};
 
 // ── THE OWNER'S RECORD ───────────────────────────────────────────
 // Each thing a visitor does here is told to this site (score/run.php), which keeps it for
@@ -1778,12 +1922,14 @@ const loadPdfLib = () => pdfLib || (pdfLib = new Promise((ok, no) => {
 $("btn-pdf").addEventListener("click", async () => {
   const b = $("btn-pdf"), was = b.innerHTML, say = $("pdf-error");
   b.disabled = true; b.textContent = "Preparing your PDF\u2026"; say.textContent = "";
-  try { await loadPdfLib(); await generatePDF(); }
+  $("pdf-done").textContent = "";
+  try { await loadPdfLib(); const got = await generatePDF(); if (got && PDF_SAID[got.how]) $("pdf-done").textContent = PDF_SAID[got.how](got.name); }
   catch (e) { say.textContent = "The PDF could not be prepared. Please try again, or write to us and we will send it to you."; }
   b.innerHTML = was; b.disabled = false;
 });
 $("btn-restart").addEventListener("click", ()=>{
   runId = newRun(); runTyped = ""; runFound = "typed";      // scoring another site is a run of its own
+  shotReset(); $("pdf-done").textContent = "";
   appState={websiteUrl:"",linkedinUrl:"",scope:"both",result:null,leadName:"",leadEmail:"",leadFirm:""};
   ["inp-website","inp-linkedin","gate-name","gate-email","gate-firm","gate-website2"].forEach(id=>$(id).value="");
   $("screen-results").classList.remove("locked");

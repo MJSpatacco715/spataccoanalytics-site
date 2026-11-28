@@ -683,6 +683,20 @@ lives and says which pieces are not in this repo yet.
   logo that will not load gives way to the site's icon and then to the firm's
   initials (`showLogo`). The record and the lead keep the profile
   (`lead_profile`), for the CRM.
+  Pictures of the site stand at the header's right (the owner, 2026-11-28: "I
+  am not seeing the (desired) screenshot of main page and the cards around
+  it"): the home page in front, the same page on a phone, and up to three of
+  the pages the score read (team, services, contact, disclosures, on that
+  site only) fanned behind it. The relay takes them (`{ shot: { url, view } }`,
+  Cloudflare's Browser Run through the Worker's `BROWSER` binding, a JPEG
+  back, kept a week, counted on `SHOTS_PER_DAY` and `SHOTS_TOTAL`), one at a
+  time from the moment the address is known, with a ten second pause after one
+  really taken because a free account is allowed one every ten seconds. A
+  press opens one larger. With them the date and the scope share a line, so
+  the header is no taller and the score and the call to action stay on the
+  first screen. The score never waits on a picture, and a relay with no
+  browser bound answers "not set up": then there are no pictures, no empty
+  box, and it is not asked again. They are not in the PDF.
   What to do about it comes straight under the score. It was the last thing on
   the page; the owner: "the what to do about it and call to action are too low.
   prospect shouldn't be dragged to the bottom of the page to buy if they like
@@ -703,6 +717,15 @@ lives and says which pieces are not in this repo yet.
   library as it is drawn and fails if a word is one the typeface cannot draw,
   if words are set over words, or if a bar runs through a line. When its layout
   changes, make one and look at it.
+  The scorecard reaches the visitor without losing them (the owner, 2026-11-28:
+  "it should auto download the pdf and offer them chance to save. return to
+  site ... currently lost"). On a computer it downloads by itself when the
+  results are unlocked, and again on the button, and the page stays where it
+  is with a line saying where the file went. On a phone a downloaded PDF used
+  to open over the page with no way back, so there the button hands it to the
+  phone's share sheet (Save to Files, Mail, Messages), or opens it in a tab of
+  its own where a phone has none (`deliverPdf`). A phone is not sent one
+  unasked: a share sheet needs a press.
   The PDF library is the site's own file, `site/js/vendor/jspdf-4.2.1.umd.min.js`
   (MIT, its licence beside it), fetched when the button is first pressed. It was
   a script from another site's server in the page's head, loaded by every
