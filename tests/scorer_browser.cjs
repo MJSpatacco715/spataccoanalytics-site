@@ -29,19 +29,26 @@ const FOUND = JSON.stringify({ candidates: [
   { name: 'No Site Partners', website: 'not a site', location: '', confidence: 80, why: ['Nothing to score'] },
 ] });
 
+const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'C', 'contact-photo.jpg'));
+
 (async () => {
   const browser = await chromium.launch();
   // One page with the relay stood in for. `answer` decides what a lookup gets; every request is kept.
   const open = async (opts, answer) => {
     const ctx = await browser.newContext(opts);
     const page = await ctx.newPage();
-    const sent = [], errors = [];
+    const sent = [], errors = [], shotAsks = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await page.route(/ria-scorer\.[a-z-]+\.workers\.dev/, async (route) => {
       const req = route.request();
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
       const body = JSON.parse(req.postData() || '{}');
+      // a picture of the site: stood in for too. Off unless a check turns it on, as on a relay with no browser bound.
+      if (body.shot) {
+        shotAsks.push(body.shot);
+        return route.fulfill(open.shots ? { status: 200, contentType: 'image/jpeg', headers: { 'Access-Control-Allow-Origin': '*' }, body: SHOT_JPEG } : refuses(503, 'Pictures are not set up on this relay.'));
+      }
       const c = body.messages && body.messages[0] ? body.messages[0].content : '';
       const text = typeof c === 'string' ? c : '';
       sent.push({ text, body });
@@ -55,7 +62,7 @@ const FOUND = JSON.stringify({ candidates: [
     await page.route(/\/score\/run\.php/, (r) => { try { runs.push(JSON.parse(r.request().postData() || '{}')); } catch (e) { runs.push({ kind: 'unreadable' }); } return r.fulfill(open.recorder ? open.recorder() : { status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await page.route(/\/score\/lead\.php/, (r) => { try { leads.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await page.goto(base + '/tools/website-scorer/?scope=website&utm_source=test', { waitUntil: 'load' });
-    return { ctx, page, sent, errors, runs, leads };
+    return { ctx, page, sent, errors, runs, leads, shotAsks };
   };
   // The scorer wears the site's look (the owner, 2026-11-27: "scorer has a bland SA logo and all white
   // screen ... feels imported, rather than in house. match the visual style of the scorer to the overall
@@ -307,6 +314,7 @@ const FOUND = JSON.stringify({ candidates: [
     await page.route(/ria-scorer\.[a-z-]+\.workers\.dev/, async (route) => {
       const req = route.request();
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
+      if (JSON.parse(req.postData() || '{}').shot) return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"error":{"message":"not set up"}}' });
       const c = (JSON.parse(req.postData() || '{}').messages || [{}])[0].content; const text = typeof c === 'string' ? c : '';
       sent.push(text);
       if (text.startsWith(FIND)) { await waited; return route.fulfill(says(FOUND)); }
@@ -575,6 +583,50 @@ const FOUND = JSON.stringify({ candidates: [
         small: [...document.querySelectorAll('.res-firm-line, .res-firm-line a, #res-chips span, #next-band p, #next-band a')].filter((e) => fs(e) < 13).length, bandIn: band.getBoundingClientRect().right <= window.innerWidth }; });
     check('a logo that will not load leaves the firm\'s initials in its place (' + m.letters + '), and on a phone the header and the call to action keep to the screen with nothing under 13px', m.mono && m.letters === 'PS' && m.wide && m.bandIn && m.small === 0);
     await b.ctx.close();
+    open.scored = null;
+  }
+
+  // Pictures of the site scored (the owner, 2026-11-28: "I am not seeing the (desired) screenshot of main page and the
+  // cards around it"): the home page in front, the same page on a phone and the pages read fanned behind it, at the
+  // header's right so nothing under it moves; and with no browser on the relay, nothing at all, and nothing broken.
+  {
+    open.scored = JSON.stringify(Object.assign(JSON.parse(SCORED), { pages: { team: 'https://www.shots.example/team', services: 'https://www.shots.example/services', contact: 'https://other.example/contact' } }));
+    open.shots = true;
+    const a = await open({ viewport: { width: 1255, height: 607 } }, () => says(FOUND));
+    await type(a.page, 'www.shots.example');
+    await a.page.waitForSelector('#screen-results:not(.hidden)', { timeout: 15000 }).catch(() => {});
+    await a.page.waitForFunction(() => document.querySelectorAll('#res-shots .shot').length >= 4, null, { timeout: 8000 }).catch(() => {});
+    const g = await a.page.evaluate(() => { const box = document.getElementById('res-shots'), head = document.querySelector('.res-header').getBoundingClientRect(), band = document.getElementById('next-band').getBoundingClientRect();
+      const cards = [...box.querySelectorAll('.shot')], r = box.getBoundingClientRect(), firm = document.querySelector('.res-firm').getBoundingClientRect(), meta = document.querySelector('.res-meta').getBoundingClientRect();
+      return { n: cards.length, phone: cards.filter((c) => c.classList.contains('phone')).length, loaded: cards.every((c) => c.querySelector('img').naturalWidth > 0), front: cards[0] && getComputedStyle(cards[0]).zIndex,
+        inHead: r.top >= head.top - 1 && r.bottom <= head.bottom + 1, between: r.left >= firm.right - 1 && r.bottom <= meta.top + 1, bandBottom: band.bottom, vh: innerHeight, wide: document.documentElement.scrollWidth <= innerWidth }; });
+    check('the relay is asked for the home page, the same page on a phone, and the pages the score read on that site, one at a time (' + a.shotAsks.map((x) => x.view + ' ' + x.url.replace('https://www.shots.example', '')).join(', ') + ')',
+      a.shotAsks.length === 4 && a.shotAsks[0].view === 'desk' && a.shotAsks[0].url === 'https://www.shots.example' && a.shotAsks[1].view === 'phone' && a.shotAsks.slice(2).every((x) => x.view === 'desk' && /^https:\/\/www\.shots\.example\/(team|services)$/.test(x.url)));
+    check('the pictures stand fanned in the header, the home page in front and the phone beside it (' + g.n + ' cards)', g.n === 4 && g.phone === 1 && g.loaded && Number(g.front) > 4);
+    check('they sit at the header\'s right, beside the firm and over the date, and the score and the call to action are still on the first screen (the band ends at ' + Math.round(g.bandBottom) + ' of ' + g.vh + ')', g.inHead && g.between && g.wide && g.bandBottom <= g.vh);
+    await a.page.click('#res-shots .shot.s0');
+    const v = await a.page.evaluate(() => ({ open: !document.getElementById('shot-view').hidden, label: document.getElementById('shot-view-label').textContent, link: document.getElementById('shot-view-link').href }));
+    await a.page.click('#shot-view-next');
+    const v2 = await a.page.evaluate(() => document.getElementById('shot-view-label').textContent);
+    await a.page.keyboard.press('Escape');
+    check('a press opens a picture larger with its name and its page, Next goes on to the next, and Escape closes it', v.open && v.label === 'Home page' && v.link === 'https://www.shots.example/' && v2 && v2 !== 'Home page' && await a.page.evaluate(() => document.getElementById('shot-view').hidden));
+    check('nothing went wrong on the page while the pictures were taken', a.errors.length === 0);
+    await a.ctx.close();
+    // a phone: the pictures take a row of their own under the firm and keep to the screen
+    const b = await open({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }, () => says(FOUND));
+    await type(b.page, 'www.shots.example');
+    await b.page.waitForSelector('#screen-results:not(.hidden)', { timeout: 15000 }).catch(() => {});
+    await b.page.waitForFunction(() => document.querySelectorAll('#res-shots .shot').length >= 4, null, { timeout: 8000 }).catch(() => {});
+    const pm = await b.page.evaluate(() => { const r = document.getElementById('res-shots').getBoundingClientRect(); return { n: document.querySelectorAll('#res-shots .shot').length, in: r.left >= 0 && r.right <= innerWidth, wide: document.documentElement.scrollWidth <= innerWidth }; });
+    check('on a phone the pictures keep to the screen (' + pm.n + ' cards)', pm.n === 4 && pm.in && pm.wide);
+    await b.ctx.close();
+    open.shots = false;
+    const c = await open({ viewport: { width: 1255, height: 607 } }, () => says(FOUND));
+    await type(c.page, 'www.shots.example');
+    await c.page.waitForSelector('#screen-results:not(.hidden)', { timeout: 15000 }).catch(() => {});
+    await c.page.waitForTimeout(400);
+    check('with no browser on the relay there are no pictures, no empty box and no error: it is asked once and not again', await c.page.evaluate(() => document.getElementById('res-shots').hidden) && c.shotAsks.length === 1 && c.errors.length === 0);
+    await c.ctx.close();
     open.scored = null;
   }
 

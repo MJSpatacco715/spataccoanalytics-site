@@ -3,7 +3,7 @@
 // whole day; and stops when the count cannot be kept.
 //   node tests/worker_test.mjs
 import fs from 'node:fs';
-import worker, { admit } from '../worker/ria-scorer.js';
+import worker, { admit, shotAsk } from '../worker/ria-scorer.js';
 
 let n = 0, fails = 0;
 const check = (name, cond) => { n++; if (!cond) { fails++; console.log('FAIL ' + name); } };
@@ -115,6 +115,37 @@ check('when the count cannot be kept, nothing is passed on', r.status === 429 &&
 env = { ANTHROPIC_API_KEY: 'k' };
 r = await call(env, score, SITE);
 check('with no counter bound, the request rules still apply and the tools still work', r.status === 200 && (await call(env, { model: 'claude-sonnet-5-5', max_tokens: 5, messages: user('hi') }, SITE)).status === 400);
+
+// --- a picture of a scored site's page
+const shotOf = (url, view = 'desk') => ({ shot: { url, view } });
+check('a picture is asked for a public https page by name, at one of the two sizes', shotAsk(shotOf('https://www.example-advisors.com/team?x=1#top')).url === 'https://www.example-advisors.com/team?x=1' && shotAsk(shotOf('https://a.co/', 'phone')).view === 'phone' && shotAsk(score) === null);
+for (const [why, bad] of [['http', shotOf('http://example-advisors.com/')], ['an address by number', shotOf('https://203.0.113.5/')], ['a port', shotOf('https://example-advisors.com:8443/')], ['a sign-in', shotOf('https://u:p@example-advisors.com/')], ['a local name', shotOf('https://intranet.local/')], ['a bare name', shotOf('https://localhost/')], ['another size', shotOf('https://example-advisors.com/', 'huge')], ['an extra part', { shot: { url: 'https://example-advisors.com/', view: 'desk', fullPage: true } }], ['a second request beside it', { shot: { url: 'https://example-advisors.com/', view: 'desk' }, model: 'x' }], ['a script address', shotOf('javascript:alert(1)')]]) {
+  check('a picture is refused for ' + why, !!(shotAsk(bad) || {}).error);
+}
+const JPEG = new Uint8Array([255, 216, 255, 224, 1, 2, 3]);
+let taken = [];
+const browser = (status = 200, type = 'image/jpeg') => ({ async quickAction(what, body) { taken.push({ what, body }); return new Response(status === 200 ? JPEG : 'no', { status, headers: { 'Content-Type': type } }); } });
+sent = []; env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf() };
+r = await call(env, shotOf('https://example-advisors.com/'), SITE);
+check('with no browser bound the picture answers that it is not set up, and nothing else changes', r.status === 503 && (await r.json()).error.type === 'not_set_up' && (await call(env, score, SITE)).status === 200);
+sent = []; taken = []; env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser(), SHOTS_PER_DAY: '2', SCORES_PER_DAY: '1' };
+r = await call(env, shotOf('https://example-advisors.com/'), SITE);
+check('a picture is taken by the browser at the fixed size, as a JPEG, and never goes to the reading service', r.status === 200 && r.headers.get('Content-Type') === 'image/jpeg' && r.headers.get('X-Shot') === 'taken' && new Uint8Array(await r.arrayBuffer()).length === 7 && taken.length === 1 && taken[0].what === 'screenshot' && taken[0].body.url === 'https://example-advisors.com/' && taken[0].body.viewport.width === 1280 && taken[0].body.screenshotOptions.type === 'jpeg' && sent.length === 0);
+r = await call(env, shotOf('https://example-advisors.com/'), SITE);
+check('the same page again is the picture kept: not taken twice and not counted', r.status === 200 && r.headers.get('X-Shot') === 'kept' && taken.length === 1);
+await call(env, shotOf('https://example-advisors.com/', 'phone'), SITE);
+r = await call(env, shotOf('https://example-advisors.com/team'), SITE);
+check('pictures have their own allowance, refused kindly past it', r.status === 429 && taken.length === 2);
+check('and taking pictures does not use up a score', (await call(env, score, SITE)).status === 200);
+r = await call(env, shotOf('https://example-advisors.com/'), { Origin: 'https://elsewhere.example' });
+check('another site cannot ask for a picture', r.status === 403);
+taken = []; env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser(500) };
+r = await call(env, shotOf('https://example-advisors.com/'), SITE);
+check('a page that cannot be pictured says so and nothing is kept', r.status === 502 && ![...env.LIMITS.store.keys()].some((k) => k.startsWith('s:')));
+env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser(200, 'text/html') };
+check('an answer that is not a picture is not handed on', (await call(env, shotOf('https://example-advisors.com/'), SITE)).status === 502);
+env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(new Map(), true), BROWSER: browser() }; taken = [];
+check('when the count cannot be kept, no picture is taken', (await call(env, shotOf('https://example-advisors.com/'), SITE)).status === 429 && taken.length === 0);
 
 globalThis.fetch = realFetch;
 console.log(`${n - fails}/${n} relay checks passed`);

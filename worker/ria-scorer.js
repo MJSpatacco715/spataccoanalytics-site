@@ -7,7 +7,7 @@
  *
  * It is not an open door. A request is passed on only if it is one of the
  * five requests those two tools make, for the one reader they use, within
- * the sizes they need. Each visitor gets a daily allowance per tool, and the
+ * the sizes they need, or the one picture request the scorer makes. Each visitor gets a daily allowance per tool, and the
  * whole relay has a daily ceiling, so the most anyone can cost in a day is
  * known in advance.
  *
@@ -20,6 +20,11 @@
  *   RESUMES_PER_DAY     per visitor, resume reads (default 4)
  *   DAILY_TOTAL         all visitors together, every kind (default 150)
  *   TRUSTED_IPS         comma-separated addresses that are not counted
+ *   BROWSER             Browser Run binding (Worker > Settings > Bindings). With it the relay
+ *                       also takes a picture of a scored site's page; without it that one
+ *                       request answers "not set up" and everything else is as it was.
+ *   SHOTS_PER_DAY       per visitor, pictures taken (default 16; one kept is not counted)
+ *   SHOTS_TOTAL         all visitors together, pictures taken (default 120)
  *
  * The source of truth is worker/ria-scorer.js in the site's repository.
  * It is deployed by pasting it into the Worker's editor (worker/README.md).
@@ -49,7 +54,60 @@ const KINDS = [
   { kind: "resume", allowance: "RESUMES_PER_DAY", search: false, maxTokens: 8000, maxText: 250000, images: 12,
     starts: "You are a resume parser for Spatacco Analytics." },
 ];
-const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150 };
+const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120 };
+
+// ---- a picture of a scored site's page ---------------------------------------------------------------------
+// The scorer shows the site it scored. The request is { "shot": { "url": ..., "view": "desk" | "phone" } } and
+// nothing else: a public https page by name, at one of two fixed sizes, answered as a JPEG. It is counted on its
+// own allowance and its own ceiling, and a picture taken is kept a week, so the same page is not taken twice.
+const SHOT_RULE = { allowance: "SHOTS_PER_DAY", total: "SHOTS_TOTAL" };
+const SHOT_VIEWS = { desk: { width: 1280, height: 800 }, phone: { width: 390, height: 780 } };
+const SHOT_KEEP_SECONDS = 60 * 60 * 24 * 7;
+const SHOT_MAX_BYTES = 1500000;
+export function shotAsk(input) {
+  if (!isObject(input) || !("shot" in input)) return null;
+  const bad = { error: "That is not a picture this tool takes." };
+  const a = input.shot;
+  if (!onlyKeys(input, ["shot"]) || !isObject(a) || !onlyKeys(a, ["url", "view"])) return bad;
+  if (typeof a.url !== "string" || a.url.length > 300 || !Object.hasOwn(SHOT_VIEWS, a.view)) return bad;
+  let u;
+  try { u = new URL(a.url); } catch { return bad; }
+  const h = u.hostname.toLowerCase();
+  // a public site by its name: no address by number, no port, no sign-in, nothing local
+  if (u.protocol !== "https:" || u.port || u.username || u.password) return bad;
+  if (!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h)) return bad;
+  if (/(^|\.)(localhost|local|internal|lan|home|corp|test|invalid|example)$/.test(h)) return bad;
+  return { url: u.origin + u.pathname + u.search, view: a.view };
+}
+async function takeShot(env, ask) {
+  const body = { url: ask.url, viewport: SHOT_VIEWS[ask.view], screenshotOptions: { type: "jpeg", quality: 72 },
+    gotoOptions: { waitUntil: "networkidle2", timeout: 25000 } };
+  if (env.BROWSER && typeof env.BROWSER.quickAction === "function") return env.BROWSER.quickAction("screenshot", body);
+  return fetch("https://api.cloudflare.com/client/v4/accounts/" + env.CF_ACCOUNT_ID + "/browser-run/screenshot", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.BROWSER_TOKEN }, body: JSON.stringify(body) });
+}
+async function shot(env, ask, ip, origin) {
+  if (!env.BROWSER && !(env.CF_ACCOUNT_ID && env.BROWSER_TOKEN)) return refuse(503, "not_set_up", "Pictures are not set up on this relay.", origin);
+  const jpeg = (bytes, kept) => new Response(bytes, { status: 200, headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400", "X-Shot": kept ? "kept" : "taken", ...cors(origin) } });
+  const key = "s:" + (await sha(ask.view + "|" + ask.url));
+  if (env.LIMITS) {
+    try { const kept = await env.LIMITS.get(key, "arrayBuffer"); if (kept && kept.byteLength) return jpeg(kept, true); } catch (e) { /* take it afresh */ }
+  }
+  const no = await allow(env, SHOT_RULE, ip);
+  if (no) return refuse(429, "rate_limit_error", no, origin);
+  try {
+    const r = await takeShot(env, ask);
+    if (!r || !r.ok) return refuse(r && r.status === 429 ? 429 : 502, "shot_error", "That page could not be pictured just now.", origin);
+    const bytes = await r.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > SHOT_MAX_BYTES || !/^image\//.test(r.headers.get("Content-Type") || "")) {
+      return refuse(502, "shot_error", "That page could not be pictured just now.", origin);
+    }
+    if (env.LIMITS) { try { await env.LIMITS.put(key, bytes, { expirationTtl: SHOT_KEEP_SECONDS }); } catch (e) { /* not kept this time */ } }
+    return jpeg(bytes, false);
+  } catch (err) {
+    return refuse(502, "shot_error", "That page could not be pictured just now.", origin);
+  }
+}
 
 function cors(origin) {
   const h = { "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin" };
@@ -146,11 +204,12 @@ export async function allow(env, rule, ip) {
   const day = new Date().toISOString().slice(0, 10);
   const trusted = String(env.TRUSTED_IPS || "").split(",").map((s) => s.trim()).filter(Boolean).includes(ip);
   const mine = "v:" + day + ":" + rule.allowance + ":" + (await sha(day + "|" + ip));
-  const all = "t:" + day;
+  const ceiling = rule.total || "DAILY_TOTAL";
+  const all = "t:" + day + (rule.total ? ":" + rule.total : "");
   try {
     const [a, b] = await Promise.all([kv.get(mine), kv.get(all)]);
     const used = parseInt(a || "0", 10) || 0, total = parseInt(b || "0", 10) || 0;
-    if (total >= setting(env, "DAILY_TOTAL")) {
+    if (total >= setting(env, ceiling)) {
       return "This tool has reached its limit for today. It is back tomorrow. To have it run for you now, write to us: " + CONTACT;
     }
     if (!trusted && used >= setting(env, rule.allowance)) {
@@ -182,6 +241,11 @@ export default {
       input = JSON.parse(raw);
     } catch {
       return refuse(400, "invalid_request_error", "The request is not in the expected form.", origin);
+    }
+    const pic = shotAsk(input);
+    if (pic) {
+      if (pic.error) return refuse(400, "invalid_request_error", pic.error, origin);
+      return shot(env, pic, request.headers.get("CF-Connecting-IP") || "unknown", origin);
     }
     const ok = admit(input);
     if (ok.error) return refuse(400, "invalid_request_error", ok.error, origin);
