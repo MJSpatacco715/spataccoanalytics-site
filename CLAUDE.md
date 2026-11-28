@@ -796,6 +796,24 @@ lives and says which pieces are not in this repo yet.
   the owner accepts it. The CRM is another repository with rules of its own.
   `tests/run_test.sh` holds the record, the notice and the feed;
   `tests/scorer_browser.cjs` holds what the page tells it.
+- The owner scores firms for himself from his CRM. The owner, 2026-11-28: "i
+  need/want a way to run firms through the scorer for myself / for my own
+  benefit ... a button to score all sites in a particular campaign (or
+  sub-segment of campaign)". Asked, he chose: the scoring runs on this site's
+  relay through a door only his CRM can open; a firm is scored once, not once
+  a member; the website's 80 points only; batches of 25 to 200; and these
+  scores stay in the CRM, apart from the public scorer's record, inbox and
+  notices. So the relay has an owner's door (`worker/ria-scorer.js`): the CRM's
+  server sends the `OWNER_TOKEN` secret in `X-Owner-Token` and
+  `{ "owner": { "score": "https://..." } }`, and the relay does the whole of a
+  website score itself and answers with the finished reading (scores, notes,
+  flags, total, rating, what it was held from). It is counted on its own
+  ceiling (`OWNER_PER_DAY`), never on a visitor's. The relay's rubric is a
+  copy of the scorer page's, written by `scripts/relay_rubric.py`: change the
+  rubric on the page, run it, and the relay has to be pasted in again. The
+  button, the queue and where the scores show are the CRM's, in its own
+  repository; what it sends and gets back is in `worker/README.md`. The token
+  is never in this repository, a pull request or a chat.
 - The scorer and the resume parser talk to the `ria-scorer` Cloudflare
   Worker. Its source is `worker/ria-scorer.js`, and it refuses any request
   it does not recognise. Change a tool's instructions, reader, tools or
@@ -809,6 +827,7 @@ lives and says which pieces are not in this repo yet.
 python3 scripts/validate_showcase.py showcase/tools.json
 python3 scripts/scale_css.py --check
 python3 scripts/theme_css.py --check
+python3 scripts/relay_rubric.py --check
 python3 scripts/asset_versions.py --check
 python3 scripts/build_site.py --site site --out dist
 bash tests/remote_deploy_test.sh

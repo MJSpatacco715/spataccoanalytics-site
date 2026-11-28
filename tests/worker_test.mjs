@@ -3,7 +3,7 @@
 // whole day; and stops when the count cannot be kept.
 //   node tests/worker_test.mjs
 import fs from 'node:fs';
-import worker, { admit, shotAsk } from '../worker/ria-scorer.js';
+import worker, { admit, shotAsk, reading, RUBRIC } from '../worker/ria-scorer.js';
 
 let n = 0, fails = 0;
 const check = (name, cond) => { n++; if (!cond) { fails++; console.log('FAIL ' + name); } };
@@ -146,6 +146,50 @@ env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser(200, 'text/html
 check('an answer that is not a picture is not handed on', (await call(env, shotOf('https://example-advisors.com/'), SITE)).status === 502);
 env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(new Map(), true), BROWSER: browser() }; taken = [];
 check('when the count cannot be kept, no picture is taken', (await call(env, shotOf('https://example-advisors.com/'), SITE)).status === 429 && taken.length === 0);
+
+// --- the owner's door: his CRM asks for a site scored whole, with the page's own rubric
+check('the relay\'s rubric is the page\'s: its instructions word for word, its seven categories and points, its ratings', RUBRIC.prompt === lift(scorer, /askClaude\(`(You are a knowledgeable digital marketing consultant[\s\S]*?)`\)/) && RUBRIC.cats.length === 7 && RUBRIC.cats.reduce((a, c) => a + c.max, 0) === 80 && RUBRIC.tiers.map((t) => t.label).join('|') === 'Excellent|Strong|Adequate|Needs Work|Red Flags and Violations' && RUBRIC.kinds.testimonials.serious && RUBRIC.kinds.form_crs.serious && !RUBRIC.kinds.adv.serious && RUBRIC.held_at === 'Adequate');
+const good = { firm_name: 'Example Advisors', summary: 'Clear.', pros: ['a'], cons: ['b'], scores: { visual_design: 9, content_messaging: 9, navigation_ux: 9, credibility_signals: 9, compliance_red_flags: 9, team_leadership: 14, contact_availability: 99 }, notes: { visual_design: 'Good.' },
+  compliance_flags: [], profile: { location: 'Wayne, PA', founded: '1987', specialties: ['a', 'b', 'c', 'd', 'e'] }, logo_url: 'https://example-advisors.com/logo.png', pages: { team: 'https://www.example-advisors.com/team', contact: 'https://elsewhere-site.com/contact', disclosures: 'javascript:alert(1)' } };
+let rd = reading(good, 'https://example-advisors.com/');
+check('a reading is the page\'s arithmetic: each score inside its range, the total of 80 and the rating', rd.scores.contact_availability === 15 && rd.total === 74 && rd.max === 80 && rd.rating === 'Excellent' && rd.held_from === '' && rd.profile.specialties.length === 4 && rd.pages.team && !rd.pages.contact && !rd.pages.disclosures);
+rd = reading({ ...good, compliance_flags: [{ kind: 'testimonials', text: 'Client quotes with no disclosure.' }, { kind: 'made_up', text: 'x' }, { kind: 'adv', text: '' }] }, 'https://example-advisors.com/');
+check('a serious red flag brings its category to 4 and holds the rating at Adequate, saying what it was held from', rd.scores.compliance_red_flags === 4 && rd.total === 69 && rd.rating === 'Adequate' && rd.held_from === 'Excellent' && rd.flags.length === 2 && rd.flags[0].serious && rd.flags[1].kind === 'other');
+check('an answer with no scores is no reading', reading({ firm_name: 'x' }, 'https://example-advisors.com/') === null && reading(null, 'https://example-advisors.com/') === null);
+const TOKEN = 'owner-token-for-tests-only-0123456789';
+const ownerAsk = (url) => ({ owner: { score: url } });
+const upstream = (answers) => { let i = 0; return async (url, init) => { sent.push({ url, init }); const a = answers[Math.min(i++, answers.length - 1)]; return new Response(JSON.stringify(a), { status: 200 }); }; };
+const finished = { stop_reason: 'end_turn', content: [{ type: 'server_tool_use', id: 's', name: 'web_search', input: {} }, { type: 'text', text: JSON.stringify(good) }] };
+sent = []; globalThis.fetch = upstream([{ stop_reason: 'pause_turn', content: [{ type: 'server_tool_use', id: 's', name: 'web_search', input: {} }] }, finished]);
+env = { ANTHROPIC_API_KEY: 'k-test', LIMITS: kvOf(), OWNER_TOKEN: TOKEN, SCORES_PER_DAY: '0', DAILY_TOTAL: '0' };
+r = await call(env, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': TOKEN });
+let got = await r.json();
+const firstAsk = JSON.parse(sent[0].init.body), secondAsk = JSON.parse(sent[1].init.body);
+check('with the token a site is scored whole here: the page\'s instructions with the site and the year filled in, a paused search carried on, and the finished reading answered', r.status === 200 && got.ok && got.url === 'https://example-advisors.com/' && got.total === 74 && got.rating === 'Excellent' && got.scope === 'website' && sent.length === 2 && firstAsk.messages[0].content.includes('Website: https://example-advisors.com/') && !firstAsk.messages[0].content.includes('${') && firstAsk.messages[0].content.includes(String(new Date().getFullYear())) && firstAsk.tools[0].max_uses === 6 && secondAsk.messages.length === 2 && sent[0].init.headers['x-api-key'] === 'k-test');
+check('the owner\'s scores are not held to a visitor\'s allowance or the public ceiling, and are counted on their own', [...env.LIMITS.store.keys()].some((k) => k.includes('OWNER_PER_DAY')) && ![...env.LIMITS.store.keys()].some((k) => k.includes('SCORES_PER_DAY')));
+sent = [];
+for (const [why, headers, body] of [['no token', {}, ownerAsk('https://example-advisors.com/')], ['a wrong token', { 'X-Owner-Token': TOKEN.slice(0, -1) + 'x' }, ownerAsk('https://example-advisors.com/')], ['a token from a browser on another site', { 'X-Owner-Token': TOKEN, Origin: 'https://elsewhere.example' }, ownerAsk('https://example-advisors.com/')]]) {
+  r = await call(env, body, headers);
+  check('the owner\'s door is shut to ' + why + ', and nothing is asked of the reading service', r.status === 403 && sent.length === 0);
+}
+r = await call({ ANTHROPIC_API_KEY: 'k', LIMITS: kvOf() }, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': TOKEN });
+check('with no token set on the relay there is no owner\'s door at all', r.status === 403 && sent.length === 0);
+r = await call({ ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), OWNER_TOKEN: 'short' }, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': 'short' });
+check('a token too short to be a secret opens nothing', r.status === 403);
+for (const [why, body] of [['an address that is not a public https one', ownerAsk('http://203.0.113.5/')], ['anything beside the one site', { owner: { score: 'https://example-advisors.com/', model: 'x' } }], ['a second request beside it', { owner: { score: 'https://example-advisors.com/' }, messages: [] }]]) {
+  r = await call(env, body, { 'X-Owner-Token': TOKEN });
+  check('through the door, ' + why + ' is refused', r.status === 400 && sent.length === 0);
+}
+env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), OWNER_TOKEN: TOKEN, OWNER_PER_DAY: '1' }; globalThis.fetch = upstream([finished]);
+await call(env, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': TOKEN });
+r = await call(env, ownerAsk('https://example-advisors.com/two'), { 'X-Owner-Token': TOKEN });
+check('the owner\'s door has its own ceiling for a day', r.status === 429);
+env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), OWNER_TOKEN: TOKEN }; globalThis.fetch = upstream([{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Sorry, no JSON here.' }] }]);
+r = await call(env, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': TOKEN });
+check('an answer that cannot be read says so, to be asked again', r.status === 502 && (await r.json()).error.type === 'unreadable');
+globalThis.fetch = upstream([{ stop_reason: 'refusal', content: [] }]);
+r = await call(env, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': TOKEN });
+check('a site the reading is declined for is named as that, not as a fault', r.status === 422);
 
 globalThis.fetch = realFetch;
 console.log(`${n - fails}/${n} relay checks passed`);
