@@ -7,6 +7,22 @@ lives and says which pieces are not in this repo yet.
 
 ## Working rules
 
+- The whole project has one working checklist, and it is a saved web page, not
+  a file here: https://claude.ai/artifact/DzgjYrorkVyKAD4j5YJ4X8 (private to the
+  owner). The owner, 2026-11-28: "We should have a working checklist for this
+  project to make sure we're managing overall projects AND their components
+  most effectively as a single cohesive overall unit", and, asked where: "here/
+  web component that saves and give me note fields to comment upon (share
+  screenshot of) components. this is something I use enough that we should
+  standardize and note my preference for its use". Each item is a row in its
+  `items` collection (`area`: site, scorer, card, search, crm or content;
+  `title`; `owner`: mike, site or crm; `status`: todo, doing, waiting or done;
+  `detail`; the owner's `note`; `shots`, his screenshots). At the start of work
+  read the items with a note or a screenshot (ArtifactData `list`): a note is
+  the owner talking. When something lands, set its item done or add one. Never
+  overwrite his `note` or `shots`. The same form (a saved page with a note
+  field and screenshots on every component) is how he wants any multi-part
+  project tracked.
 - One branch and one open pull request at a time. Before starting, list open
   pull requests and build on or supersede what is there; do not open a
   parallel one for the same pages.
