@@ -430,6 +430,11 @@ lives and says which pieces are not in this repo yet.
   an accent fill into `--on-accent`, navy on the cyan. Nothing in the source
   is edited; a new block in the source lands after the table until it is
   placed.
+  On a phone the Lines Tracker's filter chips are one row to swipe (the owner,
+  asked: "put the filter chips on one swipeable row"): wrapped, they took four
+  rows and pushed the first game under the first screen. The team picker is
+  fixed to the window there, since a row that scrolls cuts off what hangs out
+  of it.
 - No em dashes in anything written to the site, the docs or commit messages.
 - Private names stay private: the denylist in `config/hosting.json` applies
   to every built file.

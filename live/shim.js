@@ -231,7 +231,17 @@
     + '.sa-embed #pane-games > *{order:2;min-width:0}'
     + '.sa-embed #pane-games > .strip{order:1;margin-top:0}'
     + '.sa-embed #pane-games > .filters{order:1;margin-bottom:8px}'
-    + '.sa-embed #pane-games > .card:first-child{order:3;margin-top:14px}';
+    + '.sa-embed #pane-games > .card:first-child{order:3;margin-top:14px}'
+    // On a phone the filter chips are one row to swipe, not four rows (the owner, 2026-11-28: "put the filter chips
+    // on one swipeable row"), so the first game is on the first screen. A row that scrolls cuts off what hangs out
+    // of it, so the team picker is fixed to the window there.
+    + '@media (max-width:700px){'
+    + '.sa-embed #gfilters .frow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}'
+    + '.sa-embed #gfilters .frow::-webkit-scrollbar{display:none}'
+    + '.sa-embed #gfilters .frow > *{flex:none}'
+    + '.sa-embed #gfilters .frow button{white-space:nowrap}'
+    + '.sa-embed #gfilters .tpgrid{position:fixed;left:12px;right:12px;top:auto;width:auto;max-height:70vh;overflow:auto}'
+    + '}';
   var st = document.createElement('style');
   st.id = 'sa-css';
   st.textContent = CSS;
