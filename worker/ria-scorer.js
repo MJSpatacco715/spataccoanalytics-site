@@ -25,6 +25,9 @@
  *                       request answers "not set up" and everything else is as it was.
  *   SHOTS_PER_DAY       per visitor, pictures taken (default 16; one kept is not counted)
  *   SHOTS_TOTAL         all visitors together, pictures taken (default 120)
+ *   OWNER_TOKEN         secret. With it set the relay also answers the owner's CRM, which sends it in
+ *                       X-Owner-Token and asks for a site to be scored whole. Without it that door is shut.
+ *   OWNER_PER_DAY       sites scored through the owner's door in a day (default 250)
  *
  * The source of truth is worker/ria-scorer.js in the site's repository.
  * It is deployed by pasting it into the Worker's editor (worker/README.md).
@@ -54,7 +57,7 @@ const KINDS = [
   { kind: "resume", allowance: "RESUMES_PER_DAY", search: false, maxTokens: 8000, maxText: 250000, images: 12,
     starts: "You are a resume parser for Spatacco Analytics." },
 ];
-const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120 };
+const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, OWNER_PER_DAY: 250 };
 
 // ---- a picture of a scored site's page ---------------------------------------------------------------------
 // The scorer shows the site it scored. The request is { "shot": { "url": ..., "view": "desk" | "phone" } } and
@@ -64,20 +67,25 @@ const SHOT_RULE = { allowance: "SHOTS_PER_DAY", total: "SHOTS_TOTAL" };
 const SHOT_VIEWS = { desk: { width: 1280, height: 800 }, phone: { width: 390, height: 780 } };
 const SHOT_KEEP_SECONDS = 60 * 60 * 24 * 7;
 const SHOT_MAX_BYTES = 1500000;
+// A public site by its name: https, no address by number, no port, no sign-in, nothing local. Its address, or "".
+export function publicPage(v) {
+  if (typeof v !== "string" || v.length > 300) return "";
+  let u;
+  try { u = new URL(v); } catch { return ""; }
+  const h = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.port || u.username || u.password) return "";
+  if (!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h)) return "";
+  if (/(^|\.)(localhost|local|internal|lan|home|corp|test|invalid|example)$/.test(h)) return "";
+  return u.origin + u.pathname + u.search;
+}
 export function shotAsk(input) {
   if (!isObject(input) || !("shot" in input)) return null;
   const bad = { error: "That is not a picture this tool takes." };
   const a = input.shot;
   if (!onlyKeys(input, ["shot"]) || !isObject(a) || !onlyKeys(a, ["url", "view"])) return bad;
-  if (typeof a.url !== "string" || a.url.length > 300 || !Object.hasOwn(SHOT_VIEWS, a.view)) return bad;
-  let u;
-  try { u = new URL(a.url); } catch { return bad; }
-  const h = u.hostname.toLowerCase();
-  // a public site by its name: no address by number, no port, no sign-in, nothing local
-  if (u.protocol !== "https:" || u.port || u.username || u.password) return bad;
-  if (!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h)) return bad;
-  if (/(^|\.)(localhost|local|internal|lan|home|corp|test|invalid|example)$/.test(h)) return bad;
-  return { url: u.origin + u.pathname + u.search, view: a.view };
+  if (!Object.hasOwn(SHOT_VIEWS, a.view)) return bad;
+  const url = publicPage(a.url);
+  return url ? { url, view: a.view } : bad;
 }
 async function takeShot(env, ask) {
   const body = { url: ask.url, viewport: SHOT_VIEWS[ask.view], screenshotOptions: { type: "jpeg", quality: 72 },
@@ -190,6 +198,101 @@ export function admit(input) {
   return { rule, body, counted: messages.length === 1 };
 }
 
+// ---- the owner's door ------------------------------------------------------------------------------------------
+// The owner's CRM scores the sites of a campaign for him (2026-11-28: "a button to score all sites in a particular
+// campaign"). It is a server, not a visitor: it sends the secret OWNER_TOKEN in X-Owner-Token and
+// { "owner": { "score": "https://firm.example" } }, and the relay does the whole of a website score itself, with
+// the page's own rubric (RUBRIC below, copied from the scorer's page by scripts/relay_rubric.py), and answers with
+// the finished reading. Nothing a visitor sends can reach this: without the token it is not there.
+// rubric:begin (written by scripts/relay_rubric.py from the scorer's page; do not edit here)
+export const RUBRIC = {"prompt":"You are a knowledgeable digital marketing consultant helping a financial advisor or RIA understand how their website compares to best practices. Be constructive, specific, and actionable.\n\nWebsite: ${url}\n\nUse web search to review this site thoroughly.\n\nCRITICAL SCORING RULES:\n- Use the FULL range. Many advisor websites are basic templates: reflect that honestly.\n- A 15 point category has five steps. 0-3: absent, broken, or non-functional. 4-6: generic template, minimal customization. 7-9: competent and professional. 10-12: above average, clearly invested. 13-15: exceptional, best in class (genuinely rare).\n- A 10 point category has the same five steps: 0-2, 3-4, 5-6, 7-8, 9-10.\n- If every score lands on the same step, you are compressing: spread them.\n\nCREDIBILITY SIGNALS (do NOT mention AUM, advisors almost never disclose this):\n- Named client testimonials, professional designations (CFP, CFA, etc.)\n- Awards, media coverage, published thought leadership\n- Years of experience, NAPFA/FPA affiliations, educational content\n\nCOMPLIANCE RED FLAGS (compliance_red_flags, where 10 means none were found). Look on the public pages for these six things and nothing else:\n- testimonials: client testimonials, reviews, star ratings or endorsements shown with no clear, prominent disclosure of whether the person is a client, whether they were paid, and any conflict of interest.\n- form_crs: the site says the firm is registered with the SEC, and no link to its Form CRS (the relationship summary, Form ADV Part 3) can be found, or the link is broken or opens the wrong document.\n- adv: no link to the firm's Form ADV Part 2 brochure, or the link is broken or opens the wrong document.\n- disclosures: no disclosure page or footer disclosure saying who advisory services are offered through and how the firm is registered. Use this kind, not form_crs, when no Form CRS is found and you cannot tell that the firm is SEC registered.\n- footer_year: the copyright year in the footer is earlier than ${new Date().getFullYear()}.\n- stale_info: contact or firm details that are out of date or contradict each other: an old address, a dead phone number or email, people shown who have left, dated events or news presented as current, pages that say coming soon.\nReport only what you saw. If you could not open a page or a document, say so in the note and do not flag it. Each is a possible red flag for the firm's compliance officer to review, never a finding of a violation: word each one that way, in one plain sentence that says what was seen and where.\n\nFIRM PROFILE, from the site only. Leave a part empty when the site does not say:\n- location: the city and state of its main office, like \"Tampa, FL\"\n- founded: the year it was founded\n- specialties: up to four short phrases, in the site's own words, for who it serves or what it is known for (never AUM)\n- logo_url: the full address of the firm's own logo image, as its home page shows it\n- pages: the full addresses, on this site, of its team or about page, its contact page, its disclosures or Form CRS page, and its services page\n\nReturn ONLY valid JSON, no markdown, no backticks:\n{\"firm_name\":\"string\",\"summary\":\"2 sentences: clearest strength AND single biggest improvement opportunity\",\"pros\":[\"strength 1\",\"strength 2\",\"strength 3\"],\"cons\":[\"opportunity 1\",\"opportunity 2\",\"opportunity 3\"],\"scores\":{\"visual_design\":<0-10>,\"content_messaging\":<0-10>,\"navigation_ux\":<0-10>,\"credibility_signals\":<0-10>,\"compliance_red_flags\":<0-10>,\"team_leadership\":<0-15>,\"contact_availability\":<0-15>},\"notes\":{\"visual_design\":\"observation\",\"content_messaging\":\"observation\",\"navigation_ux\":\"observation\",\"credibility_signals\":\"observation (no AUM)\",\"compliance_red_flags\":\"observation\",\"team_leadership\":\"observation\",\"contact_availability\":\"observation\"},\"compliance_flags\":[{\"kind\":\"testimonials, form_crs, adv, disclosures, footer_year or stale_info\",\"text\":\"what was seen and where\"}],\"profile\":{\"location\":\"City, ST\",\"founded\":\"year\",\"specialties\":[\"phrase\"]},\"logo_url\":\"address or empty\",\"pages\":{\"team\":\"address or empty\",\"contact\":\"address or empty\",\"disclosures\":\"address or empty\",\"services\":\"address or empty\"}}\ncompliance_flags is an empty list when none of the six was found.\n\nRubrics:\n- visual_design: 0-2=broken, 3-4=bare template, 5-6=clean but generic, 7-8=polished branded, 9-10=distinctive memorable\n- content_messaging: 0-2=placeholder, 3-4=generic boilerplate, 5-6=clear with personality, 7-8=well-defined niche, 9-10=sharp value prop with proof\n- navigation_ux: 0-2=broken, 3-4=confusing, 5-6=functional, 7-8=intuitive, 9-10=seamless mobile-optimized\n- credibility_signals: 0-2=none, 3-4=vague, 5-6=minimal, 7-8=several strong signals, 9-10=comprehensive\n- compliance_red_flags: 0-2=testimonials and form_crs both, or one of them with several others, 3-4=testimonials or form_crs, 5-6=several of the other four, 7-8=one of the other four, 9-10=none found\n- team_leadership: 0-3=no bio, 4-6=names+titles, 7-9=brief bios, 10-12=full bios+photos, 13-15=rich narrative+LinkedIn\n- contact_availability: 0-3=nothing, 4-6=form only, 7-9=form+phone, 10-12=direct contacts prominent, 13-15=multiple easy options throughout","cats":[{"id":"visual_design","max":10},{"id":"content_messaging","max":10},{"id":"navigation_ux","max":10},{"id":"credibility_signals","max":10},{"id":"compliance_red_flags","max":10},{"id":"team_leadership","max":15},{"id":"contact_availability","max":15}],"kinds":{"testimonials":{"label":"Testimonials and endorsements","serious":true},"form_crs":{"label":"Form CRS","serious":true},"adv":{"label":"Form ADV Part 2","serious":false},"disclosures":{"label":"Disclosures","serious":false},"footer_year":{"label":"Footer year","serious":false},"stale_info":{"label":"Stale information","serious":false},"other":{"label":"Other","serious":false}},"tiers":[{"from":85,"label":"Excellent"},{"from":70,"label":"Strong"},{"from":55,"label":"Adequate"},{"from":40,"label":"Needs Work"},{"from":0,"label":"Red Flags and Violations"}],"held_at":"Adequate"};
+// rubric:end
+const OWNER_RULE = { allowance: "OWNER_PER_DAY", total: "OWNER_PER_DAY" };
+const line = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
+const lines = (v, n, max) => (Array.isArray(v) ? v.map((x) => line(x, max)).filter(Boolean).slice(0, n) : []);
+const bareHost = (u) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+function jsonIn(text) {
+  const m = String(text || "").replace(/```json|```/g, "").match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { return JSON.parse(m[0]); } catch { return null; }
+}
+// What the page makes of an answer (scoreWebsite, ratingOf): each score inside its range, a serious flag bringing
+// its category down to 4 and holding the rating at Adequate, the total and the rating.
+export function reading(parsed, url, rubric = RUBRIC) {
+  if (!isObject(parsed) || !isObject(parsed.scores)) return null;
+  const scores = {}, notes = {};
+  let total = 0, max = 0;
+  const clamp = (v, top) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(top, Math.max(0, n)) : 0; };
+  for (const c of rubric.cats) { scores[c.id] = clamp(parsed.scores[c.id], c.max); notes[c.id] = line(isObject(parsed.notes) ? parsed.notes[c.id] : "", 600); max += c.max; }
+  const flags = (Array.isArray(parsed.compliance_flags) ? parsed.compliance_flags : []).map((f) => {
+    if (!isObject(f)) return null;
+    const kind = Object.hasOwn(rubric.kinds, f.kind) ? f.kind : "other", text = line(f.text, 400);
+    return text ? { kind, label: rubric.kinds[kind].label, text, serious: rubric.kinds[kind].serious } : null;
+  }).filter(Boolean).slice(0, 8);
+  const serious = flags.some((f) => f.serious);
+  if (serious && Object.hasOwn(scores, "compliance_red_flags")) scores.compliance_red_flags = Math.min(scores.compliance_red_flags, 4);
+  for (const c of rubric.cats) total += scores[c.id];
+  const pct = total / max * 100, tierOf = (p) => rubric.tiers.find((t) => p >= t.from).label;
+  let rating = tierOf(pct), held = "";
+  const order = rubric.tiers.map((t) => t.label);
+  if (serious && order.indexOf(rating) < order.indexOf(rubric.held_at)) { held = rating; rating = rubric.held_at; }
+  const home = bareHost(url), pages = {};
+  for (const k of ["team", "contact", "disclosures", "services"]) {
+    const p = publicPage(isObject(parsed.pages) ? parsed.pages[k] : ""), h = p ? bareHost(p) : "";
+    if (p && home && (h === home || h.endsWith("." + home))) pages[k] = p;
+  }
+  const prof = isObject(parsed.profile) ? parsed.profile : {};
+  return { firm_name: line(parsed.firm_name, 160), summary: line(parsed.summary, 900), pros: lines(parsed.pros, 6, 300), cons: lines(parsed.cons, 6, 300),
+    scores, notes, flags, total, max, rating, held_from: held,
+    profile: { location: line(prof.location, 80), founded: /^(1[89]|20)\d\d$/.test(line(prof.founded, 8)) ? line(prof.founded, 8) : "", specialties: lines(prof.specialties, 4, 80) },
+    logo_url: publicPage(parsed.logo_url), pages };
+}
+async function tokenOk(env, sent) {
+  const want = String(env.OWNER_TOKEN || "");
+  if (want.length < 24 || typeof sent !== "string" || !sent) return false;
+  return (await sha("o|" + sent)) === (await sha("o|" + want)) && sent.length === want.length;
+}
+async function ownerScore(env, url) {
+  const asked = RUBRIC.prompt.replace("${url}", url).split("${new Date().getFullYear()}").join(String(new Date().getFullYear()));
+  const messages = [{ role: "user", content: asked }];
+  for (let turn = 0; turn < 4; turn++) {
+    const r = await fetch(UPSTREAM, { method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: MODELS[0], max_tokens: 16000, output_config: { effort: "medium" }, tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }], messages }) });
+    if (!r.ok) return { status: r.status === 429 || r.status === 529 ? 503 : 502, type: "api_error", message: "The reading service answered " + r.status + "." };
+    const data = await r.json();
+    if (data.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: data.content }); continue; }
+    if (data.stop_reason === "refusal") return { status: 422, type: "declined", message: "The reading was declined for this site." };
+    if (data.stop_reason === "max_tokens") return { status: 502, type: "cut_off", message: "The reading ran long and was cut off." };
+    const blocks = Array.isArray(data.content) ? data.content : [];
+    let lastTool = -1;
+    blocks.forEach((b, i) => { if (b.type !== "text" && b.type !== "thinking") lastTool = i; });
+    const tail = blocks.slice(lastTool + 1).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+    const got = reading(jsonIn(tail || blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n")), url);
+    if (!got) return { status: 502, type: "unreadable", message: "The reading could not be read. Ask again." };
+    return { status: 200, body: { ok: true, url, scored_at: new Date().toISOString(), scope: "website", ...got } };
+  }
+  return { status: 502, type: "too_many_steps", message: "The reading took too many steps. Ask again." };
+}
+async function owner(request, env, input) {
+  // the same answer whether there is no door, no token or a wrong one: nothing to learn by knocking
+  if (!(await tokenOk(env, request.headers.get("X-Owner-Token")))) return refuse(403, "permission_error", "This relay only serves the Spatacco Analytics tools.", null);
+  const a = input.owner;
+  if (!onlyKeys(input, ["owner"]) || !isObject(a) || !onlyKeys(a, ["score"])) return refuse(400, "invalid_request_error", "Ask for one site: { \"owner\": { \"score\": \"https://...\" } }.", null);
+  const url = publicPage(a.score);
+  if (!url) return refuse(400, "invalid_request_error", "That is not a public https address.", null);
+  if (!RUBRIC.prompt) return refuse(503, "not_set_up", "The rubric is missing from this relay.", null);
+  const no = await allow(env, OWNER_RULE, "owner");
+  if (no) return refuse(429, "rate_limit_error", "Today's ceiling for the owner's scores is reached (OWNER_PER_DAY).", null);
+  try {
+    const got = await ownerScore(env, url);
+    if (got.status !== 200) return refuse(got.status, got.type, got.message, null);
+    return new Response(JSON.stringify(got.body), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  } catch (err) {
+    return refuse(502, "api_error", "The reading service could not be reached. Ask again.", null);
+  }
+}
+
 async function sha(text) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -242,6 +345,7 @@ export default {
     } catch {
       return refuse(400, "invalid_request_error", "The request is not in the expected form.", origin);
     }
+    if (isObject(input) && "owner" in input) return owner(request, env, input);
     const pic = shotAsk(input);
     if (pic) {
       if (pic.error) return refuse(400, "invalid_request_error", pic.error, origin);

@@ -41,6 +41,56 @@ picture every ten seconds (Cloudflare's limits, read 2026-11-27). The scorer
 asks for them one at a time and waits between them. A picture taken is kept
 for a week in the `LIMITS` namespace, so the same page is not taken twice.
 
+## The owner's door (once)
+
+The owner's CRM scores the sites of a campaign for him. It asks this relay,
+which does the whole website score itself with the scorer page's own rubric
+and answers with the finished reading. Without this step the door is shut.
+
+1. Make a long random secret (40 characters or more). Do not put it in this
+   repository, a pull request or a chat.
+2. Workers & Pages > `ria-scorer` > Settings > Variables and Secrets > Add >
+   Secret. Name `OWNER_TOKEN`, value the secret. Deploy.
+3. Type the same secret into the CRM where it asks for it.
+
+What the CRM sends, from its server (never from a page):
+
+```
+POST https://ria-scorer.spatacco-analytics.workers.dev
+Content-Type: application/json
+X-Owner-Token: <the secret>
+
+{ "owner": { "score": "https://firm.example" } }
+```
+
+What comes back (200), about a minute later. Allow two minutes before giving
+up, and ask for one site at a time:
+
+```
+{ "ok": true, "url": "...", "scored_at": "2026-11-28T21:00:00.000Z", "scope": "website",
+  "firm_name": "...", "summary": "...", "pros": ["..."], "cons": ["..."],
+  "scores": { "visual_design": 0-10, "content_messaging": 0-10, "navigation_ux": 0-10,
+              "credibility_signals": 0-10, "compliance_red_flags": 0-10,
+              "team_leadership": 0-15, "contact_availability": 0-15 },
+  "notes": { one line per category },
+  "flags": [ { "kind": "testimonials", "label": "...", "text": "...", "serious": true } ],
+  "total": 0-80, "max": 80, "rating": "Excellent | Strong | Adequate | Needs Work | Red Flags and Violations",
+  "held_from": "" or the rating the points alone would have earned,
+  "profile": { "location": "", "founded": "", "specialties": [] },
+  "logo_url": "", "pages": { "team": "", "contact": "", "disclosures": "", "services": "" } }
+```
+
+Anything else is `{ "error": { "type", "message" } }`: 400 the address is not
+a public https one; 403 the token is missing or wrong; 422 the reading was
+declined for that site (do not ask again); 429 the day's ceiling
+(`OWNER_PER_DAY`) is reached; 502 the reading could not be made or read (ask
+again later); 503 the reading service is busy (ask again later).
+
+The rubric in the relay is a copy of the page's, written by
+`scripts/relay_rubric.py`. Change the rubric on the page, run the script, and
+paste the relay in again: until then the CRM scores with the old one.
+`tests/worker_test.mjs` fails while the two differ.
+
 ## Settings
 
 Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
@@ -54,6 +104,8 @@ Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
 | `DAILY_TOTAL` | All visitors together, every kind. | 150 |
 | `SHOTS_PER_DAY` | Per visitor: pictures taken of scored sites (a kept one is not counted). | 16 |
 | `SHOTS_TOTAL` | All visitors together: pictures taken. | 120 |
+| `OWNER_TOKEN` | Secret. Opens the owner's door for his CRM. | door shut |
+| `OWNER_PER_DAY` | Sites scored through the owner's door in a day. | 250 |
 | `TRUSTED_IPS` | Comma-separated addresses that are not held to the per-visitor allowance. | none |
 
 A visitor is a network address. Everyone on one office or conference
