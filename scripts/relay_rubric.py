@@ -34,7 +34,7 @@ def lift(src: str, pattern: str, what: str) -> re.Match:
 
 def rubric() -> dict:
     src = PAGE.read_text(encoding="utf-8")
-    prompt = lift(src, r"askClaude\(`(You are a knowledgeable digital marketing consultant.*?)`\)", "the website instructions").group(1)
+    prompt = lift(src, r"askClaude\(`(You are a knowledgeable digital marketing consultant.*?)`, SCORE_ASK\)", "the website instructions").group(1)
     # what the page fills in as it asks: the site, and this year (for the footer-year check). The relay fills both too.
     if prompt.count("${url}") != 1 or "${" in prompt.replace("${url}", "").replace(YEAR, ""):
         raise SystemExit("the website instructions fill in something the relay does not know how to: only ${url} and the year are filled")
@@ -70,7 +70,7 @@ def main() -> int:
         return 0
     if new != old:
         RELAY.write_text(new, encoding="utf-8")
-        print("rewrote worker/ria-scorer.js: paste it into the Worker for the owner's scores to use it")
+        print("rewrote worker/ria-scorer.js: merge it and the relay deploys with the new rubric")
     return 0
 
 

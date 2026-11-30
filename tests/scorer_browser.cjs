@@ -469,6 +469,11 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     check('the scorer is told the six things to look for, to word each as a possible flag, and to name them by kind, inside the relay\'s size (' + told.length + ' characters)',
       ['testimonials:', 'form_crs:', 'adv:', 'disclosures:', 'footer_year:', 'stale_info:'].every((k) => told.includes('- ' + k)) && told.includes('"compliance_flags":[') && told.includes('"compliance_red_flags":<0-10>')
       && told.includes('never a finding of a violation') && told.includes('earlier than ' + new Date().getFullYear() + '.') && told.length < 12000 && !told.includes('\u2014'));
+    const asked = (a.sent.find((x) => x.text.startsWith(SCORE)) || { body: {} }).body || {};
+    check('a website score is sent with the page reader beside the search, and told to open the pages and never to write as itself',
+      Array.isArray(asked.tools) && asked.tools.map((t) => t.name).join() === 'web_search,web_fetch' && told.includes('Open the site\'s own pages with web fetch') && told.includes('Never write "I"'));
+    const others = a.sent.filter((x) => !x.text.startsWith(SCORE) && x.body && Array.isArray(x.body.tools));
+    check('no other request brings the page reader', others.every((x) => x.body.tools.length === 1));
     await a.ctx.close();
 
     // only small things found: the rating is the points' own, and nothing says held

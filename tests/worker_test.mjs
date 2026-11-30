@@ -12,7 +12,7 @@ const check = (name, cond) => { n++; if (!cond) { fails++; console.log('FAIL ' +
 const scorer = fs.readFileSync(new URL('../site/tools/website-scorer/index.html', import.meta.url), 'utf8');
 const parser = fs.readFileSync(new URL('../site/tools/resume-parser/index.html', import.meta.url), 'utf8');
 const lift = (src, re) => { const m = src.match(re); if (!m) throw new Error('page changed: ' + re); return m[1]; };
-const websitePrompt = lift(scorer, /askClaude\(`(You are a knowledgeable digital marketing consultant[\s\S]*?)`\)/).replace('${url}', 'https://example.com');
+const websitePrompt = lift(scorer, /askClaude\(`(You are a knowledgeable digital marketing consultant[\s\S]*?)`, SCORE_ASK\)/).replace('${url}', 'https://example.com');
 const linkedinPrompt = lift(scorer, /askClaude\(`(Evaluate LinkedIn presence[\s\S]*?)`\)/).replace(/\\n/g, '\n').replace('${urlLine}', 'LinkedIn URL: https://www.linkedin.com/company/example');
 // the firm lookup: its instructions with a name of the longest kind in them, and the sizes the page asks for
 const findPrompt = lift(scorer, /askClaude\(`(Find the official website of a financial advisory firm[\s\S]*?)`, FIND_ASK\)/).replace('${name}', 'Smith Wealth Management '.repeat(4).slice(0, 80));
@@ -148,7 +148,7 @@ env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(new Map(), true), BROWSER: browser(
 check('when the count cannot be kept, no picture is taken', (await call(env, shotOf('https://example-advisors.com/'), SITE)).status === 429 && taken.length === 0);
 
 // --- the owner's door: his CRM asks for a site scored whole, with the page's own rubric
-check('the relay\'s rubric is the page\'s: its instructions word for word, its seven categories and points, its ratings', RUBRIC.prompt === lift(scorer, /askClaude\(`(You are a knowledgeable digital marketing consultant[\s\S]*?)`\)/) && RUBRIC.cats.length === 7 && RUBRIC.cats.reduce((a, c) => a + c.max, 0) === 80 && RUBRIC.tiers.map((t) => t.label).join('|') === 'Excellent|Strong|Adequate|Needs Work|Red Flags and Violations' && RUBRIC.kinds.testimonials.serious && RUBRIC.kinds.form_crs.serious && !RUBRIC.kinds.adv.serious && RUBRIC.held_at === 'Adequate');
+check('the relay\'s rubric is the page\'s: its instructions word for word, its seven categories and points, its ratings', RUBRIC.prompt === lift(scorer, /askClaude\(`(You are a knowledgeable digital marketing consultant[\s\S]*?)`, SCORE_ASK\)/) && RUBRIC.cats.length === 7 && RUBRIC.cats.reduce((a, c) => a + c.max, 0) === 80 && RUBRIC.tiers.map((t) => t.label).join('|') === 'Excellent|Strong|Adequate|Needs Work|Red Flags and Violations' && RUBRIC.kinds.testimonials.serious && RUBRIC.kinds.form_crs.serious && !RUBRIC.kinds.adv.serious && RUBRIC.held_at === 'Adequate');
 const good = { firm_name: 'Example Advisors', summary: 'Clear.', pros: ['a'], cons: ['b'], scores: { visual_design: 9, content_messaging: 9, navigation_ux: 9, credibility_signals: 9, compliance_red_flags: 9, team_leadership: 14, contact_availability: 99 }, notes: { visual_design: 'Good.' },
   compliance_flags: [], profile: { location: 'Wayne, PA', founded: '1987', specialties: ['a', 'b', 'c', 'd', 'e'] }, logo_url: 'https://example-advisors.com/logo.png', pages: { team: 'https://www.example-advisors.com/team', contact: 'https://elsewhere-site.com/contact', disclosures: 'javascript:alert(1)' } };
 let rd = reading(good, 'https://example-advisors.com/');
