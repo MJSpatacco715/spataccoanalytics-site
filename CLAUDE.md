@@ -675,6 +675,17 @@ lives and says which pieces are not in this repo yet.
   this site would rate ..."), and on the PDF. A serious flag also brings the
   category's own number down to 4, the most the rubric gives such a site, so
   the number and the flags cannot disagree.
+  A website score opens the site's own pages. The first live score of a real
+  firm after the relay was locked (2026-11-30) said in its summary "I could
+  not open the site's pages directly, so on-site observations are limited":
+  the scoring pass had web search and nothing to read a page with. It now
+  brings a page reader (web fetch) beside the search, for the website score
+  only; the relay sets its limits (five pages, each cut short) whatever the
+  page asks, and the owner's door uses it too. The instructions say to write
+  about the firm and its site in the third person and never as itself (no
+  "I", no mention of searching or tools); where pages could not be read, the
+  summary says so once and that the scores are conservative. A chip never
+  ends in a comma: a phrase cut at a word loses its trailing punctuation.
   The scorer never calls anything a violation. A flag is a possible red flag,
   read from public pages, for the firm's compliance officer; the card and the
   PDF say so (`FLAG_CAVEAT`), and the instructions tell the search to word each

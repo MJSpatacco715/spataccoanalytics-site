@@ -937,6 +937,9 @@ function setProgress(pct, label, s1, s2, s3) {
 // ── API ──────────────────────────────────────────────────────────
 const MODEL = "claude-sonnet-5-5";
 const WEB_SEARCH_TOOL = { type:"web_search_20260209", name:"web_search", max_uses:6 };
+// A website score also opens the site's own pages. The relay sets how many and how much of each.
+const WEB_FETCH_TOOL = { type:"web_fetch_20260209", name:"web_fetch", max_uses:5, max_content_tokens:8000 };
+const SCORE_ASK = { pages:true };
 
 async function postWorker(payload) {
   const res = await fetch(WORKER_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
@@ -956,7 +959,7 @@ async function askClaude(prompt, opts = {}) {
       model: MODEL,
       max_tokens: opts.maxTokens || 16000,
       output_config: { effort: opts.effort || "medium" },
-      tools: [opts.searches ? { ...WEB_SEARCH_TOOL, max_uses: opts.searches } : WEB_SEARCH_TOOL],
+      tools: [opts.searches ? { ...WEB_SEARCH_TOOL, max_uses: opts.searches } : WEB_SEARCH_TOOL, ...(opts.pages ? [WEB_FETCH_TOOL] : [])],
       messages,
     });
     if (data.stop_reason === "pause_turn") {
@@ -1031,7 +1034,7 @@ const oneLine = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim
 function readProfile(p) {
   p = p && typeof p === "object" ? p : {};
   const y = oneLine(p.founded, 8);
-  const phrase = (x) => { const t = oneLine(x, 200); return t.length <= 40 ? t : t.slice(0, 41).replace(/\s+\S*$/, ""); };      // cut at a word, never through one
+  const phrase = (x) => { const t = oneLine(x, 200); return (t.length <= 40 ? t : t.slice(0, 41).replace(/\s+\S*$/, "")).replace(/[\s,;:.\-&\/]+$/, ""); };      // cut at a word, never through one
   const specialties = (Array.isArray(p.specialties) ? p.specialties : []).map(phrase)
     .filter((x) => x && !/\bAUM\b|assets under management|\$\s*\d/i.test(x)).slice(0, 4);
   return { location: oneLine(p.location, 60), founded: /^(1[6-9]|20)\d\d$/.test(y) && Number(y) <= new Date().getFullYear() ? y : "", specialties };
@@ -1134,7 +1137,9 @@ async function scoreWebsite(url) {
 
 Website: ${url}
 
-Use web search to review this site thoroughly.
+Open the site's own pages with web fetch and read them: the home page first, then its team or about page, its contact page and its disclosures or Form CRS page. Use web search for what the pages do not show.
+
+HOW TO WRITE: about the firm and its site only, in the third person. Never write "I" or "we", and never mention yourself, searching, fetching or tools. If pages could not be read, say once in the summary that some pages could not be read and that the scores are conservative for that reason.
 
 CRITICAL SCORING RULES:
 - Use the FULL range. Many advisor websites are basic templates: reflect that honestly.
@@ -1174,7 +1179,7 @@ Rubrics:
 - credibility_signals: 0-2=none, 3-4=vague, 5-6=minimal, 7-8=several strong signals, 9-10=comprehensive
 - compliance_red_flags: 0-2=testimonials and form_crs both, or one of them with several others, 3-4=testimonials or form_crs, 5-6=several of the other four, 7-8=one of the other four, 9-10=none found
 - team_leadership: 0-3=no bio, 4-6=names+titles, 7-9=brief bios, 10-12=full bios+photos, 13-15=rich narrative+LinkedIn
-- contact_availability: 0-3=nothing, 4-6=form only, 7-9=form+phone, 10-12=direct contacts prominent, 13-15=multiple easy options throughout`);
+- contact_availability: 0-3=nothing, 4-6=form only, 7-9=form+phone, 10-12=direct contacts prominent, 13-15=multiple easy options throughout`, SCORE_ASK);
   const parsed = await readAnswer(text, WEBSITE_SCHEMA);
   if (!parsed || typeof parsed.scores !== "object" || !parsed.scores) throw new Error("We could not read the analysis for this site. Please check the URL and try again.");
   const scores = {}, notes = {};
