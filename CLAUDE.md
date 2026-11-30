@@ -826,7 +826,7 @@ lives and says which pieces are not in this repo yet.
   flags, total, rating, what it was held from). It is counted on its own
   ceiling (`OWNER_PER_DAY`), never on a visitor's. The relay's rubric is a
   copy of the scorer page's, written by `scripts/relay_rubric.py`: change the
-  rubric on the page, run it, and the relay has to be pasted in again. The
+  rubric on the page, run it, and merge: the relay deploys with the new one. The
   button, the queue and where the scores show are the CRM's, in its own
   repository; what it sends and gets back is in `worker/README.md`. The token
   is never in this repository, a pull request or a chat.
@@ -843,8 +843,16 @@ lives and says which pieces are not in this repo yet.
   Worker. Its source is `worker/ria-scorer.js`, and it refuses any request
   it does not recognise. Change a tool's instructions, reader, tools or
   sizes and the relay must change with it: `tests/worker_test.mjs` fails
-  until it does. The Worker is deployed by hand (`worker/README.md`), so a
-  relay change is not live until the owner has pasted it in. Say so.
+  until it does. The Worker deploys itself when its source changes on `main`
+  (the owner, 2026-11-30, handed a paste list: "isn't the whole idea that this
+  session doesn't need me to manually do that stuff?", then "fix it for
+  good"): `.github/workflows/relay.yml` runs wrangler with
+  `worker/wrangler.jsonc`, which declares the `BROWSER` and `LIMITS` bindings
+  and the compatibility date the pictures need, and then asks the running
+  relay a question only the new one answers. It needs the
+  `CLOUDFLARE_API_TOKEN` secret and does nothing without it. Secrets and
+  limits typed into Cloudflare are left alone. Say "merged" and "deployed"
+  separately, and check the relay itself.
 
 ## Checks before a push
 

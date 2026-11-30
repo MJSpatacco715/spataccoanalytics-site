@@ -1,0 +1,78 @@
+# Deploys the scoring relay (Cloudflare Worker "ria-scorer") when its source
+# changes on main, so nobody pastes it into the dashboard. It needs one secret,
+# CLOUDFLARE_API_TOKEN (Cloudflare's "Edit Cloudflare Workers" token). Without
+# it this does nothing and says so. The Worker's own secrets and limits stay
+# as they are in Cloudflare. If a deploy fails, the relay that was running
+# keeps running.
+name: relay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - worker/ria-scorer.js
+      - worker/wrangler.jsonc
+      - .github/workflows/relay.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relay
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACCOUNT_ID_SET: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The relay's own tests
+        run: node tests/worker_test.mjs
+      - name: Is there a token
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the relay was not deployed."
+            echo "have=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Find the account and the counting namespace
+        if: steps.token.outputs.have == 'yes'
+        run: |
+          set -euo pipefail
+          api() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          ACCOUNT="$ACCOUNT_ID_SET"
+          if [ -z "$ACCOUNT" ]; then
+            ACCOUNT=$(api "https://api.cloudflare.com/client/v4/accounts?per_page=50" | jq -r '.result | if length == 1 then .[0].id else "" end')
+          fi
+          if [ -z "$ACCOUNT" ]; then echo "::error::The token reaches no account, or more than one. Set the repository variable CLOUDFLARE_ACCOUNT_ID."; exit 1; fi
+          echo "::add-mask::$ACCOUNT"
+          KV=$(api "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces?per_page=100" | jq -r '.result[] | select(.title == "ria-scorer-limits") | .id' | head -1)
+          if [ -z "$KV" ]; then
+            echo "No namespace named ria-scorer-limits: making it."
+            KV=$(api -X POST "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces" -d '{"title":"ria-scorer-limits"}' | jq -r '.result.id')
+          fi
+          if ! echo "$KV" | grep -Eq '^[0-9a-f]{32}$'; then echo "::error::The counting namespace could not be found or made."; exit 1; fi
+          sed -i "s/LIMITS_NAMESPACE_ID/$KV/" worker/wrangler.jsonc
+          echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT" >> "$GITHUB_ENV"
+      - name: Deploy
+        if: steps.token.outputs.have == 'yes'
+        run: npx --yes wrangler@4 deploy --config worker/wrangler.jsonc
+      - name: Ask the relay that is now running what it is
+        if: steps.token.outputs.have == 'yes'
+        run: |
+          set -euo pipefail
+          sleep 20
+          # a picture request it must refuse: only the current relay knows what a picture request is
+          OUT=$(curl -sS -m 30 -X POST https://ria-scorer.spatacco-analytics.workers.dev -H 'Content-Type: application/json' -d '{"shot":{"url":"https://example.org","view":"none"}}')
+          echo "$OUT"
+          echo "$OUT" | grep -q "not a picture this tool takes" || { echo "::error::The relay answering is not the one just deployed."; exit 1; }
