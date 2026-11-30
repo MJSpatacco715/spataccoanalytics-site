@@ -247,6 +247,8 @@ taken.length = 0;
 await call({ ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser() }, shotOf('https://example-advisors.com/still'), SITE);
 check('a picture is taken with entrance animations ended', taken.length === 1 && /transition-duration:0s/.test(taken[0].body.addStyleTag[0].content));
 
+check('the LinkedIn score is told, like the website score, never to write as itself', linkedinPrompt.includes('Never write "I"') && websitePrompt.includes('Never write "I"') && linkedinPrompt.length < 6000);
+
 globalThis.fetch = realFetch;
 console.log(`${n - fails}/${n} relay checks passed`);
 process.exit(fails ? 1 : 0);
