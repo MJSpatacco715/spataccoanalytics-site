@@ -7,9 +7,19 @@ deployed again by hand.
 
 ## Deploy
 
-1. Cloudflare > Workers & Pages > `ria-scorer` > Edit code.
-2. Replace everything in the editor with the contents of `ria-scorer.js`.
-3. Deploy.
+It deploys itself. When `ria-scorer.js` changes on `main`,
+`.github/workflows/relay.yml` runs the relay's tests and deploys it with
+wrangler (`worker/wrangler.jsonc`), with the `BROWSER` and `LIMITS` bindings,
+then asks the running relay a question only the new one answers. It needs one
+repository secret, `CLOUDFLARE_API_TOKEN`: in Cloudflare, My Profile > API
+Tokens > Create Token > the "Edit Cloudflare Workers" template, for this
+account. Without the secret the workflow does nothing and says so. The
+Worker's own secrets and limits are set in Cloudflare and a deploy leaves
+them alone.
+
+By hand, if ever needed: Workers & Pages > `ria-scorer` > Edit code, replace
+everything with `ria-scorer.js`, Deploy. A paste does not set the bindings or
+the compatibility date (2026-03-24 or later, which the pictures need).
 
 ## Turn on the counting (once)
 
