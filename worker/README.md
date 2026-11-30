@@ -91,6 +91,39 @@ The rubric in the relay is a copy of the page's, written by
 paste the relay in again: until then the CRM scores with the old one.
 `tests/worker_test.mjs` fails while the two differ.
 
+## The CRM's resume reader (once)
+
+The owner's CRM reads resumes through this relay, from its server. It sends a
+secret in `X-Reader-Token`. Without this step that door is shut, and the CRM's
+reads (longer than the public tool's, and scanned PDFs) are refused.
+
+1. Make a long random secret (40 characters or more). Do not put it in this
+   repository, a pull request or a chat.
+2. Workers & Pages > `ria-scorer` > Settings > Variables and Secrets > Add >
+   Secret. Name `READER_TOKEN`, value the secret. Deploy.
+3. Give the CRM the same secret (its own setting; the CRM's repository says
+   where).
+
+What the CRM sends is what it always sent, plus the header:
+
+```
+POST https://ria-scorer.spatacco-analytics.workers.dev
+Content-Type: application/json
+X-Reader-Token: <the secret>
+
+{ "model": "claude-sonnet-5-5", "max_tokens": up to 16000,
+  "messages": [ { "role": "user", "content": ... } ] }
+```
+
+`content` is the resume instructions and the resume's words (they must open
+"You are a resume parser for Spatacco Analytics."), or a list: one PDF
+`document` block and then the words, or the words and then up to 12 photos.
+The answer is the reading service's own. Its "are you there" question
+(`Reply with the word ready.`, 5 tokens) is answered by the relay and costs
+nothing. 403 the token is missing or wrong; 404 the reader named is not
+offered; 400 anything that is not a resume read; 429 the day's ceiling
+(`READER_PER_DAY`).
+
 ## Settings
 
 Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
@@ -101,6 +134,8 @@ Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
 | `SCORES_PER_DAY` | Per visitor: website scores, and LinkedIn scores, each. | 8 |
 | `LOOKUPS_PER_DAY` | Per visitor: a firm's name looked up for its website (the scorer's "Is this the right one?"). | 8 |
 | `RESUMES_PER_DAY` | Per visitor: resume reads. | 4 |
+| `READER_TOKEN` | Secret. Opens the CRM's resume reader door. | door shut |
+| `READER_PER_DAY` | Resumes read through the CRM's door in a day. | 60 |
 | `DAILY_TOTAL` | All visitors together, every kind. | 150 |
 | `SHOTS_PER_DAY` | Per visitor: pictures taken of scored sites (a kept one is not counted). | 16 |
 | `SHOTS_TOTAL` | All visitors together: pictures taken. | 120 |

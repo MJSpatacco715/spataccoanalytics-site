@@ -830,6 +830,15 @@ lives and says which pieces are not in this repo yet.
   button, the queue and where the scores show are the CRM's, in its own
   repository; what it sends and gets back is in `worker/README.md`. The token
   is never in this repository, a pull request or a chat.
+- The owner's CRM reads resumes through the relay with a token. The owner,
+  2026-11-30: keep "the CRM resume reader on the relay, with a token". The
+  CRM's server sends the `READER_TOKEN` secret in `X-Reader-Token`
+  (`worker/ria-scorer.js`, `admitReader`), and with it a resume read may ask
+  for 16000 tokens and may be a scanned PDF; without it the CRM's read is a
+  visitor's and is refused. It is the resume read and nothing else, counted on
+  `READER_PER_DAY`. The CRM's side (sending the header) is in its own
+  repository; what it sends is in `worker/README.md`. The token is never in
+  this repository, a pull request or a chat.
 - The scorer and the resume parser talk to the `ria-scorer` Cloudflare
   Worker. Its source is `worker/ria-scorer.js`, and it refuses any request
   it does not recognise. Change a tool's instructions, reader, tools or
