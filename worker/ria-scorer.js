@@ -46,7 +46,7 @@ const CONTACT = "https://spataccoanalytics.com/contact/";
 // The five requests the tools make, told apart by how their instructions begin.
 // (searches: the most web searches one request may run, six unless it says fewer.)
 const KINDS = [
-  { kind: "score", allowance: "SCORES_PER_DAY", search: true, maxTokens: 16000, maxText: 12000,
+  { kind: "score", allowance: "SCORES_PER_DAY", search: true, fetch: true, maxTokens: 16000, maxText: 12000,
     starts: "You are a knowledgeable digital marketing consultant helping a financial advisor or RIA" },
   { kind: "linkedin", allowance: "SCORES_PER_DAY", search: true, maxTokens: 16000, maxText: 6000,
     starts: "Evaluate LinkedIn presence for a financial advisory firm." },
@@ -60,6 +60,9 @@ const KINDS = [
   { kind: "resume", allowance: "RESUMES_PER_DAY", search: false, maxTokens: 8000, maxText: 250000, images: 12,
     starts: "You are a resume parser for Spatacco Analytics." },
 ];
+// A website score may also open the site's own pages (the owner, 2026-11-30, of a score that said it "could not
+// open the site's pages directly"). The limits are the relay's, whatever the page asks: a few pages, each cut short.
+const FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 5, max_content_tokens: 8000 };
 const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
 
 // ---- a picture of a scored site's page ---------------------------------------------------------------------
@@ -70,6 +73,7 @@ const SHOT_RULE = { allowance: "SHOTS_PER_DAY", total: "SHOTS_TOTAL" };
 const SHOT_VIEWS = { desk: { width: 1280, height: 800 }, phone: { width: 390, height: 780 } };
 const SHOT_KEEP_SECONDS = 60 * 60 * 24 * 7;
 const SHOT_MAX_BYTES = 1500000;
+const SHOT_STILL = "*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}";
 // A public site by its name: https, no address by number, no port, no sign-in, nothing local. Its address, or "".
 export function publicPage(v) {
   if (typeof v !== "string" || v.length > 300) return "";
@@ -91,8 +95,9 @@ export function shotAsk(input) {
   return url ? { url, view: a.view } : bad;
 }
 async function takeShot(env, ask) {
+  // entrance animations are ended before the picture, or a page is caught half faded in
   const body = { url: ask.url, viewport: SHOT_VIEWS[ask.view], screenshotOptions: { type: "jpeg", quality: 72 },
-    gotoOptions: { waitUntil: "networkidle2", timeout: 25000 } };
+    gotoOptions: { waitUntil: "networkidle2", timeout: 25000 }, addStyleTag: [{ content: SHOT_STILL }] };
   if (env.BROWSER && typeof env.BROWSER.quickAction === "function") return env.BROWSER.quickAction("screenshot", body);
   return fetch("https://api.cloudflare.com/client/v4/accounts/" + env.CF_ACCOUNT_ID + "/browser-run/screenshot", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.BROWSER_TOKEN }, body: JSON.stringify(body) });
@@ -176,10 +181,15 @@ export function admit(input) {
   const body = { model: input.model, max_tokens: input.max_tokens, messages };
   if (rule.search) {
     const t = input.tools;
-    if (!Array.isArray(t) || t.length !== 1 || !isObject(t[0]) || t[0].type !== "web_search_20260209" || t[0].name !== "web_search") return { error: "The request is not in the expected form." };
+    if (!Array.isArray(t) || t.length < 1 || t.length > 2 || !isObject(t[0]) || t[0].type !== "web_search_20260209" || t[0].name !== "web_search") return { error: "The request is not in the expected form." };
     const most = rule.searches || 6;
     const uses = Number.isInteger(t[0].max_uses) ? Math.min(most, Math.max(1, t[0].max_uses)) : most;
     body.tools = [{ type: "web_search_20260209", name: "web_search", max_uses: uses }];
+    if (t.length === 2) {
+      // the one other tool, only for a website score, and with the relay's limits
+      if (!rule.fetch || !isObject(t[1]) || t[1].type !== FETCH_TOOL.type || t[1].name !== FETCH_TOOL.name) return { error: "The request is not in the expected form." };
+      body.tools.push({ ...FETCH_TOOL });
+    }
   } else if (input.tools !== undefined) {
     return { error: "The request is not in the expected form." };
   }
@@ -261,7 +271,7 @@ async function ownerScore(env, url) {
   for (let turn = 0; turn < 4; turn++) {
     const r = await fetch(UPSTREAM, { method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODELS[0], max_tokens: 16000, output_config: { effort: "medium" }, tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }], messages }) });
+      body: JSON.stringify({ model: MODELS[0], max_tokens: 16000, output_config: { effort: "medium" }, tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }, { ...FETCH_TOOL }], messages }) });
     if (!r.ok) return { status: r.status === 429 || r.status === 529 ? 503 : 502, type: "api_error", message: "The reading service answered " + r.status + "." };
     const data = await r.json();
     if (data.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: data.content }); continue; }

@@ -230,6 +230,23 @@ r = await call(env, crm(crmText), RH);
 check('the CRM\'s door has its own ceiling for a day', r.status === 429);
 check('admitReader rebuilds the body from checked parts only', Object.keys(admitReader(crm(crmText)).body).join() === 'model,max_tokens,messages');
 
+// ---- a website score may open the site's own pages ---------------------------------------------------------
+const FETCH = { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 99, max_content_tokens: 999999 };
+let two = admit({ ...score, tools: [...SEARCH, FETCH] });
+check('a website score may bring the page reader, with the relay\'s limits and not the page\'s', !two.error && two.body.tools.length === 2 && two.body.tools[1].max_uses === 5 && two.body.tools[1].max_content_tokens === 8000 && Object.keys(two.body.tools[1]).length === 4);
+check('a score without it is still passed on as before', admit(score).body.tools.length === 1);
+no('the page reader on a LinkedIn score', { ...linkedin, tools: [...SEARCH, FETCH] });
+no('the page reader on a firm lookup', { ...find, tools: [find.tools[0], FETCH] });
+no('some other second tool', { ...score, tools: [...SEARCH, { type: 'code_execution_20260521', name: 'code_execution' }] });
+no('the page reader alone', { ...score, tools: [FETCH] });
+no('three tools', { ...score, tools: [...SEARCH, FETCH, FETCH] });
+env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), OWNER_TOKEN: TOKEN }; globalThis.fetch = upstream([finished]); sent = [];
+await call(env, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': TOKEN });
+check('the owner\'s score opens pages too', JSON.parse(sent[0].init.body).tools.map((t) => t.name).join() === 'web_search,web_fetch');
+taken.length = 0;
+await call({ ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser() }, shotOf('https://example-advisors.com/still'), SITE);
+check('a picture is taken with entrance animations ended', taken.length === 1 && /transition-duration:0s/.test(taken[0].body.addStyleTag[0].content));
+
 globalThis.fetch = realFetch;
 console.log(`${n - fails}/${n} relay checks passed`);
 process.exit(fails ? 1 : 0);
