@@ -28,6 +28,9 @@
  *   OWNER_TOKEN         secret. With it set the relay also answers the owner's CRM, which sends it in
  *                       X-Owner-Token and asks for a site to be scored whole. Without it that door is shut.
  *   OWNER_PER_DAY       sites scored through the owner's door in a day (default 250)
+ *   READER_TOKEN        secret. With it set the relay also answers the owner's CRM resume reader, which sends
+ *                       it in X-Reader-Token. Without it that door is shut.
+ *   READER_PER_DAY      resumes read through the CRM's door in a day (default 60)
  *
  * The source of truth is worker/ria-scorer.js in the site's repository.
  * It is deployed by pasting it into the Worker's editor (worker/README.md).
@@ -57,7 +60,7 @@ const KINDS = [
   { kind: "resume", allowance: "RESUMES_PER_DAY", search: false, maxTokens: 8000, maxText: 250000, images: 12,
     starts: "You are a resume parser for Spatacco Analytics." },
 ];
-const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, OWNER_PER_DAY: 250 };
+const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
 
 // ---- a picture of a scored site's page ---------------------------------------------------------------------
 // The scorer shows the site it scored. The request is { "shot": { "url": ..., "view": "desk" | "phone" } } and
@@ -247,8 +250,8 @@ export function reading(parsed, url, rubric = RUBRIC) {
     profile: { location: line(prof.location, 80), founded: /^(1[89]|20)\d\d$/.test(line(prof.founded, 8)) ? line(prof.founded, 8) : "", specialties: lines(prof.specialties, 4, 80) },
     logo_url: publicPage(parsed.logo_url), pages };
 }
-async function tokenOk(env, sent) {
-  const want = String(env.OWNER_TOKEN || "");
+async function tokenOk(env, sent, name = "OWNER_TOKEN") {
+  const want = String(env[name] || "");
   if (want.length < 24 || typeof sent !== "string" || !sent) return false;
   return (await sha("o|" + sent)) === (await sha("o|" + want)) && sent.length === want.length;
 }
@@ -290,6 +293,65 @@ async function owner(request, env, input) {
     return new Response(JSON.stringify(got.body), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   } catch (err) {
     return refuse(502, "api_error", "The reading service could not be reached. Ask again.", null);
+  }
+}
+
+// ---- the CRM's resume reader ----------------------------------------------------------------------------------
+// The owner's CRM reads resumes through this relay (the owner, 2026-11-30: keep "the CRM resume reader on the
+// relay, with a token"). It is a server, not a visitor: it sends the secret READER_TOKEN in X-Reader-Token. With
+// it, and only with it, a resume read may be longer than the public tool's and may be a scanned PDF. It is the
+// resume read and nothing else: the same opening words, the one reader, one message. It is counted on its own
+// ceiling (READER_PER_DAY), never on a visitor's.
+const READER_RULE = { allowance: "READER_PER_DAY", total: "READER_PER_DAY" };
+const READER_STARTS = "You are a resume parser for Spatacco Analytics.";
+const READER_READY = "Reply with the word ready.";
+export function admitReader(input) {
+  const bad = { error: "The request is not in the expected form." };
+  if (!isObject(input) || !onlyKeys(input, ["model", "max_tokens", "messages"])) return bad;
+  if (!MODELS.includes(input.model)) return { error: "This relay does not serve that reader.", gone: true };
+  const m = input.messages;
+  if (!Array.isArray(m) || m.length !== 1 || !isObject(m[0]) || !onlyKeys(m[0], ["role", "content"]) || m[0].role !== "user") return bad;
+  const content = m[0].content;
+  // the CRM asks whether the reader is there before it is turned on: answered here, nothing is spent
+  if (content === READER_READY && Number.isInteger(input.max_tokens) && input.max_tokens >= 1 && input.max_tokens <= 5) return { ready: true };
+  if (!Number.isInteger(input.max_tokens) || input.max_tokens < 1 || input.max_tokens > 16000) return { error: "The request asks for more than this tool needs." };
+  let text = "";
+  if (typeof content === "string") text = content;
+  else if (Array.isArray(content) && content.length >= 1 && content.length <= 14) {
+    // a scan (the file, then the words), or the words and then photos of the pages
+    const blocks = content.slice();
+    const pdf = isObject(blocks[0]) && blocks[0].type === "document" ? blocks.shift() : null;
+    if (pdf) {
+      const s = isObject(pdf.source) ? pdf.source : null;
+      if (!onlyKeys(pdf, ["type", "source"]) || !s || !onlyKeys(s, ["type", "media_type", "data"]) || s.type !== "base64" || s.media_type !== "application/pdf" || typeof s.data !== "string") return bad;
+    }
+    const first = blocks.shift();
+    if (!isObject(first) || first.type !== "text" || typeof first.text !== "string" || !onlyKeys(first, ["type", "text"])) return bad;
+    text = first.text;
+    if (blocks.length > 12 || (pdf && blocks.length)) return bad;
+    for (const b of blocks) {
+      const s = isObject(b) && b.type === "image" && isObject(b.source) ? b.source : null;
+      if (!s || s.type !== "base64" || !IMAGE_TYPES.includes(s.media_type) || typeof s.data !== "string") return bad;
+    }
+  } else return bad;
+  if (!text.startsWith(READER_STARTS)) return { error: "This relay only serves the Spatacco Analytics tools." };
+  if (text.length > 250000) return { error: "That is too long for this tool." };
+  return { body: { model: input.model, max_tokens: input.max_tokens, messages: [{ role: "user", content }] } };
+}
+async function reader(request, env, input) {
+  if (!(await tokenOk(env, request.headers.get("X-Reader-Token"), "READER_TOKEN"))) return refuse(403, "permission_error", "This relay only serves the Spatacco Analytics tools.", null);
+  const ok = admitReader(input);
+  if (ok.error) return refuse(ok.gone ? 404 : 400, ok.gone ? "not_found_error" : "invalid_request_error", ok.error, null);
+  const plain = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+  if (ok.ready) return new Response(JSON.stringify({ type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: "ready" }] }), { status: 200, headers: plain });
+  const no = await allow(env, READER_RULE, "reader");
+  if (no) return refuse(429, "rate_limit_error", "Today's ceiling for the CRM's resume reads is reached (READER_PER_DAY).", null);
+  try {
+    const upstream = await fetch(UPSTREAM, { method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(ok.body) });
+    return new Response(await upstream.text(), { status: upstream.status, headers: plain });
+  } catch (err) {
+    return refuse(502, "api_error", "The reading service could not be reached. Please try again.", null);
   }
 }
 
@@ -346,6 +408,8 @@ export default {
       return refuse(400, "invalid_request_error", "The request is not in the expected form.", origin);
     }
     if (isObject(input) && "owner" in input) return owner(request, env, input);
+    // a request that carries the CRM's token header is the CRM's, and is never treated as a visitor's
+    if (request.headers.get("X-Reader-Token") !== null) return reader(request, env, input);
     const pic = shotAsk(input);
     if (pic) {
       if (pic.error) return refuse(400, "invalid_request_error", pic.error, origin);

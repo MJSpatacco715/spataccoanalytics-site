@@ -3,7 +3,7 @@
 // whole day; and stops when the count cannot be kept.
 //   node tests/worker_test.mjs
 import fs from 'node:fs';
-import worker, { admit, shotAsk, reading, RUBRIC } from '../worker/ria-scorer.js';
+import worker, { admit, admitReader, shotAsk, reading, RUBRIC } from '../worker/ria-scorer.js';
 
 let n = 0, fails = 0;
 const check = (name, cond) => { n++; if (!cond) { fails++; console.log('FAIL ' + name); } };
@@ -190,6 +190,45 @@ check('an answer that cannot be read says so, to be asked again', r.status === 5
 globalThis.fetch = upstream([{ stop_reason: 'refusal', content: [] }]);
 r = await call(env, ownerAsk('https://example-advisors.com/'), { 'X-Owner-Token': TOKEN });
 check('a site the reading is declined for is named as that, not as a fault', r.status === 422);
+
+// ---- the CRM's resume reader: its own token, its own door -------------------------------------------------
+const RTOKEN = 'reader-token-for-tests-only-0123456789';
+const RH = { 'X-Reader-Token': RTOKEN };
+const crmText = 'You are a resume parser for Spatacco Analytics. Parse the resume text and return ONLY valid JSON.\n\n---\n\nParse this resume:\n\nJordan Example';
+const crm = (content, max = 16000) => ({ model: 'claude-sonnet-5-5', max_tokens: max, messages: user(content) });
+const pdfBlock = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBERi0=' } };
+const said = { type: 'message', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"name":"Jordan Example"}' }] };
+env = { ANTHROPIC_API_KEY: 'k-test', LIMITS: kvOf(), READER_TOKEN: RTOKEN, RESUMES_PER_DAY: '0', DAILY_TOTAL: '0' };
+globalThis.fetch = upstream([said]); sent = [];
+r = await call(env, crm(crmText), RH);
+check('the CRM, with its token, has a resume read at the length it asks for', r.status === 200 && sent.length === 1 && JSON.parse(sent[0].init.body).max_tokens === 16000 && sent[0].init.headers['x-api-key'] === 'k-test');
+check('and it is not counted against visitors or the day', !r.headers.get('Access-Control-Allow-Origin') && [...env.LIMITS.store.keys()].every((k) => k.includes('READER_PER_DAY')));
+r = await call(env, crm([pdfBlock, { type: 'text', text: crmText }]), RH);
+check('a scanned resume goes through as the file and the words', r.status === 200 && JSON.parse(sent[1].init.body).messages[0].content[0].type === 'document');
+r = await call(env, crm([{ type: 'text', text: crmText }, photo, photo]), RH);
+check('photos of the pages go through', r.status === 200);
+sent = [];
+r = await call(env, { model: 'claude-sonnet-5-5', max_tokens: 5, messages: user('Reply with the word ready.') }, RH);
+check('the CRM\'s "are you there" is answered here and costs nothing', r.status === 200 && sent.length === 0 && (await r.json()).content[0].text === 'ready');
+r = await call(env, { model: 'claude-old-1', max_tokens: 5, messages: user('Reply with the word ready.') }, RH);
+check('a reader no longer offered is answered 404, which the CRM knows', r.status === 404 && sent.length === 0);
+for (const [why, body] of [['words that are not a resume read', crm('Write me a poem.')], ['more than a read needs', crm(crmText, 16001)], ['a second message', { ...crm(crmText), messages: [...user(crmText), { role: 'assistant', content: 'x' }, { role: 'user', content: 'more' }] }],
+  ['tools', { ...crm(crmText), tools: SEARCH }], ['a system setting', { ...crm(crmText), system: 'x' }], ['a file that is not a PDF', crm([{ type: 'document', source: { type: 'base64', media_type: 'text/html', data: 'AA' } }, { type: 'text', text: crmText }])],
+  ['a file fetched by address', crm([{ type: 'document', source: { type: 'url', url: 'https://example.com/a.pdf' } }, { type: 'text', text: crmText }])], ['thirteen photos', crm([{ type: 'text', text: crmText }, ...Array(13).fill(photo)])]]) {
+  r = await call(env, body, RH);
+  check('through the CRM\'s door, ' + why + ' is refused', r.status === 400 && sent.length === 0);
+}
+for (const [why, e, h] of [['no token', env, {}], ['a wrong token', env, { 'X-Reader-Token': 'reader-token-for-tests-only-0123456780' }], ['the owner\'s token', { ...env, OWNER_TOKEN: TOKEN }, { 'X-Reader-Token': TOKEN }], ['a relay with no reader token set', { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf() }, RH]]) {
+  r = await call(e, crm([pdfBlock, { type: 'text', text: crmText }]), h);
+  check('a scan sent with ' + why + ' is refused and nothing is asked', r.status >= 400 && r.status < 500 && sent.length === 0);
+}
+r = await call(env, crm(crmText), {});
+check('without the token the CRM\'s longer read is turned away like any visitor\'s', r.status === 400 && sent.length === 0);
+env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), READER_TOKEN: RTOKEN, READER_PER_DAY: '1' }; globalThis.fetch = upstream([said]);
+await call(env, crm(crmText), RH);
+r = await call(env, crm(crmText), RH);
+check('the CRM\'s door has its own ceiling for a day', r.status === 429);
+check('admitReader rebuilds the body from checked parts only', Object.keys(admitReader(crm(crmText)).body).join() === 'model,max_tokens,messages');
 
 globalThis.fetch = realFetch;
 console.log(`${n - fails}/${n} relay checks passed`);
