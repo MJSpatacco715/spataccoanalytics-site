@@ -680,7 +680,7 @@ lives and says which pieces are not in this repo yet.
   not open the site's pages directly, so on-site observations are limited":
   the scoring pass had web search and nothing to read a page with. It now
   brings a page reader (web fetch) beside the search, for the website score
-  only; the relay sets its limits (five pages, each cut short) whatever the
+  only; the relay sets its limits (six pages, each cut short) whatever the
   page asks, and the owner's door uses it too. The instructions say to write
   about the firm and its site in the third person and never as itself (no
   "I", no mention of searching or tools); where pages could not be read, the

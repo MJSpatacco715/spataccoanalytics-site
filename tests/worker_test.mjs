@@ -233,7 +233,7 @@ check('admitReader rebuilds the body from checked parts only', Object.keys(admit
 // ---- a website score may open the site's own pages ---------------------------------------------------------
 const FETCH = { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 99, max_content_tokens: 999999 };
 let two = admit({ ...score, tools: [...SEARCH, FETCH] });
-check('a website score may bring the page reader, with the relay\'s limits and not the page\'s', !two.error && two.body.tools.length === 2 && two.body.tools[1].max_uses === 5 && two.body.tools[1].max_content_tokens === 8000 && Object.keys(two.body.tools[1]).length === 4);
+check('a website score may bring the page reader, with the relay\'s limits and not the page\'s', !two.error && two.body.tools.length === 2 && two.body.tools[1].max_uses === 6 && two.body.tools[1].max_content_tokens === 8000 && Object.keys(two.body.tools[1]).length === 4);
 check('a score without it is still passed on as before', admit(score).body.tools.length === 1);
 no('the page reader on a LinkedIn score', { ...linkedin, tools: [...SEARCH, FETCH] });
 no('the page reader on a firm lookup', { ...find, tools: [find.tools[0], FETCH] });
