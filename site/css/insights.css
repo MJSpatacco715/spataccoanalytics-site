@@ -33,3 +33,12 @@
 .in-end{margin-top:3rem;padding-top:1.75rem;border-top:1px solid var(--navy);font-size:1rem}
 .in-end p+p{margin-top:1rem}
 .in-end .btn-primary{margin-right:1rem}
+/* The firm's LinkedIn posts, word for word, at the head of the Insights page (site/data/posts.json). */
+.in-ups{max-width:45rem;margin-bottom:3.5rem}
+.in-h{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(1.75rem,3.5vw,2.375rem);line-height:1.2;color:var(--navy);margin-bottom:1.75rem}
+.in-up{padding:1.625rem 1.5rem;background:var(--white);border:1px solid var(--navy);border-left:0.1875rem solid var(--cyan)}
+.in-up+.in-up{margin-top:1.5rem}
+.in-up h3{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.5625rem;line-height:1.2;color:var(--navy);margin:0.375rem 0 0.875rem}
+.in-up-img{display:block;max-width:100%;height:auto;margin-bottom:1rem}
+.in-up-body{font-size:1.0625rem;line-height:1.7;color:var(--text)}
+.in-up-body p+p,.in-up-body+p{margin-top:1rem}

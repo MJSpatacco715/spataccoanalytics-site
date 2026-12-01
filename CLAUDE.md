@@ -481,6 +481,20 @@ lives and says which pieces are not in this repo yet.
   `scripts/build_insights.py`). The site is where a piece is published;
   LinkedIn gets its words from `build_insights.py --linkedin SLUG` and a
   link back. Only the `practice` category appears on the homepage.
+- The Insights page opens on the firm's LinkedIn posts, word for word (the
+  owner's brief, 2026-12-01: a LinkedIn "Updates" feed, each entry with its
+  date, its picture if it has one, the full text and "View on LinkedIn"). They
+  are `site/data/posts.json`, newest first, each `{date, title, body, image,
+  linkedin_url}`, the body's paragraphs parted by a blank line; pictures go in
+  `site/img/posts/`. `scripts/build_insights.py` builds them into the page
+  under "Updates", above the articles, so the words are in the page source and
+  nothing is fetched to draw them. The brief asked for PHP; asked, the owner
+  chose the build ("Built at publish"), and to keep the first article beside
+  the first update though they share words ("Keep both"). An update with no
+  `linkedin_url` shows no link. A post there with an em dash, a plain email
+  address, a link that is not on linkedin.com or a picture outside
+  `/img/posts/` does not build. The feed is not in the menu and not on the
+  home page. `tests/insights_test.sh`.
 - The weekly statistic follows `docs/stat-bank.md`: the next item from the
   private stat bank (`/bank/`), traced to its real source, drawn as a card
   (`scripts/stat_card.cjs`) and written as a post. Nothing from the bank is
