@@ -73,6 +73,13 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
       await page.goto(base + path, { waitUntil: 'load' });
       await page.waitForTimeout(150);
       const b = await blueLine(page);
+      // the one exception, by the owner's word (2026-12-01, of the scorer on a phone: "keep colors but make it one line!")
+      if (path === '/tools/website-scorer/' && w <= 560) {
+        const one = await page.evaluate(() => { const h = document.querySelector('.page-hero h1'), em = h.querySelector('em'), r = h.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(h); const t = g.getBoundingClientRect(), tag = document.querySelector('.page-hero-tag').getBoundingClientRect();
+          return { lines: Math.round(r.height / parseFloat(getComputedStyle(h).lineHeight)), inside: t.right <= window.innerWidth - 12 && t.left >= 12, blue: getComputedStyle(em).color, white: getComputedStyle(h).color !== getComputedStyle(em).color, tagUnder: tag.top >= r.bottom - 1, size: parseFloat(getComputedStyle(h).fontSize) }; });
+        check(path + ' at ' + w + 'px: on a phone the headline is one line, both colours kept, inside the page, with its label under it (' + one.lines + ' line, ' + one.size + 'px)', one.lines === 1 && one.inside && one.blue === 'rgb(61, 216, 216)' && one.white && one.tagUnder && one.size >= 13);
+        continue;
+      }
       check(path + ' at ' + w + 'px: the blue part of the headline is on its own line, from the left edge', !!b && b.below && b.atLeft && b.blue === 'rgb(61, 216, 216)');
       if (path === '/tools/') {
         // the white line as the owner chose it, the question in blue; each on one line where there is the width

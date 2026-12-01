@@ -795,6 +795,15 @@ lives and says which pieces are not in this repo yet.
   phone the page was laid out too wide and cut off at the left edge. The
   figures do not fade in on a phone, because an animated box holds an
   absolutely placed card inside itself.
+  The order was then set by the owner line by line (2026-12-01): "see how
+  your digital presence actually stacks up (keep colors but make it one
+  line!) / Free Website Score / 100/breakdown left, 85+ on right (centered
+  vertically in their row) / 3 tiles as is / entry / button". So on a phone
+  the headline leads, on ONE line with both its colours (sized to the window
+  so it fits from 320px), "Free Website Score" stands under it, and the rest
+  follows. This is the one place the blue part of a headline is not on a
+  line of its own, by his word, and only to 560px wide. The three tiles never
+  run off a narrow phone (`minmax(0, 1fr)`).
   Website is the choice ticked to begin with, and the tiles run Website,
   LinkedIn, Both ("if a site and linkedin cost more than we should just
   default to site and put the both tile out on the right"): Both runs two
