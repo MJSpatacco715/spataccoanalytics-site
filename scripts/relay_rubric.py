@@ -47,13 +47,26 @@ def rubric() -> dict:
     last = lift(tier_src, r'return\s+\{ label:"([^"]+)"[^\n]*\n?$', "the lowest rating").group(1)
     tiers.append({"from": 0, "label": last})
     held = lift(src, r'const HELD_AT = "([^"]+)";', "the rating a serious flag holds a site at").group(1)
+    # the checks each category is made of (id, points, steps, the words a visitor reads), LinkedIn's left out:
+    # the owner's door scores a website only
+    checks = json.loads(lift(src, r"// checks:begin\nconst CHECKS = (\{.*?\});\n// checks:end", "the checks").group(1))
+    checks.pop("linkedin_presence", None)
     if len(cats) != 7 or len(kinds) < 6 or len(tiers) != 5 or held not in [t["label"] for t in tiers]:
         raise SystemExit("the scorer's page changed: the rubric read from it is not whole")
-    return {"prompt": prompt, "cats": cats, "kinds": kinds, "tiers": tiers, "held_at": held}
+    for c in cats:
+        if c["id"] != "compliance_red_flags" and sum(x[1] for x in checks.get(c["id"], [])) != c["max"]:
+            raise SystemExit("the scorer's page changed: the checks of " + c["id"] + " do not add up to its points")
+    return {"prompt": prompt, "cats": cats, "kinds": kinds, "tiers": tiers, "held_at": held, "checks": checks}
+
+
+def tally() -> str:
+    """The page's own arithmetic, word for word, so a score from the owner's door is a score from the page."""
+    src = PAGE.read_text(encoding="utf-8")
+    return lift(src, r"(// tally:begin[^\n]*\n.*?\n// tally:end)", "the arithmetic").group(1)
 
 
 def block() -> str:
-    return BEGIN + "\nexport const RUBRIC = " + json.dumps(rubric(), ensure_ascii=True, separators=(",", ":")) + ";\n" + END
+    return BEGIN + "\nexport const RUBRIC = " + json.dumps(rubric(), ensure_ascii=True, separators=(",", ":")) + ";\n" + tally() + "\n" + END
 
 
 def main() -> int:
