@@ -25,6 +25,18 @@ Categories: practice (for advisors; the only one shown on the homepage),
 markets, business, sports. A stat must carry its source: a post with a
 number and no source does not build.
 
+The Insights page also carries the firm's LinkedIn posts, word for word (the
+owner's brief, 2026-12-01: a LinkedIn "Updates" feed, the text in the page
+source). They are site/data/posts.json, newest first:
+
+  [{"date": "YYYY-MM-DD", "title": "", "body": "Paragraphs parted by a blank line.",
+    "image": "/img/posts/x.png or empty", "linkedin_url": "the post on LinkedIn, or empty"}]
+
+The brief asked for PHP reading that file on each visit; asked, the owner chose
+this build instead, since the pages are already built into plain HTML and the
+host's page cache then has nothing to flush. An update with no linkedin_url
+shows no "View on LinkedIn" link.
+
 With no published posts nothing is written, and the site is exactly as it
 was. `python3 scripts/build_insights.py --linkedin SLUG` prints the words to
 post on LinkedIn for one post.
@@ -156,7 +168,7 @@ def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/shared.css?v=86097631">
 <link rel="stylesheet" href="/css/cite.css?v=91d0411c">
-<link rel="stylesheet" href="/css/insights.css?v=f8828fc2">
+<link rel="stylesheet" href="/css/insights.css?v=1ef0969b">
 </head>
 <body>
 <script>try{{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}}catch(e){{}}</script>
@@ -182,6 +194,52 @@ def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head
 </body>
 </html>
 """
+
+
+def load_updates(out: Path) -> list[dict]:
+    """The LinkedIn posts in site/data/posts.json, checked, newest first."""
+    f = out / "data" / "posts.json"
+    if not f.is_file():
+        return []
+    try:
+        rows = json.loads(f.read_text(encoding="utf-8"))
+    except ValueError as e:
+        fail(f"data/posts.json is not valid JSON: {e}")
+    if not isinstance(rows, list):
+        fail("data/posts.json must be a list of posts")
+    ups = []
+    for n, r in enumerate(rows, 1):
+        where = f"data/posts.json entry {n}"
+        if not isinstance(r, dict):
+            fail(f"{where}: not an object")
+        u = {k: str(r.get(k) or "").strip() for k in ("date", "title", "body", "image", "linkedin_url")}
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", u["date"]):
+            fail(f"{where}: date must be YYYY-MM-DD")
+        date.fromisoformat(u["date"])
+        if not u["title"] or not u["body"]:
+            fail(f"{where}: needs a title and a body")
+        if "\u2014" in u["title"] + u["body"]:
+            fail(f"{where}: no em dashes on the site")
+        if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", u["title"] + u["body"]):
+            fail(f"{where}: an email address is never written into a page as plain text")
+        if u["image"]:
+            if not re.fullmatch(r"/img/posts/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpe?g|webp|gif)", u["image"]):
+                fail(f"{where}: its image must be a picture in /img/posts/")
+            if not (out / u["image"].lstrip("/")).is_file():
+                fail(f"{where}: its image {u['image']} is not in site/img/posts/")
+        if u["linkedin_url"] and not re.fullmatch(r"https://(?:www\.)?linkedin\.com/[^\s\"<>]+", u["linkedin_url"]):
+            fail(f"{where}: linkedin_url must be the post's address on linkedin.com")
+        ups.append(u)
+    return sorted(ups, key=lambda u: u["date"], reverse=True)
+
+
+def update(u: dict) -> str:
+    paras = "".join(f"<p>{esc(x.strip())}</p>" for x in re.split(r"\n\s*\n", u["body"]) if x.strip())
+    img = f'<img class="in-up-img" src="{esc(u["image"])}" alt="" loading="lazy">' if u["image"] else ""
+    link = (f'<p><a class="in-link" href="{esc(u["linkedin_url"])}" target="_blank" rel="noopener">View on LinkedIn &rarr;</a></p>'
+            if u["linkedin_url"] else "")
+    return (f'<article class="in-up"><time class="in-date" datetime="{u["date"]}">{long_date(u["date"])}</time>'
+            f'<h3>{esc(u["title"])}</h3>{img}<div class="in-up-body">{paras}</div>{link}</article>')
 
 
 def card(p: dict) -> str:
@@ -280,6 +338,10 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
     used = [c for c in CATEGORIES if any(p["category"] == c for p in posts)]
     filters = ('<div class="in-filters" role="group" aria-label="Show"><button type="button" class="on" data-show="all">All</button>'
                + "".join(f'<button type="button" data-show="{c}">{esc(CATEGORIES[c])}</button>' for c in used) + "</div>") if len(used) > 1 else ""
+    ups = load_updates(out)
+    updates_html = ('<div class="in-ups" id="updates"><div class="section-tag">Updates</div>'
+                    '<h2 class="in-h">From our LinkedIn page</h2>' + "".join(update(u) for u in ups) + '</div>'
+                    '<div class="section-tag in-tag-gap">Articles</div>') if ups else ""
     feed_body = f"""<section class="page-hero">
   <div class="page-hero-inner">
     <div class="page-hero-tag">Insights</div>
@@ -289,7 +351,7 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
 </section>
 <section class="section-light">
   <div class="in-feed">
-    {filters}
+    {updates_html}{filters}
     <div class="in-grid">{''.join(card(p) for p in posts)}</div>
     {follow}
   </div>
@@ -319,7 +381,7 @@ document.querySelectorAll('.in-filters button').forEach(function (b) {{
     s = home.read_text(encoding="utf-8")
     front = [p for p in posts if p["category"] == "practice"][:HOME_COUNT]
     if HOME_MARK in s and front:
-        teaser = ('<link rel="stylesheet" href="/css/insights.css?v=f8828fc2"><section class="section-light in-home"><div class="section-inner">'
+        teaser = ('<link rel="stylesheet" href="/css/insights.css?v=1ef0969b"><section class="section-light in-home"><div class="section-inner">'
                   '<div class="section-tag">Insights</div><h2 class="section-heading section-heading-light">What the data says about practices like yours.</h2>'
                   f'<div class="accent-line"></div><div class="in-grid">{"".join(card(p) for p in front)}</div>'
                   '<p class="in-more"><a class="in-link" href="/insights/">All insights &rarr;</a></p></div></section>')
