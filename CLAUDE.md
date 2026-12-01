@@ -774,11 +774,25 @@ lives and says which pieces are not in this repo yet.
   input line inviting people to type, currently it's read scroll, read scroll,
   confusing double input. Single input. VISIBLE on first screen". So to 560px
   wide the opening paragraph, the ratings bar and the card's heading are left
-  out; the five ratings stand in three short lines to the right of the hundred
-  (`.sc-tiers`), clear of the traces; the three choices are one row of small
-  tiles named Both, Website and LinkedIn; and the box and its button are on
-  the first screen at 390 by 664. A change that adds height above the box has
-  to take as much out.
+  out; the three choices are one row of small tiles; and the box and its
+  button are on the first screen at 390 by 664. A change that adds height
+  above the box has to take as much out.
+  The ratings first stood in three lines beside the hundred, over the traces.
+  The owner, the same day: "single page mobile is MUCH better, but the score
+  breakdown is too tight to the left components. can tighten the hero text up
+  a bit and steal vertical space that way. and then use the right side for
+  the breakdown rather than crowding the other parts". So on a phone the
+  headline (smaller) and the five ratings (`.sc-tiers`, one a line) are the
+  left column, and the breakdown stands down the right, one figure under
+  another on the desktop's drawing (`.sc-trace.v`). The side-by-side drawing
+  (`.sc-trace.h`) is for 561px to 999px only now. What a figure is made of
+  opens across the page under the breakdown, over what is below it: the
+  opening is clipped sideways only there (`overflow-x: clip`), because
+  letting it show sideways made a phone lay the page out wider than itself.
+  Website is the choice ticked to begin with, and the tiles run Website,
+  LinkedIn, Both ("if a site and linkedin cost more than we should just
+  default to site and put the both tile out on the right"): Both runs two
+  scores.
   There is one box, at every width ("there doesn't need to be two input bars,
   just apply the text to whatever option has been selected"): what is typed is
   the website or the firm's name, or, with LinkedIn chosen, the LinkedIn page

@@ -144,15 +144,15 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     check(at + 'the breakdown says the hundred first, then the three it is made of (' + pt.rows.map((x) => x.n + ' ' + x.word).join(', ') + ')',
       pt.rows.map((x) => x.n + ' ' + x.word).join(', ') === '100 Total, 50 Website, 30 Contact, 20 LinkedIn' && parts.reduce((t, x) => t + Number(x.n), 0) === 100 && /100 points/.test(pt.label));
     check(at + 'the hundred is at the top and is the largest figure', parts.every((x) => hundred.cy < x.top && hundred.size > x.size));
-    check(at + (mobile ? 'on a phone the three stand side by side under it, left to right' : 'the three stand one under another beneath it'),
-      mobile ? pt.which === 'h' && Math.abs(parts[0].cy - parts[1].cy) < 1 && Math.abs(parts[1].cy - parts[2].cy) < 1 && parts[0].left < parts[1].left && parts[1].left < parts[2].left
-        : pt.which === 'v' && parts[0].cy < parts[1].cy && parts[1].cy < parts[2].cy && Math.abs(parts[0].left - parts[2].left) < 1);
+    // on a phone too, since 2026-12-01: the breakdown stands down the right of the opening, beside the headline
+    check(at + 'the three stand one under another beneath it' + (mobile ? ', down the right of the opening' : ''),
+      pt.which === 'v' && parts[0].cy < parts[1].cy && parts[1].cy < parts[2].cy && Math.abs(parts[0].left - parts[2].left) < 1);
     check(at + 'one drawing of the traces is on the page, with a mark for each figure', pt.drawings === 1 && pt.nodes.length === 4);
     check(at + 'each trace ends level with its figure and just before it (off by ' + pt.nodes.map((n, i) => (n.cy - pt.rows[i].cy).toFixed(1)).join(', ') + ')',
       pt.nodes.length === 4 && pt.nodes.every((n, i) => Math.abs(n.cy - pt.rows[i].cy) <= 1.5 && n.right <= pt.rows[i].left + 1 && pt.rows[i].left - n.right < 40));
     check(at + 'the traces wear the logo\'s colours: cyan, blue, purple, and a line that runs through all three (' + pt.nodes.map((n) => n.fill).join(' | ') + ')',
       /url\(/.test(pt.trunk) && pt.nodes.map((n) => n.fill).join('|') === 'rgb(61, 216, 216)|rgb(61, 216, 216)|rgb(91, 141, 239)|rgb(155, 130, 255)');
-    check(at + 'no word of it runs into the next figure or off the page', pt.wide && (!mobile || (parts[0].wordRight < pt.nodes[2].left - 4 && parts[1].wordRight < pt.nodes[3].left - 4)));
+    check(at + 'no word of it runs into the next figure or off the page', pt.wide);
 
     // What each of the three is made of, on a card beside it (the owner, 2026-11-27: "if there is a more granular
     // underpinning to the components I wouldn't mind them being shown on a hover (without giving the secret sauce
@@ -209,7 +209,9 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       await page.tap('.sc-point.p1');
       await page.waitForTimeout(200);
       const tapped = await more(1);
-      check(at + 'on a phone a tap opens the card in place, under the three, whole and inside the page', tapped.open && tapped.expanded === 'true' && tapped.whole && tapped.clear && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      const shown = await page.evaluate(() => { const c = document.getElementById('sc-more-1'), r = c.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return r.left >= 0 && r.right <= window.innerWidth && r.width > window.innerWidth * 0.8 && c.contains(top); });
+      check(at + 'on a phone a tap opens the card under the breakdown, across the page, in front of what is under it and clear of the traces', tapped.open && tapped.expanded === 'true' && shown && tapped.clear && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       await page.tap('.sc-point.p2');
       await page.waitForTimeout(200);
       check(at + 'a tap on another opens that one and closes the first', !(await more(1)).open && (await more(2)).open);
@@ -233,7 +235,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       named.legend.join(' | ') === '85–100 Excellent | 70–84 Strong | 55–69 Adequate | 40–54 Needs Work | <40 Red Flags and Violations'
       && named.tiers.join(',') === 'Excellent,Excellent,Strong,Strong,Adequate,Adequate,Needs Work,Needs Work,Red Flags and Violations,Red Flags and Violations');
     check(at + 'a website is a drawn globe and LinkedIn wears LinkedIn\'s own mark, in its blue; no emoji stands in for either (' + named.marks.join(' | ') + ')',
-      !named.emoji && named.drawn && named.marks.join(' | ') === '#i-web+#i-linkedin | #i-web | #i-linkedin' && named.blue === '#0A66C2' && named.onField);
+      !named.emoji && named.drawn && named.marks.join(' | ') === '#i-web | #i-linkedin | #i-web+#i-linkedin' && named.blue === '#0A66C2' && named.onField);
     await type(page, '  Smith "Wealth"\n<b>Management</b>  ');
     await page.waitForSelector('#firm-matches .match-card', { timeout: 8000 });
     const c = await cards(page);
