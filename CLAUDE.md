@@ -781,7 +781,7 @@ lives and says which pieces are not in this repo yet.
   The owner, the same day: "single page mobile is MUCH better, but the score
   breakdown is too tight to the left components. can tighten the hero text up
   a bit and steal vertical space that way. and then use the right side for
-  breakdown rather than crowding the other parts". The first cut put the
+  the breakdown rather than crowding the other parts". The first cut put the
   breakdown down the right and the ratings under the headline; the owner sent
   it back marked up ("I had envisioned it differently than you"): the
   headline across the top, and under it the breakdown on the left with the
