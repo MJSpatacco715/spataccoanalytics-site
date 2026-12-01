@@ -918,6 +918,21 @@ lives and says which pieces are not in this repo yet.
   button, the queue and where the scores show are the CRM's, in its own
   repository; what it sends and gets back is in `worker/README.md`. The token
   is never in this repository, a pull request or a chat.
+- The relay can look at a scored site's pictures. The owner's mark-up of the
+  scorer's checks, 2026-12-01: "Image/logo quality needs to be factored. Don't
+  care about real pics on homepage. But needs to look polished and
+  professional. Needs to look current." So Visual Design is to be read from
+  the pictures, not guessed: `{ "look": { "url", "about" } }`
+  (`worker/ria-scorer.js`, `lookAsk`, `LOOK_CHECKS`) sends the kept pictures of
+  the home page (computer and phone) and, when it was pictured, the same
+  firm's About page, with six questions that are the relay's own, and answers
+  each (yes, no, full, partly, unseen) with a few words on what showed it. It
+  takes no picture and scores nothing: the points are the scorer page's. A
+  site not pictured both ways answers `not_ready`. Its own allowance
+  (`LOOKS_PER_DAY`). The scorer page does not ask for it yet: the checks that
+  replace the judgment bands are still being measured before they go live
+  (asked how the three judgment checks should count, the owner: "3 steps,
+  keep if steady").
 - The owner's CRM reads resumes through the relay with a token. The owner,
   2026-11-30: keep "the CRM resume reader on the relay, with a token". The
   CRM's server sends the `READER_TOKEN` secret in `X-Reader-Token`

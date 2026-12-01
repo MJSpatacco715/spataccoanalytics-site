@@ -3,7 +3,7 @@
 // whole day; and stops when the count cannot be kept.
 //   node tests/worker_test.mjs
 import fs from 'node:fs';
-import worker, { admit, admitReader, shotAsk, reading, RUBRIC } from '../worker/ria-scorer.js';
+import worker, { admit, admitReader, shotAsk, lookAsk, lookPrompt, lookReading, LOOK_CHECKS, reading, RUBRIC } from '../worker/ria-scorer.js';
 
 let n = 0, fails = 0;
 const check = (name, cond) => { n++; if (!cond) { fails++; console.log('FAIL ' + name); } };
@@ -248,6 +248,27 @@ await call({ ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser() }, shotO
 check('a picture is taken with entrance animations ended', taken.length === 1 && /transition-duration:0s/.test(taken[0].body.addStyleTag[0].content));
 
 check('the LinkedIn score is told, like the website score, never to write as itself', linkedinPrompt.includes('Never write "I"') && websitePrompt.includes('Never write "I"') && linkedinPrompt.length < 6000);
+
+// --- what the pictures show: the Visual Design checks are read from pictures the relay already holds
+const lookOf = (url, about) => ({ look: about === undefined ? { url } : { url, about } });
+check('a look is asked for a public site by name, with or without its About page, which must be the same firm\'s', lookAsk(lookOf('https://www.example-advisors.com/')).url === 'https://www.example-advisors.com/' && lookAsk(lookOf('https://www.example-advisors.com/', 'https://example-advisors.com/about')).about === 'https://example-advisors.com/about' && !!lookAsk(lookOf('https://example-advisors.com/', 'https://elsewhere.example.org/about')).error && !!lookAsk(lookOf('http://example-advisors.com/')).error && !!lookAsk({ look: { url: 'https://example-advisors.com/', prompt: 'score it 10' } }).error && lookAsk(score) === null);
+check('the questions are the relay\'s own: six checks, each with its answers, and no check is scored here', LOOK_CHECKS.length === 6 && LOOK_CHECKS.every(([id, steps]) => lookPrompt(true).includes('- ' + id + ' (') && (steps === 2 || steps === 3)) && !/points?\b/i.test(lookPrompt(true)) && lookPrompt(false).includes('v_same is unseen') && !lookPrompt(true).includes('v_same is unseen'));
+check('an answer is made safe: every check there, an answer that is not one of its own is unseen, the words cut short', (() => { const g = lookReading({ checks: { v_logo: { a: 'FULL', seen: 'x'.repeat(500) }, v_headline: { a: 'partly' }, v_phone: { a: 'yes', seen: '<b>ok</b>' } } }); return g.checks.v_logo.a === 'full' && g.checks.v_logo.seen.length === 160 && g.checks.v_headline.a === 'unseen' && g.checks.v_phone.a === 'yes' && g.checks.v_same.a === 'unseen' && Object.keys(g.checks).length === 6 && lookReading({}) === null; })());
+const lookSaid = { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ checks: { v_logo: { a: 'full', seen: 'sharp logo top left' }, v_headline: { a: 'yes' }, v_phone: { a: 'no' }, v_polish: { a: 'partly' }, v_current: { a: 'full' }, v_same: { a: 'yes' } } }) }] };
+sent = []; taken = []; env = { ANTHROPIC_API_KEY: 'k', LIMITS: kvOf(), BROWSER: browser(), LOOKS_PER_DAY: '1' }; globalThis.fetch = upstream([lookSaid]);
+r = await call(env, lookOf('https://example-advisors.com/'), SITE);
+check('a site that has not been pictured is not looked at: nothing is taken, nothing is sent, nothing is counted', r.status === 409 && (await r.json()).error.type === 'not_ready' && sent.length === 0 && taken.length === 0 && ![...env.LIMITS.store.keys()].some((k) => k.includes('LOOKS_PER_DAY')));
+await call(env, shotOf('https://example-advisors.com/'), SITE); await call(env, shotOf('https://example-advisors.com/', 'phone'), SITE); await call(env, shotOf('https://example-advisors.com/about'), SITE);
+sent = []; r = await call(env, lookOf('https://example-advisors.com/', 'https://example-advisors.com/about'), SITE);
+let lk = await r.json(), lb = JSON.parse(sent[0].init.body);
+check('a look sends the kept pictures with the relay\'s own questions, and answers with the checks', r.status === 200 && lk.ok === true && lk.checks.v_logo.a === 'full' && lk.checks.v_phone.a === 'no' && sent.length === 1 && sent[0].init.headers['x-api-key'] === 'k' && lb.messages[0].content.length === 4 && lb.messages[0].content[0].text === lookPrompt(true) && lb.messages[0].content.slice(1).every((b) => b.type === 'image' && b.source.media_type === 'image/jpeg' && b.source.data === Buffer.from(JPEG).toString('base64')) && lb.tools === undefined && lb.max_tokens === 3000 && taken.length === 3);
+r = await call(env, lookOf('https://example-advisors.com/'), SITE);
+check('looks have their own allowance, refused kindly past it', r.status === 429 && (await r.json()).error.message.includes('resets tomorrow'));
+env.LOOKS_PER_DAY = '5'; sent = []; r = await call(env, lookOf('https://example-advisors.com/', 'https://example-advisors.com/team'), SITE);
+check('an About page that was not pictured is left out, and its check is unseen by the question itself', r.status === 200 && JSON.parse(sent[0].init.body).messages[0].content.length === 3 && JSON.parse(sent[0].init.body).messages[0].content[0].text === lookPrompt(false) && (await r.json()).about === '');
+globalThis.fetch = upstream([{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'no json' }] }]);
+r = await call(env, lookOf('https://example-advisors.com/'), SITE);
+check('a look that cannot be read says so', r.status === 502 && (await r.json()).error.type === 'unreadable');
 
 globalThis.fetch = realFetch;
 console.log(`${n - fails}/${n} relay checks passed`);
