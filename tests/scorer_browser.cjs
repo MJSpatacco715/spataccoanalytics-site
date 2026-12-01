@@ -144,9 +144,10 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     check(at + 'the breakdown says the hundred first, then the three it is made of (' + pt.rows.map((x) => x.n + ' ' + x.word).join(', ') + ')',
       pt.rows.map((x) => x.n + ' ' + x.word).join(', ') === '100 Total, 50 Website, 30 Contact, 20 LinkedIn' && parts.reduce((t, x) => t + Number(x.n), 0) === 100 && /100 points/.test(pt.label));
     check(at + 'the hundred is at the top and is the largest figure', parts.every((x) => hundred.cy < x.top && hundred.size > x.size));
-    // on a phone too, since 2026-12-01: the breakdown stands down the right of the opening, beside the headline
-    check(at + 'the three stand one under another beneath it' + (mobile ? ', down the right of the opening' : ''),
-      pt.which === 'v' && parts[0].cy < parts[1].cy && parts[1].cy < parts[2].cy && Math.abs(parts[0].left - parts[2].left) < 1);
+    // on a phone too, since 2026-12-01: under the headline the breakdown stands on the left and the ratings to its right
+    check(at + 'the three stand one under another beneath it' + (mobile ? ', with the ratings to their right' : ''),
+      pt.which === 'v' && parts[0].cy < parts[1].cy && parts[1].cy < parts[2].cy && Math.abs(parts[0].left - parts[2].left) < 1
+        && (!mobile || await page.evaluate(() => { const t = document.querySelector('.sc-tiers').getBoundingClientRect(), b = document.querySelector('.sc-points').getBoundingClientRect(), h = document.querySelector('.sc-hero h1').getBoundingClientRect(); return t.left >= b.right && t.right <= innerWidth && b.left >= 0 && t.top >= h.bottom - 1 && b.top >= h.bottom - 1 && document.querySelectorAll('.sc-tiers li').length === 5; })));
     check(at + 'one drawing of the traces is on the page, with a mark for each figure', pt.drawings === 1 && pt.nodes.length === 4);
     check(at + 'each trace ends level with its figure and just before it (off by ' + pt.nodes.map((n, i) => (n.cy - pt.rows[i].cy).toFixed(1)).join(', ') + ')',
       pt.nodes.length === 4 && pt.nodes.every((n, i) => Math.abs(n.cy - pt.rows[i].cy) <= 1.5 && n.right <= pt.rows[i].left + 1 && pt.rows[i].left - n.right < 40));
@@ -209,9 +210,9 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       await page.tap('.sc-point.p1');
       await page.waitForTimeout(200);
       const tapped = await more(1);
-      const shown = await page.evaluate(() => { const c = document.getElementById('sc-more-1'), r = c.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return r.left >= 0 && r.right <= window.innerWidth && r.width > window.innerWidth * 0.8 && c.contains(top); });
-      check(at + 'on a phone a tap opens the card under the breakdown, across the page, in front of what is under it and clear of the traces', tapped.open && tapped.expanded === 'true' && shown && tapped.clear && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      const shown = await page.evaluate(() => { const c = document.getElementById('sc-more-1'), r = c.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), f = [...document.querySelectorAll('.sc-point')].map((x) => x.getBoundingClientRect());
+        return r.right <= window.innerWidth && f.every((x) => r.left >= x.right - 1) && c.contains(top); });
+      check(at + 'on a phone a tap opens the card beside the figures, whole and inside the opening, and covers none of the three', tapped.open && tapped.expanded === 'true' && shown && tapped.whole && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       await page.tap('.sc-point.p2');
       await page.waitForTimeout(200);
       check(at + 'a tap on another opens that one and closes the first', !(await more(1)).open && (await more(2)).open);

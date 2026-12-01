@@ -781,14 +781,20 @@ lives and says which pieces are not in this repo yet.
   The owner, the same day: "single page mobile is MUCH better, but the score
   breakdown is too tight to the left components. can tighten the hero text up
   a bit and steal vertical space that way. and then use the right side for
-  the breakdown rather than crowding the other parts". So on a phone the
-  headline (smaller) and the five ratings (`.sc-tiers`, one a line) are the
-  left column, and the breakdown stands down the right, one figure under
-  another on the desktop's drawing (`.sc-trace.v`). The side-by-side drawing
-  (`.sc-trace.h`) is for 561px to 999px only now. What a figure is made of
-  opens across the page under the breakdown, over what is below it: the
-  opening is clipped sideways only there (`overflow-x: clip`), because
-  letting it show sideways made a phone lay the page out wider than itself.
+  breakdown rather than crowding the other parts". The first cut put the
+  breakdown down the right and the ratings under the headline; the owner sent
+  it back marked up ("I had envisioned it differently than you"): the
+  headline across the top, and under it the breakdown on the left with the
+  ratings to its right. That is how it stands on a phone: the headline, then
+  one row, the breakdown on the desktop's vertical drawing (`.sc-trace.v`)
+  and the five ratings (`.sc-tiers`, one a line) beside it. The side-by-side
+  drawing (`.sc-trace.h`) is for 561px to 999px only now. What a figure is
+  made of opens beside the figures, where the ratings stand, whole and inside
+  the opening, so the three stay in reach. The opening still clips what
+  leaves it: the first cut let it show past its foot, and on the owner's
+  phone the page was laid out too wide and cut off at the left edge. The
+  figures do not fade in on a phone, because an animated box holds an
+  absolutely placed card inside itself.
   Website is the choice ticked to begin with, and the tiles run Website,
   LinkedIn, Both ("if a site and linkedin cost more than we should just
   default to site and put the both tile out on the right"): Both runs two
