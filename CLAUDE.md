@@ -766,6 +766,40 @@ lives and says which pieces are not in this repo yet.
   drawn on the page. Change a colour for the page there, not in `getTier`.
   The menu is fixed to the top of the window, so anything the page scrolls to
   carries `scroll-margin-top`.
+- The scorer's first screen on a phone ends on the box to type in. The owner,
+  2026-12-01, of the scorer on his phone: "it needs to be truncated
+  vertically. score tiers are taking up WAY too much space and could be snuck
+  in on the right of the 100 score and breakdown. web / linkedin / both should
+  be three smaller tiles in a single row. bottom of first screen should be the
+  input line inviting people to type, currently it's read scroll, read scroll,
+  confusing double input. Single input. VISIBLE on first screen". So to 560px
+  wide the opening paragraph, the ratings bar and the card's heading are left
+  out; the five ratings stand in three short lines to the right of the hundred
+  (`.sc-tiers`), clear of the traces; the three choices are one row of small
+  tiles named Both, Website and LinkedIn; and the box and its button are on
+  the first screen at 390 by 664. A change that adds height above the box has
+  to take as much out.
+  There is one box, at every width ("there doesn't need to be two input bars,
+  just apply the text to whatever option has been selected"): what is typed is
+  the website or the firm's name, or, with LinkedIn chosen, the LinkedIn page
+  or the firm's name. The old LinkedIn field is still in the page, never
+  shown: the script keeps what it works out for LinkedIn in it.
+  While a firm's name is looked up a bar fills and a line under it says what
+  is being done ("15 seconds (hell 5 seconds) of dead air is game over"), and
+  a lookup that fails is asked once more before anyone is told it failed.
+  The lookup is told to search directly and to offer a firm whose own domain
+  shows in the results. On 2026-12-01 it answered "could not find" for a firm
+  the owner called an easy one: run through the relay, the search had
+  returned the firm's own site, but the lookup spent its three searches
+  repeating itself in code and then answered with an empty list. It has five
+  searches now. To see what a lookup really did, send one through the relay
+  and read the blocks that come back; no test does.
+  The picture viewer has a close button fixed at its top right, since on a
+  phone its bar of buttons could sit under the phone's own bars ("has no exit
+  path and gets stuck").
+  Before the results are unlocked only the home page's picture is clear; the
+  others are blurred and do not open (a test user "was able to see full
+  pictures in deck without divulging ANY info").
 - A field for a web address takes what people type. The owner, after the scorer
   turned away `www.` and a domain with no `https://`: "This cannot require https
   etc. too rigid". `tidyAddress` in `site/tools/website-scorer/index.html` makes a
@@ -777,7 +811,7 @@ lives and says which pieces are not in this repo yet.
   option of 'is this the right one?' With logic (and shown/listed confidence
   per card shown)". Asked where the matches should come from, the owner chose
   the search the scorer already runs. So what is typed and is not an address
-  goes to the relay as a fifth request (`find`: three searches at most, counted
+  goes to the relay as a fifth request (`find`: five searches at most, counted
   against its own `LOOKUPS_PER_DAY`, so finding a firm does not use up a
   score), and the page shows up to three firms, each with its own site, its
   place, how sure the search is (a word, a number and a bar) and why, with

@@ -53,7 +53,7 @@ const KINDS = [
   // A firm's name typed into the scorer in place of its website: the sites it could mean.
   // Short, a few searches, and counted apart from the scores so that finding a firm does
   // not use one up.
-  { kind: "find", allowance: "LOOKUPS_PER_DAY", search: true, searches: 3, maxTokens: 4000, maxText: 2500,
+  { kind: "find", allowance: "LOOKUPS_PER_DAY", search: true, searches: 5, maxTokens: 4000, maxText: 2500,
     starts: "Find the official website of a financial advisory firm from the name a visitor typed." },
   { kind: "repair", allowance: "SCORES_PER_DAY", search: false, maxTokens: 8000, maxText: 40000, format: true,
     starts: "The assessment below was meant to be a JSON object but does not parse." },
