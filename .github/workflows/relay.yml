@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           sleep 20
-          # a picture request it must refuse: only the current relay knows what a picture request is
-          OUT=$(curl -sS -m 30 -X POST https://ria-scorer.spatacco-analytics.workers.dev -H 'Content-Type: application/json' -d '{"shot":{"url":"https://example.org","view":"none"}}')
+          # a look it must refuse: only the current relay knows what a look is
+          OUT=$(curl -sS -m 30 -X POST https://ria-scorer.spatacco-analytics.workers.dev -H 'Content-Type: application/json' -d '{"look":{"url":"http://example.org"}}')
           echo "$OUT"
-          echo "$OUT" | grep -q "not a picture this tool takes" || { echo "::error::The relay answering is not the one just deployed."; exit 1; }
+          echo "$OUT" | grep -q "not a look this tool takes" || { echo "::error::The relay answering is not the one just deployed."; exit 1; }

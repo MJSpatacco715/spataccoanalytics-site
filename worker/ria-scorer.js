@@ -7,7 +7,7 @@
  *
  * It is not an open door. A request is passed on only if it is one of the
  * five requests those two tools make, for the one reader they use, within
- * the sizes they need, or the one picture request the scorer makes. Each visitor gets a daily allowance per tool, and the
+ * the sizes they need, or the picture and look requests the scorer makes. Each visitor gets a daily allowance per tool, and the
  * whole relay has a daily ceiling, so the most anyone can cost in a day is
  * known in advance.
  *
@@ -25,6 +25,7 @@
  *                       request answers "not set up" and everything else is as it was.
  *   SHOTS_PER_DAY       per visitor, pictures taken (default 16; one kept is not counted)
  *   SHOTS_TOTAL         all visitors together, pictures taken (default 120)
+ *   LOOKS_PER_DAY       per visitor, looks at a scored site's pictures for its Visual Design (default 8)
  *   OWNER_TOKEN         secret. With it set the relay also answers the owner's CRM, which sends it in
  *                       X-Owner-Token and asks for a site to be scored whole. Without it that door is shut.
  *   OWNER_PER_DAY       sites scored through the owner's door in a day (default 250)
@@ -65,7 +66,7 @@ const KINDS = [
 // (six: home, team, one advisor's own profile, contact, disclosures, writing. With five, a firm whose bios sit on
 // profile pages had its Advisor Profiles read three different ways in five runs, 2026-12-01.)
 const FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6, max_content_tokens: 8000 };
-const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
+const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, LOOKS_PER_DAY: 8, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
 
 // ---- a picture of a scored site's page ---------------------------------------------------------------------
 // The scorer shows the site it scored. The request is { "shot": { "url": ..., "view": "desk" | "phone" } } and
@@ -124,6 +125,91 @@ async function shot(env, ask, ip, origin) {
     return jpeg(bytes, false);
   } catch (err) {
     return refuse(502, "shot_error", "That page could not be pictured just now.", origin);
+  }
+}
+
+// ---- what the pictures show -------------------------------------------------------------------------------------
+// A website score's Visual Design is read from the pictures, not guessed from the page's code (the owner's mark-up of
+// the checks, 2026-12-01: "Image/logo quality needs to be factored ... needs to look polished and professional. Needs
+// to look current."). The request is { "look": { "url": home, "about": the About or team page, optional } } and
+// nothing else. It uses only pictures this relay has already taken and kept (the scorer asks for them first), so a
+// look takes no picture and cannot be pointed at anything the relay has not pictured. The questions are the relay's
+// own, below: a visitor sends an address, never words. It answers the checks; it does not score. The points are the
+// scorer page's. A look is counted on its own allowance and on the day's ceiling.
+const LOOK_RULE = { allowance: "LOOKS_PER_DAY" };
+export const LOOK_CHECKS = [
+  ["v_logo", 3, "The firm's logo is at the top of the home page. full: sharp and large enough to read at a glance. partly: there, but blurry, pixelated or very small. no: no logo."],
+  ["v_headline", 2, "One clear headline can be read on the home page without scrolling."],
+  ["v_phone", 2, "On the phone picture the text is readable and nothing is cut off or overlapping."],
+  ["v_polish", 3, "Polished and professional. full: even spacing and alignment, a deliberate colour palette, sharp images, nothing out of place. partly: tidy but plain, or one visible flaw (a stretched or soft image, a crowded block, mismatched type). no: several such flaws, a broken layout, or bare default styling."],
+  ["v_current", 3, "Looks current. full: wide sections, large readable type, present-day photography or illustration. partly: serviceable but dated in one respect (small type, a narrow fixed column, clip-art or obviously stock imagery). no: dated in several respects."],
+  ["v_same", 2, "The About (or team) page uses the same colours and type as the home page."],
+];
+const LOOK_ANSWERS = { 2: ["yes", "no", "unseen"], 3: ["full", "partly", "no", "unseen"] };
+export function lookAsk(input) {
+  if (!isObject(input) || !("look" in input)) return null;
+  const bad = { error: "That is not a look this tool takes." };
+  const a = input.look;
+  if (!onlyKeys(input, ["look"]) || !isObject(a) || !onlyKeys(a, ["url", "about"])) return bad;
+  const url = publicPage(a.url);
+  if (!url) return bad;
+  let about = "";
+  if (a.about !== undefined && a.about !== "") {
+    about = publicPage(a.about);
+    const h = about ? new URL(about).hostname.replace(/^www\./, "") : "", home = new URL(url).hostname.replace(/^www\./, "");
+    // the other page is the same firm's, or it is not looked at
+    if (!about || (h !== home && !h.endsWith("." + home))) return bad;
+  }
+  return { url, about };
+}
+export function lookPrompt(hasAbout) {
+  return "You are shown pictures of a financial advisory firm's website, each taken at the top of the page without scrolling.\n"
+    + "Picture 1: the home page on a computer. Picture 2: the home page on a phone." + (hasAbout ? " Picture 3: the About or team page on a computer." : "") + "\n\n"
+    + "Answer each check from what the pictures show, by the plain words of the check. Answer unseen only when the picture that would show it is missing, blank, an error page or a cookie or sign-in wall."
+    + (hasAbout ? "" : " There is no third picture, so v_same is unseen.") + "\n\n"
+    + LOOK_CHECKS.map(([id, steps, text]) => "- " + id + " (" + LOOK_ANSWERS[steps].join(" | ") + "): " + text).join("\n")
+    + "\n\nFor each answer give seen: up to twelve words on what in the picture shows it. Write about the site only, in the third person; never mention yourself or the pictures as files.\n"
+    + "Return ONLY valid JSON, no markdown: {\"checks\":{\"<check id>\":{\"a\":\"<answer>\",\"seen\":\"<words>\"}}}";
+}
+// The answer made safe: every check present, each answer one of its own, the words cut short.
+export function lookReading(parsed) {
+  if (!isObject(parsed) || !isObject(parsed.checks)) return null;
+  const checks = {};
+  for (const [id, steps] of LOOK_CHECKS) {
+    const c = isObject(parsed.checks[id]) ? parsed.checks[id] : {};
+    const a = String(c.a == null ? "" : c.a).toLowerCase().trim();
+    checks[id] = { a: LOOK_ANSWERS[steps].includes(a) ? a : "unseen", seen: String(c.seen == null ? "" : c.seen).replace(/\s+/g, " ").trim().slice(0, 160) };
+  }
+  return { checks };
+}
+function b64(buf) {
+  const u = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function look(env, ask, ip, origin) {
+  if (!env.LIMITS) return refuse(503, "not_set_up", "Pictures are not set up on this relay.", origin);
+  const kept = async (view, url) => { try { const b = await env.LIMITS.get("s:" + (await sha(view + "|" + url)), "arrayBuffer"); return b && b.byteLength ? b : null; } catch (e) { return null; } };
+  const [desk, phone, about] = await Promise.all([kept("desk", ask.url), kept("phone", ask.url), ask.about ? kept("desk", ask.about) : null]);
+  // nothing is looked at until the home page has been pictured both ways
+  if (!desk || !phone) return refuse(409, "not_ready", "That site has not been pictured yet.", origin);
+  const no = await allow(env, LOOK_RULE, ip);
+  if (no) return refuse(429, "rate_limit_error", no, origin);
+  const img = (b) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64(b) } });
+  const content = [{ type: "text", text: lookPrompt(!!about) }, img(desk), img(phone)];
+  if (about) content.push(img(about));
+  try {
+    const r = await fetch(UPSTREAM, { method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: MODELS[0], max_tokens: 3000, output_config: { effort: "low" }, messages: [{ role: "user", content }] }) });
+    if (!r.ok) return refuse(r.status === 429 || r.status === 529 ? 503 : 502, "api_error", "The reading service answered " + r.status + ".", origin);
+    const data = await r.json();
+    const text = (Array.isArray(data.content) ? data.content : []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+    const got = lookReading(jsonIn(text));
+    if (!got) return refuse(502, "unreadable", "The look could not be read. Ask again.", origin);
+    return answer(200, { ok: true, url: ask.url, about: about ? ask.about : "", ...got }, origin);
+  } catch (err) {
+    return refuse(502, "api_error", "The reading service could not be reached. Please try again.", origin);
   }
 }
 
@@ -426,6 +512,11 @@ export default {
     if (pic) {
       if (pic.error) return refuse(400, "invalid_request_error", pic.error, origin);
       return shot(env, pic, request.headers.get("CF-Connecting-IP") || "unknown", origin);
+    }
+    const see = lookAsk(input);
+    if (see) {
+      if (see.error) return refuse(400, "invalid_request_error", see.error, origin);
+      return look(env, see, request.headers.get("CF-Connecting-IP") || "unknown", origin);
     }
     const ok = admit(input);
     if (ok.error) return refuse(400, "invalid_request_error", ok.error, origin);

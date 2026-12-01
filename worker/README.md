@@ -162,6 +162,16 @@ A picture is one more request it takes, and only this: `{ "shot": { "url",
 "view" } }`, a public `https` page by name (no address by number, no port, no
 sign-in, nothing local), at one of two fixed sizes, answered as a JPEG.
 
+A look is one more: `{ "look": { "url", "about" } }`, the home page and,
+optionally, the same firm's About or team page. It reads the Visual Design
+checks (logo, headline, phone layout, polish, how current it looks, whether the
+About page matches) from the pictures the relay has already taken and kept for
+those addresses: it takes no picture itself, and a site not yet pictured both
+ways answers `not_ready`. The questions are the relay's own (`LOOK_CHECKS`), so
+a visitor sends an address and never words. It answers each check (yes, no,
+full, partly, unseen) with a few words on what showed it; the points are the
+scorer page's. Counted on `LOOKS_PER_DAY` (8 a visitor) and the day's ceiling.
+
 Anything that is not one of the five requests the site's tools make (a
 website score, a LinkedIn score, a firm's name looked up for its website, an
 answer rewritten in its shape, a resume read): another
