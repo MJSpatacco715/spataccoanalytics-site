@@ -38,7 +38,7 @@ for (const [name, req, kind] of [['website score', score, 'score'], ['LinkedIn s
 check('a carried-on search is not counted twice', admit(paused).counted === false && admit(score).counted === true);
 check('the body sent on holds only checked parts', JSON.stringify(Object.keys(admit({ ...score }).body).sort()) === '["max_tokens","messages","model","output_config","tools"]');
 
-check('a lookup runs three searches at most, whatever it asks for', admit(find).body.tools[0].max_uses === 3 && admit({ ...find, tools: SEARCH }).body.tools[0].max_uses === 3 && admit(score).body.tools[0].max_uses === 6);
+check('a lookup runs five searches at most, whatever it asks for', admit(find).body.tools[0].max_uses === 5 && admit({ ...find, tools: SEARCH }).body.tools[0].max_uses === 5 && admit(score).body.tools[0].max_uses === 6);
 
 // --- what is not
 const no = (name, req) => check(name + ' is refused', !!admit(req).error);

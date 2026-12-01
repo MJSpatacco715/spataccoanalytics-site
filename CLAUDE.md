@@ -787,6 +787,16 @@ lives and says which pieces are not in this repo yet.
   While a firm's name is looked up a bar fills and a line under it says what
   is being done ("15 seconds (hell 5 seconds) of dead air is game over"), and
   a lookup that fails is asked once more before anyone is told it failed.
+  The lookup is told to search directly and to offer a firm whose own domain
+  shows in the results. On 2026-12-01 it answered "could not find" for a firm
+  the owner called an easy one: run through the relay, the search had
+  returned the firm's own site, but the lookup spent its three searches
+  repeating itself in code and then answered with an empty list. It has five
+  searches now. To see what a lookup really did, send one through the relay
+  and read the blocks that come back; no test does.
+  The picture viewer has a close button fixed at its top right, since on a
+  phone its bar of buttons could sit under the phone's own bars ("has no exit
+  path and gets stuck").
   Before the results are unlocked only the home page's picture is clear; the
   others are blurred and do not open (a test user "was able to see full
   pictures in deck without divulging ANY info").
@@ -801,7 +811,7 @@ lives and says which pieces are not in this repo yet.
   option of 'is this the right one?' With logic (and shown/listed confidence
   per card shown)". Asked where the matches should come from, the owner chose
   the search the scorer already runs. So what is typed and is not an address
-  goes to the relay as a fifth request (`find`: three searches at most, counted
+  goes to the relay as a fifth request (`find`: five searches at most, counted
   against its own `LOOKUPS_PER_DAY`, so finding a firm does not use up a
   score), and the page shows up to three firms, each with its own site, its
   place, how sure the search is (a word, a number and a bar) and why, with
