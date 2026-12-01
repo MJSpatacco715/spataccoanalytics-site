@@ -326,9 +326,9 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     await page.keyboard.type('Smith Wealth');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.getElementById('firm-matches').classList.contains('looking'), null, { timeout: 5000 });
-    const looking = await page.evaluate(() => ({ text: document.getElementById('firm-matches').textContent, off: document.getElementById('btn-analyze').disabled }));
+    const looking = await page.evaluate(() => ({ text: document.getElementById('firm-matches').textContent, off: document.getElementById('btn-analyze').disabled, bar: !!document.querySelector('#firm-matches [role=progressbar] .find-fill') }));
     check('Enter in the website field runs it, as the button does: the lookup starts', sent.length === 1 && sent[0].startsWith(FIND) && looking.off);
-    check('while it looks it says choices come next (' + looking.text + ')', /^Looking for “Smith Wealth”\./.test(looking.text) && /15 seconds/.test(looking.text) && /matches for you to choose from\.$/.test(looking.text));
+    check('while it looks it says choices come next (' + looking.text + ')', /^Looking for “Smith Wealth”\./.test(looking.text) && /15 seconds/.test(looking.text) && /matches for you to choose from\./.test(looking.text) && /Searching for the firm/.test(looking.text) && looking.bar);
     await page.keyboard.press('Enter');             // a second Enter while it looks asks nothing twice
     await page.waitForTimeout(150);
     check('a second Enter while it is looking does not ask twice', sent.length === 1);
@@ -609,6 +609,17 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       a.shotAsks.length === 4 && a.shotAsks[0].view === 'desk' && a.shotAsks[0].url === 'https://www.shots.example' && a.shotAsks[1].view === 'phone' && a.shotAsks.slice(2).every((x) => x.view === 'desk' && /^https:\/\/www\.shots\.example\/(team|services)$/.test(x.url)));
     check('the pictures stand fanned in the header, the home page in front and the phone beside it (' + g.n + ' cards)', g.n === 4 && g.phone === 1 && g.loaded && Number(g.front) > 4);
     check('they sit at the header\'s right, beside the firm and over the date, and the score and the call to action are still on the first screen (the band ends at ' + Math.round(g.bandBottom) + ' of ' + g.vh + ')', g.inHead && g.between && g.wide && g.bandBottom <= g.vh);
+    // before the results are unlocked only the home page is shown clearly, and it leads to no other
+    await a.page.evaluate(() => document.getElementById('screen-results').classList.add('locked'));
+    const lk = await a.page.evaluate(() => { const on = document.getElementById('screen-results').classList.contains('locked'); const im = [...document.querySelectorAll('#res-shots .shot img')];
+      return { on, blurred: im.filter((i) => /blur/.test(getComputedStyle(i).filter)).length, clear: im.filter((i) => !/blur/.test(getComputedStyle(i).filter)).length }; });
+    await a.page.evaluate(() => document.querySelector('#res-shots .shot.s1').click());
+    const lk1 = await a.page.evaluate(() => !document.getElementById('shot-view').hidden);
+    await a.page.click('#res-shots .shot.s0');
+    const lk2 = await a.page.evaluate(() => ({ open: !document.getElementById('shot-view').hidden, next: !document.getElementById('shot-view-next').hidden }));
+    check('locked, one picture is clear and the rest are blurred; a blurred one does not open, and the clear one leads to no other', lk.on && lk.clear === 1 && lk.blurred === 3 && !lk1 && lk2.open && !lk2.next);
+    await a.page.keyboard.press('Escape');
+    await a.page.evaluate(() => document.getElementById('screen-results').classList.remove('locked'));
     await a.page.click('#res-shots .shot.s0');
     const v = await a.page.evaluate(() => ({ open: !document.getElementById('shot-view').hidden, label: document.getElementById('shot-view-label').textContent, link: document.getElementById('shot-view-link').href }));
     await a.page.click('#shot-view-next');

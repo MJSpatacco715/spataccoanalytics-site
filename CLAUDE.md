@@ -766,6 +766,30 @@ lives and says which pieces are not in this repo yet.
   drawn on the page. Change a colour for the page there, not in `getTier`.
   The menu is fixed to the top of the window, so anything the page scrolls to
   carries `scroll-margin-top`.
+- The scorer's first screen on a phone ends on the box to type in. The owner,
+  2026-12-01, of the scorer on his phone: "it needs to be truncated
+  vertically. score tiers are taking up WAY too much space and could be snuck
+  in on the right of the 100 score and breakdown. web / linkedin / both should
+  be three smaller tiles in a single row. bottom of first screen should be the
+  input line inviting people to type, currently it's read scroll, read scroll,
+  confusing double input. Single input. VISIBLE on first screen". So to 560px
+  wide the opening paragraph, the ratings bar and the card's heading are left
+  out; the five ratings stand in three short lines to the right of the hundred
+  (`.sc-tiers`), clear of the traces; the three choices are one row of small
+  tiles named Both, Website and LinkedIn; and the box and its button are on
+  the first screen at 390 by 664. A change that adds height above the box has
+  to take as much out.
+  There is one box, at every width ("there doesn't need to be two input bars,
+  just apply the text to whatever option has been selected"): what is typed is
+  the website or the firm's name, or, with LinkedIn chosen, the LinkedIn page
+  or the firm's name. The old LinkedIn field is still in the page, never
+  shown: the script keeps what it works out for LinkedIn in it.
+  While a firm's name is looked up a bar fills and a line under it says what
+  is being done ("15 seconds (hell 5 seconds) of dead air is game over"), and
+  a lookup that fails is asked once more before anyone is told it failed.
+  Before the results are unlocked only the home page's picture is clear; the
+  others are blurred and do not open (a test user "was able to see full
+  pictures in deck without divulging ANY info").
 - A field for a web address takes what people type. The owner, after the scorer
   turned away `www.` and a domain with no `https://`: "This cannot require https
   etc. too rigid". `tidyAddress` in `site/tools/website-scorer/index.html` makes a
