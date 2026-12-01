@@ -1023,7 +1023,7 @@ function setProgress(pct, label, s1, s2, s3) {
 const MODEL = "claude-sonnet-5-5";
 const WEB_SEARCH_TOOL = { type:"web_search_20260209", name:"web_search", max_uses:6 };
 // A website score also opens the site's own pages. The relay sets how many and how much of each.
-const WEB_FETCH_TOOL = { type:"web_fetch_20260209", name:"web_fetch", max_uses:5, max_content_tokens:8000 };
+const WEB_FETCH_TOOL = { type:"web_fetch_20260209", name:"web_fetch", max_uses:6, max_content_tokens:8000 };
 const SCORE_ASK = { pages:true };
 
 async function postWorker(payload) {

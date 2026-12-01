@@ -62,7 +62,9 @@ const KINDS = [
 ];
 // A website score may also open the site's own pages (the owner, 2026-11-30, of a score that said it "could not
 // open the site's pages directly"). The limits are the relay's, whatever the page asks: a few pages, each cut short.
-const FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 5, max_content_tokens: 8000 };
+// (six: home, team, one advisor's own profile, contact, disclosures, writing. With five, a firm whose bios sit on
+// profile pages had its Advisor Profiles read three different ways in five runs, 2026-12-01.)
+const FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6, max_content_tokens: 8000 };
 const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
 
 // ---- a picture of a scored site's page ---------------------------------------------------------------------
