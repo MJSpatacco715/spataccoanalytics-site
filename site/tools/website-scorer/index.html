@@ -394,6 +394,7 @@
   .score-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
   .score-side .lock-note { flex: none; align-self: stretch; }
   .score-part { margin-left: 0.75rem; font-weight: 500; letter-spacing: 0.03125rem; text-transform: none; color: var(--text-light); }
+  .score-review { font-size: max(0.875rem,var(--tfloor,0px)); line-height: 1.5; color: var(--text-mid); margin: 0 0 1.25rem; }
   .score-held { font-size: max(0.9375rem,var(--tfloor,0px)); line-height: 1.5; color: var(--gold); border-left: 0.1875rem solid var(--gold); padding: 0.125rem 0 0.125rem 0.75rem; }
   .flag-list { list-style: none; margin: 0.625rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
   .flag-list li { font-size: max(0.875rem,var(--tfloor,0px)); line-height: 1.45; color: var(--text); }
@@ -730,6 +731,10 @@
       </div>
     </div>
 
+    <!-- What could not be seen is said under the call to action, not above it: there it pushed the call to action off
+         the first screen at the owner's window. -->
+    <p class="score-review" id="score-review" hidden></p>
+
     <!-- EMAIL GATE: the overall score shows first, the email unlocks the rest -->
     <div class="unlock-card" id="unlock-card">
       <div class="modal-eyebrow">Your Full Breakdown Is Ready</div>
@@ -835,6 +840,99 @@ function readFlag(f) {
 }
 const LINKEDIN_CAT = { id:"linkedin_presence", label:"LinkedIn Presence", group:"linkedin", max:20 };
 
+// ── THE CHECKS ───────────────────────────────────────────────────
+// A score is added up here, from checks the reading only answers. The owner, 2026-12-01, of one firm scored 49 and
+// then 64 half an hour apart: "would hate to get two different org names and two totally different scores for the
+// same firm and prove the machine has no real rubric". Measured that day, the judgment bands gave one site 51, 58 and
+// 56 of 80. So each category is a few things that are on the site or are not, each worth fixed points: the reading
+// says yes, no (or full, partly, no where the owner asked for a middle step: "Possible some components need half
+// credit but on the whole I like"), and the page does the arithmetic. Each entry: id, points, steps (2: yes or no;
+// 3: full, partly, no; 4: 0 to 3), and the words a visitor reads. The reading's own wording of each check is in the
+// instructions below (and, for Visual Design, in the relay, which reads it from the pictures): change one and
+// change the other. Compliance Red Flags is not here: it is ten less two a flag, as it was.
+// What could not be seen is never called missing and costs nothing (the owner: "Could not confirm ... SUCKS", then,
+// asked: "Hand review, no points lost"): a category is scored on what was seen, and what was not is listed as queued
+// for a hand review. LinkedIn hides its posts from a visitor who is not signed in, so there what cannot be seen
+// comes off the maximum instead of being scaled up (asked, of three: "A").
+// checks:begin
+const CHECKS = {
+  "visual_design": [["v_logo",2,3,"Logo at the top, sharp and easy to read"],["v_headline",1,2,"One clear headline without scrolling"],["v_phone",2,2,"On a phone: readable, nothing cut off"],["v_polish",2,3,"Polished and professional"],["v_current",2,3,"Looks current"],["v_same",1,2,"About page matches the home page"]],
+  "content_messaging": [["m_who",2,2,"Says who the firm serves"],["m_what",2,2,"Opening says what the firm does"],["m_paid",2,2,"Says how the firm is paid"],["m_process",2,2,"Explains its process"],["m_fresh",2,2,"Writing dated in the last 12 months"]],
+  "navigation_ux": [["n_menu",2,2,"Main menu of 7 items or fewer"],["n_contact",2,2,"Contact one click from home"],["n_team",2,2,"Team or About one click from home"],["n_next",2,2,"A clear next-step button"],["n_links",2,2,"No broken link among the pages read"]],
+  "credibility_signals": [["c_standing",3,2,"A designation, affiliation or custodian named"],["c_years",2,2,"Years in business or founding year"],["c_press",2,2,"Awards, press or publications"],["c_writing",3,2,"Original writing or talks by named people"]],
+  "team_leadership": [["t_named",3,2,"Every advisor named with a title"],["t_bio",3,2,"A bio for each advisor"],["t_photo",3,2,"A photo of each advisor"],["t_creds",3,2,"Each advisor's credentials listed"],["t_personal",3,2,"Something personal, or a LinkedIn link"]],
+  "contact_availability": [["a_phone",3,2,"Phone number on the home page or in the header"],["a_form",3,2,"A contact form"],["a_email",3,2,"An email address"],["a_address",2,2,"Office address, branches included"],["a_map",1,2,"A map or directions link"],["a_schedule",3,2,"Online scheduling link"]],
+  "linkedin_presence": [["l_page",4,3,"A company page that is plainly this firm"],["l_followers",4,3,"Followers (250, then 1,000)"],["l_recent",6,4,"Recent, regular posting"],["l_own",4,2,"Its own content, not only reshares"],["l_specific",2,3,"Posts specific to the firm"]]
+};
+// checks:end
+// tally:begin (pure: scripts/relay_rubric.py copies this into the relay, for the owner's door)
+const checkWorth = (pts, steps, a) => {
+  a = String(a == null ? "" : a).toLowerCase().trim();
+  if (steps === 2) return a === "yes" ? pts : a === "no" ? 0 : null;
+  if (steps === 3) return a === "full" ? pts : a === "partly" ? pts / 2 : a === "no" ? 0 : null;
+  return /^[0-3]$/.test(a) ? pts * Number(a) / 3 : null;
+};
+function tallyCat(list, answers) {
+  const t = { earned: 0, seen: 0, of: 0, yes: [], part: [], no: [], unseen: [] };
+  for (const [id, pts, steps, label] of list) {
+    const one = answers && answers[id] && typeof answers[id] === "object" ? answers[id].a : undefined, w = checkWorth(pts, steps, one);
+    t.of += pts;
+    if (w === null) { t.unseen.push(label); continue; }
+    t.earned += w; t.seen += pts; (w === pts ? t.yes : w === 0 ? t.no : t.part).push(label);
+  }
+  return t;
+}
+// Compliance Red Flags: ten, less two for each kind of flag; a serious one leaves 4 at most, and both serious ones,
+// or a serious one with two others, 2.
+function flagPoints(flags) {
+  const list = (flags || []).filter((f) => f && f.kind), kinds = [...new Set(list.map((f) => f.kind))];
+  const serious = kinds.filter((k) => list.some((f) => f.kind === k && f.serious)).length, other = kinds.length - serious;
+  let s = 10 - 2 * other;
+  if (serious) s = Math.min(s, 4);
+  if (serious === 2 || (serious && other >= 2)) s = Math.min(s, 2);
+  return Math.max(0, s);
+}
+const REVIEW = "Queued for a hand review";
+function catNote(t) {
+  const parts = [];
+  if (t.yes.length) parts.push("In place: " + t.yes.join("; ") + ".");
+  if (t.part.length) parts.push("Partly: " + t.part.join("; ") + ".");
+  if (t.no.length) parts.push("Not found: " + t.no.join("; ") + ".");
+  if (t.unseen.length) parts.push(REVIEW + ": " + t.unseen.join("; ") + ".");
+  return parts.join(" ");
+}
+// A website's seven categories from its answers. `look` is what the pictures showed, or null. Null when under half
+// of what the pages hold could be seen: that is not a reading, and is not scored.
+function tallySite(checks, cats, answers, look, flags) {
+  const t = {};
+  let e = 0, s = 0, pageSeen = 0, pageOf = 0;
+  for (const c of cats) {
+    if (!checks[c.id]) continue;
+    t[c.id] = tallyCat(checks[c.id], c.id === "visual_design" ? look : answers); e += t[c.id].earned; s += t[c.id].seen;
+    if (c.id !== "visual_design") { pageSeen += t[c.id].seen; pageOf += t[c.id].of; }
+  }
+  if (pageSeen < pageOf / 2) return null;
+  const rate = s ? e / s : 0, scores = {}, notes = {}, review = [];
+  for (const c of cats) {
+    if (!t[c.id]) { scores[c.id] = flagPoints(flags); continue; }
+    scores[c.id] = Math.round((t[c.id].seen ? t[c.id].earned / t[c.id].seen : rate) * c.max);
+    notes[c.id] = catNote(t[c.id]); review.push(...t[c.id].unseen);
+  }
+  return { scores, notes, review };
+}
+// LinkedIn: what was seen, out of what was seen.
+function tallyLinkedin(list, answers) {
+  const t = tallyCat(list, answers);
+  return { score: Math.round(t.earned), max: t.seen, note: catNote(t), review: t.unseen };
+}
+// tally:end
+// LinkedIn's category and group as this result has them: out of what could be seen (20 when all of it was).
+function liParts(result) {
+  const max = Number.isFinite(result && result.li_max) ? result.li_max : LINKEDIN_CAT.max;
+  return { max, cat: { ...LINKEDIN_CAT, max }, group: { linkedin: { ...LINKEDIN_GROUP.linkedin, max } } };
+}
+const reviewLine = (n) => n ? `${n} ${n === 1 ? "check" : "checks"} could not be seen from here and ${n === 1 ? "is" : "are"} queued for a hand review before your walkthrough. ${n === 1 ? "It" : "They"} cost this score nothing.` : "";
+
 const WEBSITE_GROUPS = {
   website: { label:"Website Quality", max:50, color:"#1FA8A8" },
   contact: { label:"Contact & Team",  max:30, color:"#2A9458" },
@@ -865,7 +963,7 @@ const heldLine = (held) => `Held at ${HELD_AT}. On points alone this site would 
 // (getTier and getScoreColor give the paper colours, which the PDF draws with.)
 const LIT = { "#1A6B40":"#4ADE80", "#2A9458":"#4ADE80", "#1FA8A8":"#3DD8D8", "#B8860B":"#F2C14E", "#8C5A10":"#FBA94C", "#B83232":"#F87171" };
 // (the light version of the page is near white, as paper is: there the paper colours stand, the paler ones darkened to read as small text)
-const LIT_LIGHT = { "#2A9458":"#1A6B40", "#1FA8A8":"#006E7C", "#B8860B":"#6B4E00" };
+const LIT_LIGHT = { "#2A9458":"#1A6B40", "#1FA8A8":"#005A66", "#B8860B":"#6B4E00" };
 const isLight = () => document.documentElement.getAttribute("data-theme") === "light";
 const lit = (hex) => isLight() ? (LIT_LIGHT[hex] || hex) : (LIT[hex] || hex);
 const wash = (hex, a) => { const c = lit(hex); return `rgba(${parseInt(c.slice(1,3),16)},${parseInt(c.slice(3,5),16)},${parseInt(c.slice(5,7),16)},${a})`; };
@@ -1077,19 +1175,19 @@ function extractJson(text) {
 const STR = { type:"string" };
 const STR_LIST = { type:"array", items:STR };
 const obj = (properties) => ({ type:"object", properties, required:Object.keys(properties), additionalProperties:false });
-const WEBSITE_KEYS = ["visual_design","content_messaging","navigation_ux","credibility_signals","compliance_red_flags","team_leadership","contact_availability"];
+const SITE_IDS = WEBSITE_CATS.flatMap((c) => c.id === "visual_design" ? [] : (CHECKS[c.id] || []).map((x) => x[0]));
 const WEBSITE_SCHEMA = obj({
-  firm_name:STR, summary:STR, pros:STR_LIST, cons:STR_LIST,
-  scores: obj(Object.fromEntries(WEBSITE_KEYS.map(k => [k, { type:"integer" }]))),
-  notes:  obj(Object.fromEntries(WEBSITE_KEYS.map(k => [k, STR]))),
+  firm_name:STR, name_from:STR, summary:STR, pros:STR_LIST, cons:STR_LIST,
+  checks: obj(Object.fromEntries(SITE_IDS.map((id) => [id, obj({ a:STR, where:STR, seen:STR })]))),
   compliance_flags: { type:"array", items: obj({ kind:STR, text:STR }) },
   profile: obj({ location:STR, founded:STR, specialties:STR_LIST }),
-  logo_url: STR,
-  pages: obj({ team:STR, contact:STR, disclosures:STR, services:STR }),
+  logo_url: STR, linkedin_url: STR, pages_note: STR,
+  pages: obj({ team:STR, contact:STR, disclosures:STR, writing:STR, profile:STR }),
 });
 const LINKEDIN_SCHEMA = obj({
-  firm_name:STR, linkedin_url:{ anyOf:[STR, { type:"null" }] }, score:{ type:"integer" },
-  summary:STR, pros:STR_LIST, cons:STR_LIST, note:STR,
+  firm_name:STR, linkedin_url:{ anyOf:[STR, { type:"null" }] },
+  checks: obj(Object.fromEntries(CHECKS.linkedin_presence.map((x) => [x[0], obj({ a:STR, seen:STR })]))),
+  summary:STR, pros:STR_LIST, cons:STR_LIST,
 });
 
 // An answer that does not parse (a stray quote inside a note is enough) is
@@ -1128,7 +1226,7 @@ function readProfile(p) {
 const bare = (u) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
 function readPages(p, site) {
   const out = {}, home = bare(site);
-  ["team", "contact", "disclosures", "services"].forEach((k) => {
+  ["team", "contact", "disclosures", "writing"].forEach((k) => {
     const u = safeUrl(p && p[k]), h = u ? bare(u) : "";
     if (u && home && (h === home || h.endsWith("." + home))) out[k] = u;
   });
@@ -1140,10 +1238,10 @@ function readPages(p, site) {
 // soon as the address is known, so they arrive while the score is still running; the browser service lets a free
 // account take one every ten seconds, so a picture really taken is followed by a pause, and one the relay had kept
 // (it answers at once) is not. Anything that goes wrong only means fewer pictures: the score never waits on one.
-const SHOT_GAP = 10500, SHOT_PAGES = [["team","Team page"],["services","Services page"],["contact","Contact page"],["disclosures","Disclosures page"]];
-const shots = { run: 0, list: [], tail: Promise.resolve(), off: false };
+const SHOT_GAP = 10500, SHOT_PAGES = [["team","Team page"],["writing","Articles page"],["contact","Contact page"],["disclosures","Disclosures page"]];
+const shots = { run: 0, list: [], tail: Promise.resolve(), off: false, failed: [] };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-function shotReset() { shots.run++; shots.list.forEach((x) => URL.revokeObjectURL(x.src)); shots.list = []; shots.tail = Promise.resolve(); drawShots(); }
+function shotReset() { shots.run++; shots.list.forEach((x) => URL.revokeObjectURL(x.src)); shots.list = []; shots.failed = []; shots.tail = Promise.resolve(); drawShots(); }
 async function shotFetch(url, view) {
   const res = await fetch(WORKER_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ shot:{ url, view } }) });
   if (!res.ok) { const e = new Error("no picture"); e.status = res.status; throw e; }
@@ -1164,6 +1262,7 @@ function shotQueue(jobs) {
         shots.list.push({ ...j, src }); drawShots();
       } catch (e) {
         if (e.status === 503 || e.status === 403 || e.status === 400) { shots.off = true; return; }      // not set up, or not for us: ask no more
+        if (run === shots.run) shots.failed.push(j.view + "|" + j.url);      // (what looks at the pictures does not wait for this one)
       }
       if (Date.now() - began > 2000) await pause(SHOT_GAP);
     }
@@ -1221,74 +1320,160 @@ function clampScore(v, max) {
 const textOf = v => (typeof v === "string" ? v : v == null ? "" : String(v));
 const listOf = v => (Array.isArray(v) ? v.map(textOf).filter(Boolean).slice(0, 6) : []);
 
-async function scoreWebsite(url) {
+// What the pictures show, for Visual Design: asked of the relay once the home page has been pictured both ways and,
+// if the reading found one, the team or About page too. Anything that goes wrong is null, and Visual Design is then
+// queued for a hand review: it is never guessed.
+const until = async (ok, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (ok()) return true; await pause(250); } return ok(); };
+async function lookAt(site, about) {
+  try {
+    const run = shots.run, have = (u, v) => shots.list.some((x) => x.url === u && x.view === v), lost = (u, v) => shots.failed.includes(v + "|" + u);
+    const stop = () => shots.off || run !== shots.run;
+    await until(() => stop() || lost(site, "desk") || lost(site, "phone") || (have(site, "desk") && have(site, "phone")), 30000);
+    if (stop() || !have(site, "desk") || !have(site, "phone")) return null;
+    if (about) { shotQueue([{ url:about, view:"desk", label:"Team page" }]); await until(() => stop() || lost(about, "desk") || have(about, "desk"), 25000); }
+    if (stop()) return null;
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+    const res = await fetch(WORKER_URL, { method:"POST", headers:{"Content-Type":"application/json"}, signal:ctl.signal,
+      body:JSON.stringify({ look: about && have(about, "desk") ? { url:site, about } : { url:site } }) });
+    clearTimeout(t);
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d && d.checks && typeof d.checks === "object" ? d.checks : null;
+  } catch (e) { return null; }
+}
+// The firm's name as the firm writes it: no Inc or LLC on the end.
+const firmNameOf = (v) => textOf(v).replace(/\s+/g, " ").trim().replace(/[,\s]+(?:L\.?L\.?C|L\.?L\.?P|Inc|Ltd)\.?$/i, "").trim();
+const companyPage = (v) => { const u = safeUrl(v); try { return u && /(^|\.)linkedin\.com$/.test(new URL(u).hostname) && /\/company\//.test(u) ? u : ""; } catch (e) { return ""; } };
+
+async function scoreWebsite(url, stage) {
   const text = await askClaude(`You are a knowledgeable digital marketing consultant helping a financial advisor or RIA understand how their website compares to best practices. Be constructive, specific, and actionable.
 
 Website: ${url}
 
-Open the site's own pages with web fetch and read them: the home page first, then its team or about page, its contact page and its disclosures or Form CRS page. Use web search for what the pages do not show.
+You do not score anything. You answer the checks below from what the site's own pages show, and the points are added up elsewhere.
 
-HOW TO WRITE: about the firm and its site only, in the third person. Never write "I" or "we", and never mention yourself, searching, fetching or tools. If pages could not be read, say once in the summary that some pages could not be read and that the scores are conservative for that reason.
+WHICH PAGES. Open exactly these with web fetch, and no others:
+1. home: the address above.
+2. team: the page that lists the firm's people. Find it from the home page's menu and footer. It may stand under another name (About, Our Story, Who We Are, Leadership, Our Firm).
+3. contact: the contact page. It may be a section of another page.
+4. disclosures: the page or document with the firm's disclosures, Form CRS or Form ADV. It is usually linked from the footer (Disclosures, Legal, Important Information, Form CRS).
+5. writing: the blog, insights, articles or resources index, if the menu or footer links one.
+6. profile: only when the team page links each person to a page of their own. Open the profile of the first advisor the team page lists, and no other.
+Call web_fetch as a tool, one page a call. Its input is exactly {"url": "https://..."} and nothing else. Do not call it from code, and open each page once: read the whole of what comes back. Use web search only when a page will not open with web fetch. If a page does not exist, say so in pages; do not go looking elsewhere for what it would have held.
 
-CRITICAL SCORING RULES:
-- Use the FULL range. Many advisor websites are basic templates: reflect that honestly.
-- A 15 point category has five steps. 0-3: absent, broken, or non-functional. 4-6: generic template, minimal customization. 7-9: competent and professional. 10-12: above average, clearly invested. 13-15: exceptional, best in class (genuinely rare).
-- A 10 point category has the same five steps: 0-2, 3-4, 5-6, 7-8, 9-10.
-- If every score lands on the same step, you are compressing: spread them.
+HOW TO ANSWER A CHECK
+- yes or no (or full, partly, no where the check says so). Answer from what is on the pages you read, by the plain words of the check. Do not weigh quality: the check either holds or it does not.
+- "Each advisor" and "every advisor" hold when they hold for all the advisors on the team page, or all but one when five or more are shown. A firm of one person is judged on that person.
+- When bios sit on profile pages, the one profile you opened stands for all of them: answer the bio, credentials and personal checks from it. When the team page itself shows no bio and links to no profile, those checks are no.
+- A video, podcast or webinar counts as writing. Its date is the date shown beside it; with no date shown, it is not dated.
+- unseen: only when the page that would show it could not be opened or was cut short before the part that matters. A page that opened and does not show the thing is a no.
+- For every answer that is not no or unseen, give where: one of home, team, profile, contact, disclosures, writing; and seen: up to twelve of the page's own words that show it.
 
-CREDIBILITY SIGNALS (do NOT mention AUM, advisors almost never disclose this):
-- Named client testimonials, professional designations (CFP, CFA, etc.)
-- Awards, media coverage, published thought leadership
-- Years of experience, NAPFA/FPA affiliations, educational content
+THE CHECKS
 
-COMPLIANCE RED FLAGS (compliance_red_flags, where 10 means none were found). Look on the public pages for these six things and nothing else:
+CONTENT & MESSAGING
+- m_who (yes | no | unseen): The home page names who the firm serves: a kind of client, not "everyone" or "individuals and families" alone.
+- m_what (yes | no | unseen): The opening of the home page (its headline and the lines under it) names what the firm does: the services, such as financial planning or investment management, in plain words.
+- m_paid (yes | no | unseen): The site says how the firm is paid, or that it is fee-only or a fiduciary.
+- m_process (yes | no | unseen): The site explains its process: what working together looks like, in steps or stages.
+- m_fresh (yes | no | unseen): Articles, a blog or guides, with at least one dated in the last 12 months.
+
+NAVIGATION & UX
+- n_menu (yes | no | unseen): The main menu has 7 or fewer top items.
+- n_contact (yes | no | unseen): Contact is one click from the home page.
+- n_team (yes | no | unseen): Team or About is one click from the home page.
+- n_next (yes | no | unseen): The home page has a clear next-step button (schedule, contact, get started).
+- n_links (yes | no | unseen): No broken link among the pages read (answer no only if a link you followed failed).
+
+CREDIBILITY SIGNALS
+- c_standing (yes | no | unseen): At least one of these is named: a professional designation (CFP, CFA and the like), a professional affiliation (NAPFA, FPA and the like), or the firm's custodian.
+- c_years (yes | no | unseen): Years in business or the founding year is stated.
+- c_press (yes | no | unseen): Awards, press mentions or publications are shown.
+- c_writing (yes | no | unseen): Original writing or talks by named people at the firm.
+
+ADVISOR PROFILES
+- t_named (yes | no | unseen): Every advisor is named with a title.
+- t_bio (yes | no | unseen): Each advisor has an individual bio.
+- t_photo (yes | no | unseen): Each advisor has a photo.
+- t_creds (yes | no | unseen): Each advisor's credentials or background (designations, licences, education or prior firms) are listed.
+- t_personal (yes | no | unseen): The bio says something about the person outside work (family, interests, community service, where they live), or links their own LinkedIn profile.
+
+CONTACT ACCESSIBILITY
+- a_phone (yes | no | unseen): A phone number on the home page or in the header.
+- a_form (yes | no | unseen): A contact form.
+- a_email (yes | no | unseen): An email address is written out on the site (text with an @ in it) or given as a mailto link, the firm's or an advisor's. A form, or the words email us with no address, is a no.
+- a_address (yes | no | unseen): A street address for an office is written on the contact page or in the footer. Where the site names branch offices, each has its address.
+- a_map (yes | no | unseen): A map or a directions link for an office.
+- a_schedule (yes | no | unseen): An online scheduling link.
+
+COMPLIANCE RED FLAGS. Look on the pages you read for these six things and nothing else:
 - testimonials: client testimonials, reviews, star ratings or endorsements shown with no clear, prominent disclosure of whether the person is a client, whether they were paid, and any conflict of interest.
 - form_crs: the site says the firm is registered with the SEC, and no link to its Form CRS (the relationship summary, Form ADV Part 3) can be found, or the link is broken or opens the wrong document.
 - adv: no link to the firm's Form ADV Part 2 brochure, or the link is broken or opens the wrong document.
 - disclosures: no disclosure page or footer disclosure saying who advisory services are offered through and how the firm is registered. Use this kind, not form_crs, when no Form CRS is found and you cannot tell that the firm is SEC registered.
 - footer_year: the copyright year in the footer is earlier than ${new Date().getFullYear()}.
 - stale_info: contact or firm details that are out of date or contradict each other: an old address, a dead phone number or email, people shown who have left, dated events or news presented as current, pages that say coming soon.
-Report only what you saw. If you could not open a page or a document, say so in the note and do not flag it. Each is a possible red flag for the firm's compliance officer to review, never a finding of a violation: word each one that way, in one plain sentence that says what was seen and where.
+Report only what you saw. If you could not open a page or a document, do not flag it. Each is a possible red flag for the firm's compliance officer to review, never a finding of a violation: word each one that way, in one plain sentence that says what was seen and where.
+
+THE FIRM'S NAME. Take it from the copyright line in the home page's footer: the name beside the copyright sign, which is the firm's own. A line that credits who built or hosts the site (FMG Suite, Twenty Over Ten, Snappy Kraken, Advisor Websites, Wix, Squarespace, WordPress and the like) is not the firm. If the footer has no copyright name, take it from the home page's title, before any dash or bar. If neither, from the words of the logo. Write it as the firm writes its name in words, with its spaces and capitals, never as a web address, and without Inc, LLC, LLP or Ltd on the end. name_from says which: footer, title or logo.
 
 FIRM PROFILE, from the site only. Leave a part empty when the site does not say:
 - location: the city and state of its main office, like "Tampa, FL"
 - founded: the year it was founded
 - specialties: up to four short phrases, in the site's own words, for who it serves or what it is known for (never AUM)
 - logo_url: the full address of the firm's own logo image, as its home page shows it
-- pages: the full addresses, on this site, of its team or about page, its contact page, its disclosures or Form CRS page, and its services page
+
+HOW TO WRITE the summary, pros and cons: about the firm and its site only, in the third person. Never write "I" or "we", and never mention yourself, searching, fetching, tools, checks or points. Do not mention AUM.
 
 Return ONLY valid JSON, no markdown, no backticks:
-{"firm_name":"string","summary":"2 sentences: clearest strength AND single biggest improvement opportunity","pros":["strength 1","strength 2","strength 3"],"cons":["opportunity 1","opportunity 2","opportunity 3"],"scores":{"visual_design":<0-10>,"content_messaging":<0-10>,"navigation_ux":<0-10>,"credibility_signals":<0-10>,"compliance_red_flags":<0-10>,"team_leadership":<0-15>,"contact_availability":<0-15>},"notes":{"visual_design":"observation","content_messaging":"observation","navigation_ux":"observation","credibility_signals":"observation (no AUM)","compliance_red_flags":"observation","team_leadership":"observation","contact_availability":"observation"},"compliance_flags":[{"kind":"testimonials, form_crs, adv, disclosures, footer_year or stale_info","text":"what was seen and where"}],"profile":{"location":"City, ST","founded":"year","specialties":["phrase"]},"logo_url":"address or empty","pages":{"team":"address or empty","contact":"address or empty","disclosures":"address or empty","services":"address or empty"}}
-compliance_flags is an empty list when none of the six was found.
-
-Rubrics:
-- visual_design: 0-2=broken, 3-4=bare template, 5-6=clean but generic, 7-8=polished branded, 9-10=distinctive memorable
-- content_messaging: 0-2=placeholder, 3-4=generic boilerplate, 5-6=clear with personality, 7-8=well-defined niche, 9-10=sharp value prop with proof
-- navigation_ux: 0-2=broken, 3-4=confusing, 5-6=functional, 7-8=intuitive, 9-10=seamless mobile-optimized
-- credibility_signals: 0-2=none, 3-4=vague, 5-6=minimal, 7-8=several strong signals, 9-10=comprehensive
-- compliance_red_flags: 0-2=testimonials and form_crs both, or one of them with several others, 3-4=testimonials or form_crs, 5-6=several of the other four, 7-8=one of the other four, 9-10=none found
-- team_leadership: 0-3=no bio, 4-6=names+titles, 7-9=brief bios, 10-12=full bios+photos, 13-15=rich narrative+LinkedIn
-- contact_availability: 0-3=nothing, 4-6=form only, 7-9=form+phone, 10-12=direct contacts prominent, 13-15=multiple easy options throughout`, SCORE_ASK);
+{"firm_name":"string","name_from":"footer|title|logo","pages":{"team":"address or empty","contact":"address or empty","disclosures":"address or empty","writing":"address or empty","profile":"address or empty"},"pages_note":"one sentence if a page stood under an unusual name or place, else empty","checks":{"<check id>":{"a":"<answer>","where":"<page>","seen":"<words>"}},"compliance_flags":[{"kind":"testimonials|form_crs|adv|disclosures|footer_year|stale_info","text":"one sentence"}],"summary":"2 sentences: clearest strength AND single biggest improvement opportunity","pros":["strength 1","strength 2","strength 3"],"cons":["opportunity 1","opportunity 2","opportunity 3"],"profile":{"location":"","founded":"","specialties":[]},"logo_url":"","linkedin_url":"the address of the firm's own LinkedIn company page if one of the pages you read links to it, else empty"}
+Every check id above must be in checks. compliance_flags is an empty list when none of the six was found.`, SCORE_ASK);
   const parsed = await readAnswer(text, WEBSITE_SCHEMA);
-  if (!parsed || typeof parsed.scores !== "object" || !parsed.scores) throw new Error("We could not read the analysis for this site. Please check the URL and try again.");
-  const scores = {}, notes = {};
-  WEBSITE_CATS.forEach(c => { scores[c.id] = clampScore(parsed.scores[c.id], c.max); notes[c.id] = textOf(parsed.notes?.[c.id]); });
-  // The red flags it named. A serious one and a high score for the category cannot both stand: the rubric gives a
-  // site with a serious flag 4 at most, so the number is brought down to what was reported.
+  if (!parsed || typeof parsed.checks !== "object" || !parsed.checks) throw new Error("We could not read the analysis for this site. Please check the URL and try again.");
   const flags = (Array.isArray(parsed.compliance_flags) ? parsed.compliance_flags : []).map(readFlag).filter(Boolean).slice(0, 8);
-  if (flags.some(f => f.serious)) scores.compliance_red_flags = Math.min(scores.compliance_red_flags, 4);
+  // a site whose pages would not open is not scored on the little that was seen
+  if (!tallySite(CHECKS, WEBSITE_CATS, parsed.checks, null, flags)) throw new Error("We could not open enough of this site's pages to score it fairly. Please check the address and try again.");
+  const pages = readPages(parsed.pages, url);
+  if (stage) stage();
+  const look = await lookAt(url, pages.team);
+  const got = tallySite(CHECKS, WEBSITE_CATS, parsed.checks, look, flags);
+  got.notes.compliance_red_flags = flags.length ? flags.map((f) => f.text).join(" ") : "No possible red flag was found on the pages read.";
   const logo = safeUrl(parsed.logo_url);
-  return { firm_name:textOf(parsed.firm_name), summary:textOf(parsed.summary), pros:listOf(parsed.pros), cons:listOf(parsed.cons), scores, notes, flags,
-    profile: readProfile(parsed.profile), logo_url: logo && logo.startsWith("https://") ? logo : "", pages: readPages(parsed.pages, url) };
+  return { firm_name:firmNameOf(parsed.firm_name), summary:textOf(parsed.summary), pros:listOf(parsed.pros), cons:listOf(parsed.cons), scores:got.scores, notes:got.notes, review:got.review, flags,
+    profile: readProfile(parsed.profile), logo_url: logo && logo.startsWith("https://") ? logo : "", pages, site_linkedin: companyPage(parsed.linkedin_url) };
 }
 
-async function scoreLinkedin(linkedinUrl, firmName) {
+async function scoreLinkedin(linkedinUrl, firmName, site) {
   const urlLine = linkedinUrl ? `LinkedIn URL: ${linkedinUrl}` : `Search for the LinkedIn company page for "${firmName}" (financial advisory firm)`;
-  const text = await askClaude(`Evaluate LinkedIn presence for a financial advisory firm.\n\n${urlLine}\nFirm: ${firmName||"unknown"}\n\nUse web search. Find follower count, last post date, posting frequency, content quality.\n\nWrite about the firm and its page only, in the third person. Never write "I" or "we", and never mention yourself, searching or tools. If something could not be confirmed, say that it could not be confirmed.\n\nReturn ONLY valid JSON:\n{"firm_name":"string","linkedin_url":"url or null","score":<0-20>,"summary":"1 sentence summary","pros":["strength 1","strength 2"],"cons":["opportunity 1","opportunity 2"],"note":"follower count if found, last post date, cadence, one actionable recommendation"}\n\nScoring:\n0-3: No page or last post 1+ year ago\n4-7: <500 followers, posts <monthly\n8-11: 500-2k followers, semi-regular monthly posts\n12-15: 2k-5k followers, consistent weekly posts\n16-20: 5k+ followers, frequent high-quality thought leadership`);
+  const text = await askClaude(`Evaluate LinkedIn presence for a financial advisory firm.
+
+${urlLine}
+Firm: ${firmName||"unknown"}${site ? "\nIts website: " + site : ""}
+
+Use web search, called directly (do not write code to call it). If the first search does not show the firm's company page, search again with its name and the word LinkedIn, and once more with its website's address: three searches before anything is called unseen. You do not score anything: you answer the five checks below, and the points are added up elsewhere.
+
+- unseen: when what the check asks cannot be seen (LinkedIn often hides posts and counts from a visitor who is not signed in). Never guess a number or a date: if it was not shown, it is unseen.
+- For each answer that is not unseen, seen gives the figure, date or words that show it.
+
+- l_page (full | partly | no | unseen): A company page for this firm. full: it exists and is plainly this firm (its logo, its name, a link to its site). partly: a page exists but could be confused with another firm (no logo, a different or shortened name, no link to the site). no: no company page found.
+- l_followers (full | partly | no | unseen): Followers. full: 1,000 or more. partly: 250 to 999. no: fewer than 250.
+- l_recent (3 | 2 | 1 | 0 | unseen): Posting. 3: the latest post is within 30 days and there are three or more posts in the last 30 days. 2: the latest post is within 30 days. 1: the latest post is within 90 days. 0: nothing in 90 days.
+- l_own (yes | no | unseen): The posts are the firm's own content, not only reshares and holiday greetings.
+- l_specific (full | partly | no | unseen): What it posts is specific to the firm. full: named people, its own clients' questions, its own place or niche. partly: a mix. no: generic or canned corporate content that any firm could post.
+
+Write the summary, pros and cons about the firm and its page only, in the third person. Never write "I" or "we", and never mention yourself, searching, tools, checks or points. If something could not be seen, do not call it missing.
+
+Return ONLY valid JSON:
+{"firm_name":"string","linkedin_url":"url or null","checks":{"<check id>":{"a":"<answer>","seen":"<figure, date or words>"}},"summary":"1 sentence summary","pros":["strength 1","strength 2"],"cons":["opportunity 1","opportunity 2"]}`);
   const parsed = await readAnswer(text, LINKEDIN_SCHEMA);
-  if (!parsed) return { firm_name:firmName||"Your Firm", linkedin_url:linkedinUrl||null, score:0, summary:"Could not evaluate LinkedIn presence.", pros:[], cons:[], note:"Could not evaluate LinkedIn presence." };
-  return { firm_name:textOf(parsed.firm_name)||firmName||"Your Firm", linkedin_url:safeUrl(parsed.linkedin_url), score:clampScore(parsed.score, LINKEDIN_CAT.max),
-    summary:textOf(parsed.summary), pros:listOf(parsed.pros), cons:listOf(parsed.cons), note:textOf(parsed.note) };
+  const all = CHECKS.linkedin_presence.map((x) => x[3]);
+  const none = { firm_name:firmName||"Your Firm", linkedin_url:linkedinUrl||null, score:0, max:0, summary:"", pros:[], cons:[], review:all,
+    note: REVIEW + ": this firm's LinkedIn page could not be seen from here." };
+  if (!parsed || typeof parsed.checks !== "object" || !parsed.checks) return none;
+  const t = tallyLinkedin(CHECKS.linkedin_presence, parsed.checks);
+  if (!t.max) return { ...none, firm_name:firmNameOf(parsed.firm_name)||none.firm_name, linkedin_url:safeUrl(parsed.linkedin_url)||none.linkedin_url };
+  return { firm_name:firmNameOf(parsed.firm_name)||firmName||"Your Firm", linkedin_url:safeUrl(parsed.linkedin_url), score:t.score, max:t.max,
+    summary:textOf(parsed.summary), pros:listOf(parsed.pros), cons:listOf(parsed.cons), note:t.note, review:t.review };
 }
 
 // ── A FIRM'S NAME IN PLACE OF ITS WEBSITE ────────────────────────
@@ -1483,7 +1668,8 @@ function renderResults(result, scope, websiteUrl) {
   let activeGroups = {};
   let totalMax = 0;
   if (isWeb) { activeCats = [...WEBSITE_CATS]; activeGroups = {...WEBSITE_GROUPS}; totalMax += 80; }
-  if (isLI)  { activeCats = [...activeCats, LINKEDIN_CAT]; activeGroups = {...activeGroups, ...LINKEDIN_GROUP}; totalMax += 20; }
+  const li = isLI ? liParts(result) : null;
+  if (li && li.max) { activeCats = [...activeCats, li.cat]; activeGroups = {...activeGroups, ...li.group}; totalMax += li.max; }
 
   const total = activeCats.reduce((s,c)=>s+(scores[c.id]||0),0);
   const flags = isWeb ? (result.flags || []) : [];
@@ -1510,6 +1696,9 @@ function renderResults(result, scope, websiteUrl) {
   bw.style.background = wash(tier.color, 0.07); bw.style.borderColor = wash(tier.color, 0.45);
   $("score-big-tier").innerHTML = `<span class="tier-badge" style="color:${lit(tier.color)};background:${wash(tier.color, 0.12)};border-color:${wash(tier.color, 0.5)};">${tier.label}</span>`;
   // a rating a red flag held down says so, beside the score, before anything is unlocked
+  const rv = $("score-review");
+  rv.textContent = reviewLine((result.review || []).length);
+  rv.hidden = !rv.textContent;
   const held = $("score-held");
   held.textContent = tier.held ? heldLine(tier.held) : "";
   held.hidden = !tier.held;
@@ -1634,14 +1823,16 @@ $("btn-analyze").addEventListener("click", async () => {
 
     if (scope === "website") {
       setProgress(10,"Evaluating your website…",["active"],"","");
-      const wr = await scoreWebsite(website);
+      const wr = await scoreWebsite(website, () => setProgress(70,"Looking at how the site presents…",["active"],"",""));
       setProgress(90,"Compiling report…","done","","active");
       await new Promise(r=>setTimeout(r,600));
       result = { ...wr, scores: wr.scores, notes: wr.notes };
 
     } else if (scope === "linkedin") {
       setProgress(10,"Scoring your LinkedIn presence…",["active"],"","");
-      const lr = await scoreLinkedin(linkedin, "");
+      const lr = await scoreLinkedin(linkedin, "", "");
+      // nothing of the page could be seen: there is nothing to score, and that is said, not scored as nothing
+      if (!lr.max) throw new Error("We could not see that firm's LinkedIn page from here. Enter the page itself, like linkedin.com/company/yourfirm, and try again.");
       setProgress(90,"Compiling report…","done","","active");
       await new Promise(r=>setTimeout(r,600));
       result = {
@@ -1651,21 +1842,25 @@ $("btn-analyze").addEventListener("click", async () => {
         cons: lr.cons || [],
         scores: { linkedin_presence: lr.score||0 },
         notes:  { linkedin_presence: lr.note||"" },
+        li_max: lr.max, review: lr.review || [],
         linkedin_url: lr.linkedin_url || linkedin || null,
       };
 
     } else {
       // both
       setProgress(15,"Evaluating your website…","active","","");
-      const wr = await scoreWebsite(website);
+      const wr = await scoreWebsite(website, () => setProgress(45,"Looking at how the site presents…","active","",""));
       setProgress(60,"Scoring LinkedIn presence…","done","active","");
-      const lr = await scoreLinkedin(linkedin, wr.firm_name);
+      // the firm's own link to its LinkedIn page, when its site has one, is the page that is read: a search by name
+      // found a small firm's page in only two runs of five (2026-12-01)
+      const lr = await scoreLinkedin(linkedin || wr.site_linkedin, wr.firm_name, website);
       setProgress(92,"Compiling report…","done","done","active");
       await new Promise(r=>setTimeout(r,600));
       result = {
         ...wr,
         scores: { ...wr.scores, linkedin_presence: lr.score||0 },
         notes:  { ...wr.notes,  linkedin_presence: lr.note||"" },
+        li_max: lr.max, review: [...(wr.review || []), ...(lr.review || [])],
         linkedin_url: lr.linkedin_url || linkedin || null,
       };
     }
@@ -1753,9 +1948,10 @@ async function generatePDF() {
   const isWeb = scope==="website"||scope==="both", isLI = scope==="linkedin"||scope==="both";
   let activeCats = [];
   if (isWeb) activeCats = [...WEBSITE_CATS];
-  if (isLI)  activeCats = [...activeCats, LINKEDIN_CAT];
-  const groups = { ...(isWeb ? WEBSITE_GROUPS : {}), ...(isLI ? LINKEDIN_GROUP : {}) };
-  const totalMax = (isWeb?80:0)+(isLI?20:0);
+  const li = isLI ? liParts(result) : null, hasLi = !!(li && li.max);
+  if (hasLi) activeCats = [...activeCats, li.cat];
+  const groups = { ...(isWeb ? WEBSITE_GROUPS : {}), ...(hasLi ? li.group : {}) };
+  const totalMax = (isWeb?80:0)+(hasLi?li.max:0);
   const total = activeCats.reduce((s,c)=>s+(scores[c.id]||0),0);
   const flags = isWeb ? (result.flags || []) : [];
   const tier  = ratingOf(total, totalMax, flags);

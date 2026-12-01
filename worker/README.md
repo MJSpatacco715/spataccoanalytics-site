@@ -86,9 +86,16 @@ up, and ask for one site at a time:
   "flags": [ { "kind": "testimonials", "label": "...", "text": "...", "serious": true } ],
   "total": 0-80, "max": 80, "rating": "Excellent | Strong | Adequate | Needs Work | Red Flags and Violations",
   "held_from": "" or the rating the points alone would have earned,
+  "review": [ the checks that could not be seen and are queued for a hand review ],
   "profile": { "location": "", "founded": "", "specialties": [] },
-  "logo_url": "", "pages": { "team": "", "contact": "", "disclosures": "", "services": "" } }
+  "logo_url": "", "pages": { "team": "", "contact": "", "disclosures": "", "writing": "" } }
 ```
+
+Each category is added up from yes-or-no checks by the scorer page's own rules,
+copied into the relay with the checks themselves. A note says what was in
+place, what was not found and what is queued for a hand review. This door
+looks at no pictures, so every Visual Design check is in `review` and the
+category takes the rate of the rest.
 
 Anything else is `{ "error": { "type", "message" } }`: 400 the address is not
 a public https one; 403 the token is missing or wrong; 422 the reading was

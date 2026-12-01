@@ -23,8 +23,8 @@ const WAS = [1255, 607];                 // the window the pages were drawn for
 const rootFor = (w, h) => Math.min(28, Math.max(16, Math.min(w / 78.4375, h / 37.9375)));
 
 const SCORED = JSON.stringify({ firm_name: 'Smith Wealth Management', summary: 'Clear site. Add proof.', pros: ['Clear headline', 'Fast'], cons: ['No proof', 'Thin team page'],
-  scores: { visual_design: 9, content_messaging: 8, navigation_ux: 6, credibility_signals: 5, team_leadership: 9, contact_availability: 10 },
-  notes: { visual_design: 'x', content_messaging: 'x', navigation_ux: 'x', credibility_signals: 'x', team_leadership: 'x', contact_availability: 'x' } });
+  // (the reading answers the page's own checks: two in three a yes)
+  checks: Object.fromEntries(Object.entries(JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'tools', 'website-scorer', 'index.html'), 'utf8').match(/\/\/ checks:begin\nconst CHECKS = (\{[\s\S]*?\});\n\/\/ checks:end/)[1])).filter(([k]) => k !== 'visual_design' && k !== 'linkedin_presence').flatMap(([, l]) => l.map((x, i) => [x[0], { a: i % 3 === 2 ? 'no' : 'yes', where: 'home', seen: 'x' }]))) });
 const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['ust30', 'ust10', 'eurusd', 'btc', 'brent', 'wti'].map((id, i) => ({ id, label: 'Figure ' + (i + 1), value: '4.' + i + '2%', delta: '+0.01', dir: 'up', by: 'Publisher', when: 'Nov 25',
   card: { title: 'Figure ' + (i + 1), text: 'A figure, and where it comes from.', source: 'Publisher', url: 'https://example.com/' } })) };
 

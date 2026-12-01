@@ -929,10 +929,59 @@ lives and says which pieces are not in this repo yet.
   each (yes, no, full, partly, unseen) with a few words on what showed it. It
   takes no picture and scores nothing: the points are the scorer page's. A
   site not pictured both ways answers `not_ready`. Its own allowance
-  (`LOOKS_PER_DAY`). The scorer page does not ask for it yet: the checks that
-  replace the judgment bands are still being measured before they go live
-  (asked how the three judgment checks should count, the owner: "3 steps,
-  keep if steady").
+  (`LOOKS_PER_DAY`). The scorer page asks for it once the reading is back and
+  the pictures are in (`lookAt`), and waits a bounded time: with no pictures,
+  Visual Design is queued for a hand review and never guessed. Asked how the
+  three judgment checks (polished, current, the logo's quality) should count,
+  the owner: "3 steps, keep if steady"; on two firms, four runs each, all six
+  answers were the same every run.
+- A score is added up from checks, by the page. The owner, 2026-12-01, of one
+  firm scored 49 and then 64 half an hour apart: "would hate to get two
+  different org names and two totally different scores for the same firm and
+  prove the machine has no real rubric", and of the fix: "this is worth
+  tightening down prior to first campaign outreach AND/OR LinkedIn call-out".
+  The judgment bands ("polished", "generic") gave one site 51, 58 and 56 of 80
+  in three runs. So each category is a few things that are on the site or are
+  not (`CHECKS` in `site/tools/website-scorer/index.html`: id, points, steps,
+  the words a visitor reads), the reading only answers them (yes or no; full,
+  partly or no where the owner asked for a middle step), and the page does
+  the arithmetic (`tallySite`, `tallyLinkedin`, `flagPoints`). The categories,
+  their points and the 50 / 30 / 20 are as they were. The checks are the
+  owner's, from his mark-up of a printed draft: no points for "real photos",
+  logo quality counted, no penalty for having no designations (a designation,
+  an affiliation or the custodian is one check), branch offices and a map,
+  LinkedIn followers at 250 and 1,000, a page that could be another firm's
+  marked down, generic corporate posts marked down. Change a check's meaning
+  in two places: its words in the instructions (or, for Visual Design, in the
+  relay's `LOOK_CHECKS`) and its label in `CHECKS`.
+  The reading opens the same pages every time (home, team, one advisor's own
+  profile where bios live on profile pages, contact, disclosures, writing),
+  each once, called directly: the old reading opened pages from code, saw
+  slices of them and opened some twice. It takes the firm's name from the
+  footer's copyright line, never from a site builder's credit, and the page
+  drops Inc and LLC from its end.
+  What could not be seen is never called missing and costs nothing. The owner
+  wrote of "could not confirm": "This outright sucks. Need something that
+  feels more 'we've sent this to examine' and less 'whoops... whatever'", and,
+  asked how it should count: "Hand review, no points lost". A category is
+  scored on what was seen; what was not is listed in its note as "Queued for a
+  hand review", and a line under the call to action says how many. Under half
+  of a site's pages seen is no score at all: the visitor is told the pages
+  would not open. LinkedIn hides its posts from a visitor who is not signed
+  in, and scaled up that made a page nobody could read 20 of 20; asked, of
+  three, the owner: "A". So LinkedIn is what was seen out of what was seen
+  (`li_max`), and the whole is then out of less than 100 (`/88`). With Both
+  chosen the LinkedIn page read is the one the firm's own site links to.
+  Measured on six firms the owner named, five runs each, 2026-12-01: the
+  website's checks came out within 0 to 3 points of 70 on every firm, and the
+  red flags the same in every run but one. To measure again, send the page's
+  own requests through the relay and compare the answers check by check; no
+  test does, and each run spends credits.
+  The owner's door scores with the same checks and the same arithmetic
+  (`scripts/relay_rubric.py` copies both into the relay); it looks at no
+  pictures, so there Visual Design takes the rate of the rest.
+  Still to build: his private master document of each score in TaccoBox (each
+  check's answer, where it was seen, the pictures, what is queued for him).
 - The owner's CRM reads resumes through the relay with a token. The owner,
   2026-11-30: keep "the CRM resume reader on the relay, with a token". The
   CRM's server sends the `READER_TOKEN` secret in `X-Reader-Token`

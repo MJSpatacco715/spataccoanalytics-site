@@ -15,9 +15,18 @@ const FIND = 'Find the official website of a financial advisory firm from the na
 const SCORE = 'You are a knowledgeable digital marketing consultant helping a financial advisor or RIA';
 const says = (text) => ({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text }] }) });
 const refuses = (status, message) => ({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ type: 'error', error: { type: 'x', message } }) });
-const SCORED = JSON.stringify({ firm_name: 'Smith Wealth Management', summary: 'Clear site. Add proof.', pros: ['a'], cons: ['b'],
-  scores: { visual_design: 9, content_messaging: 8, navigation_ux: 6, credibility_signals: 5, team_leadership: 9, contact_availability: 10 },
-  notes: { visual_design: 'x', content_messaging: 'x', navigation_ux: 'x', credibility_signals: 'x', team_leadership: 'x', contact_availability: 'x' } });
+// The reading answers checks; the page adds them up. These are the page's own checks, read from it.
+const CHECKS = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'tools', 'website-scorer', 'index.html'), 'utf8').match(/\/\/ checks:begin\nconst CHECKS = (\{[\s\S]*?\});\n\/\/ checks:end/)[1]);
+const SITE_IDS = Object.entries(CHECKS).filter(([k]) => k !== 'visual_design' && k !== 'linkedin_presence').flatMap(([, l]) => l.map((x) => x[0]));
+// every check of the pages a no, but the ones named: content 8, navigation 6, credibility 5, profiles 9, contact 10
+const answersOf = (yes) => Object.fromEntries(SITE_IDS.map((id) => [id, { a: yes === 'all' || yes.includes(id) ? 'yes' : 'no', where: 'home', seen: 'x' }]));
+const SOME = ['m_who', 'm_what', 'm_paid', 'm_process', 'n_menu', 'n_contact', 'n_team', 'c_standing', 'c_years', 't_named', 't_bio', 't_photo', 'a_phone', 'a_form', 'a_email', 'a_map'];
+const SCORED = JSON.stringify({ firm_name: 'Smith Wealth Management, LLC', summary: 'Clear site. Add proof.', pros: ['a'], cons: ['b'], checks: answersOf(SOME) });
+const LOOKED = { ok: true, checks: { v_logo: { a: 'full', seen: 'x' }, v_headline: { a: 'yes', seen: 'x' }, v_phone: { a: 'yes', seen: 'x' }, v_polish: { a: 'partly', seen: 'x' }, v_current: { a: 'full', seen: 'x' }, v_same: { a: 'yes', seen: 'x' } } };
+const LI = 'Evaluate LinkedIn presence for a financial advisory firm.';
+// LinkedIn as a visitor who is not signed in sees it: the page and its followers, and the posts hidden
+const LINKED = JSON.stringify({ firm_name: 'Smith Wealth Management', linkedin_url: 'https://www.linkedin.com/company/smith-wealth', summary: 'A page with a modest following.', pros: ['a'], cons: ['b'],
+  checks: { l_page: { a: 'full', seen: 'logo and name' }, l_followers: { a: 'partly', seen: '412 followers' }, l_recent: { a: 'unseen', seen: '' }, l_own: { a: 'unseen', seen: '' }, l_specific: { a: 'unseen', seen: '' } } });
 // What a search for a name might answer: two real candidates out of order, one with markup in
 // its name, and four that must not be shown (a directory, a repeat, a weak one, no site).
 const FOUND = JSON.stringify({ candidates: [
@@ -37,7 +46,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
   const open = async (opts, answer) => {
     const ctx = await browser.newContext(opts);
     const page = await ctx.newPage();
-    const sent = [], errors = [], shotAsks = [];
+    const sent = [], errors = [], shotAsks = [], lookAsks = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await page.route(/ria-scorer\.[a-z-]+\.workers\.dev/, async (route) => {
@@ -49,11 +58,14 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
         shotAsks.push(body.shot);
         return route.fulfill(open.shots ? { status: 200, contentType: 'image/jpeg', headers: { 'Access-Control-Allow-Origin': '*' }, body: SHOT_JPEG } : refuses(503, 'Pictures are not set up on this relay.'));
       }
+      // what the pictures show: stood in for, and only once the pictures are
+      if (body.look) { lookAsks.push(body.look); return route.fulfill(open.shots ? { status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(open.looked || LOOKED) } : refuses(409, 'That site has not been pictured yet.')); }
       const c = body.messages && body.messages[0] ? body.messages[0].content : '';
       const text = typeof c === 'string' ? c : '';
       sent.push({ text, body });
       if (text.startsWith(FIND)) return route.fulfill(answer());
       if (text.startsWith(SCORE)) return route.fulfill(says(open.scored || SCORED));
+      if (text.startsWith(LI)) return route.fulfill(says(open.linked || LINKED));
       return route.fulfill(refuses(400, 'This relay only serves the Spatacco Analytics tools.'));
     });
     // The owner's record (score/run.php) and the lead (score/lead.php) are stood in for: what the page
@@ -62,7 +74,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     await page.route(/\/score\/run\.php/, (r) => { try { runs.push(JSON.parse(r.request().postData() || '{}')); } catch (e) { runs.push({ kind: 'unreadable' }); } return r.fulfill(open.recorder ? open.recorder() : { status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await page.route(/\/score\/lead\.php/, (r) => { try { leads.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await page.goto(base + '/tools/website-scorer/?scope=website&utm_source=test', { waitUntil: 'load' });
-    return { ctx, page, sent, errors, runs, leads, shotAsks };
+    return { ctx, page, sent, errors, runs, leads, shotAsks, lookAsks };
   };
   // The scorer wears the site's look (the owner, 2026-11-27: "scorer has a bland SA logo and all white
   // screen ... feels imported, rather than in house. match the visual style of the scorer to the overall
@@ -278,7 +290,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     check(at + 'the record is told each step, in order: the lookup, the choice, the score (' + kinds + ')', kinds === 'lookup,choose,score');
     check(at + 'the lookup: what was typed, and the firms offered with how sure', !!lk && lk.typed === 'Smith Wealth b Management /b' && lk.outcome === 'offered' && lk.matches.length === 2 && lk.matches[0].website === 'https://www.smithwealth.example' && lk.matches[0].confidence === 88 && lk.matches[0].place === 'Austin, TX' && lk.utm_source === 'test');
     check(at + 'the choice: which firm, and how sure the search was of it', !!ch && ch.chose === 'match' && ch.website === 'https://www.smithwealth.example' && ch.confidence === 88 && ch.name === 'Smith Wealth Management');
-    check(at + 'the score: the site, that it was found by lookup, the score and its parts, and that nobody is known yet', !!sc && sc.website === 'https://www.smithwealth.example' && sc.found === 'lookup' && sc.typed === 'Smith Wealth b Management /b' && sc.firm_scored === 'Smith Wealth Management' && sc.score === 47 && sc.score_max === 80 && sc.tier === 'Adequate' && sc.scores.visual_design === 9 && sc.known === false);
+    check(at + 'the score: the site, that it was found by lookup, the score and its parts, and that nobody is known yet', !!sc && sc.website === 'https://www.smithwealth.example' && sc.found === 'lookup' && sc.typed === 'Smith Wealth b Management /b' && sc.firm_scored === 'Smith Wealth Management' && sc.score === 54 && sc.score_max === 80 && sc.tier === 'Adequate' && sc.scores.visual_design === 6 && sc.scores.content_messaging === 8 && sc.scores.compliance_red_flags === 10 && sc.known === false);
     check(at + 'the three are one run, and the lead left afterwards carries the same', !!sc && /^[a-f0-9]{24}$/.test(sc.run) && runs.every((r) => r.run === sc.run) && leads.length === 1 && leads[0].run === sc.run && leads[0].email === 'visitor@example.com');
     check(at + 'no script error', errors.length === 0);
     await ctx.close();
@@ -433,7 +445,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
 
     // a polished site showing testimonials with no disclosure: Excellent on points, held at Adequate
     open.scored = JSON.stringify({ firm_name: 'Polished Advisors', summary: 'Strong site.', pros: ['a'], cons: ['b'],
-      scores: Object.assign({ compliance_red_flags: 9 }, HIGH), notes: Object.assign({ compliance_red_flags: 'Client quotes appear with no disclosure.' }, NOTES),
+      checks: answersOf('all'),
       compliance_flags: [{ kind: 'testimonials', text: 'The home page shows client quotes <img src=x onerror="window.__hit=1"> with no disclosure.' },
         { kind: 'footer_year', text: 'The footer reads 2023.' }, { kind: 'something_new', text: 'A thing this page has no name for.' }, { kind: 'adv', text: '   ' }] });
     await type(a.page, 'polished.example');
@@ -443,11 +455,11 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       num: document.getElementById('score-big-num').textContent, denom: document.getElementById('score-big-denom').textContent,
       tier: document.getElementById('score-big-tier').textContent.trim(), held: h.textContent, heldShown: !h.hidden && hb.width > 0 && hb.height > 0,
       locked: document.getElementById('screen-results').classList.contains('locked'), heldSize: parseFloat(getComputedStyle(h).fontSize) }; });
-    // 9 + 9 + 9 + 9, the category brought down from 9 to 4 by the serious flag, 14 + 14: 68 of 80, which is Excellent on points
-    check('a site with a serious red flag is rated Adequate, whatever its points (' + r.num + r.denom + ' ' + r.tier + ')', r.num === '68' && r.denom === '/80' && r.tier === 'Adequate');
+    // every check a yes (70), and the flags' ten brought to 2 by a serious flag with two others: 72 of 80, which is Excellent on points
+    check('a site with a serious red flag is rated Adequate, whatever its points (' + r.num + r.denom + ' ' + r.tier + ')', r.num === '72' && r.denom === '/80' && r.tier === 'Adequate');
     check('and it is told so beside the score, before anything is unlocked: what it would have rated, and why', r.locked && r.heldShown && r.heldSize >= 13 && /^Held at Adequate\. On points alone this site would rate Excellent, but a possible compliance red flag was found/.test(r.held));
     const sc = a.runs.filter((x) => x.kind === 'score')[0] || {};
-    check('the record has the rating given, the one it was held from, the flags by kind, and the category at what was reported', sc.tier === 'Adequate' && sc.held_from === 'Excellent' && sc.score === 68 && sc.scores && sc.scores.compliance_red_flags === 4
+    check('the record has the rating given, the one it was held from, the flags by kind, and the category at what was reported', sc.tier === 'Adequate' && sc.held_from === 'Excellent' && sc.score === 72 && sc.scores && sc.scores.compliance_red_flags === 2
       && Array.isArray(sc.flags) && sc.flags.map((f) => f.kind).join(',') === 'testimonials,footer_year,other' && /client quotes/.test(sc.flags[0].text));
     await a.page.fill('#gate-name', 'Test Visitor'); await a.page.fill('#gate-email', 'visitor@example.com');
     await a.page.click('#btn-gate-submit');
@@ -462,7 +474,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
         imgs: c.querySelectorAll('img').length, hit: window.__hit === 1, caveat: (c.querySelector('.flag-caveat') || {}).textContent || '',
         readable: lis.every((li) => light(li) > 150 && parseFloat(getComputedStyle(li).fontSize) >= 13), wide: document.documentElement.scrollWidth <= window.innerWidth };
     });
-    check('its card lists each flag by kind, the serious one marked apart, and an empty one is left out (' + (card ? card.kinds.join(', ') : 'no card') + ')', !!card && card.score === '4/10'
+    check('its card lists each flag by kind, the serious one marked apart, and an empty one is left out (' + (card ? card.kinds.join(', ') : 'no card') + ')', !!card && card.score === '2/10'
       && card.kinds.join('|') === 'flag-serious:Testimonials and endorsements|flag-minor:Footer year|flag-minor:Other');
     check('what the search wrote about a flag is shown as text, never as markup', !!card && card.imgs === 0 && !card.hit && card.text.includes('<img src=x onerror="window.__hit=1">'));
     check('the card says what the flags are: possible, read from public pages, not advice, for a compliance officer', !!card && /Possible red flags, read from the public pages\. Not legal or compliance advice: review each with your compliance officer\./.test(card.caveat) && card.readable && card.wide);
@@ -470,18 +482,18 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     check('the lead carries the same: the rating, what it was held from and the flags', lead.tier === 'Adequate' && lead.held_from === 'Excellent' && Array.isArray(lead.flags) && lead.flags.length === 3);
     const told = (a.sent.find((x) => x.text.startsWith(SCORE)) || { text: '' }).text;
     check('the scorer is told the six things to look for, to word each as a possible flag, and to name them by kind, inside the relay\'s size (' + told.length + ' characters)',
-      ['testimonials:', 'form_crs:', 'adv:', 'disclosures:', 'footer_year:', 'stale_info:'].every((k) => told.includes('- ' + k)) && told.includes('"compliance_flags":[') && told.includes('"compliance_red_flags":<0-10>')
+      ['testimonials:', 'form_crs:', 'adv:', 'disclosures:', 'footer_year:', 'stale_info:'].every((k) => told.includes('- ' + k)) && told.includes('"compliance_flags":[') && told.includes('"checks":{') && !told.includes('<0-10>')
       && told.includes('never a finding of a violation') && told.includes('earlier than ' + new Date().getFullYear() + '.') && told.length < 12000 && !told.includes('\u2014'));
     const asked = (a.sent.find((x) => x.text.startsWith(SCORE)) || { body: {} }).body || {};
     check('a website score is sent with the page reader beside the search, and told to open the pages and never to write as itself',
-      Array.isArray(asked.tools) && asked.tools.map((t) => t.name).join() === 'web_search,web_fetch' && told.includes('Open the site\'s own pages with web fetch') && told.includes('Never write "I"'));
+      Array.isArray(asked.tools) && asked.tools.map((t) => t.name).join() === 'web_search,web_fetch' && told.includes('Open exactly these with web fetch') && told.includes('You do not score anything') && told.includes('Never write "I"'));
     const others = a.sent.filter((x) => !x.text.startsWith(SCORE) && x.body && Array.isArray(x.body.tools));
     check('no other request brings the page reader', others.every((x) => x.body.tools.length === 1));
     await a.ctx.close();
 
     // only small things found: the rating is the points' own, and nothing says held
     open.scored = JSON.stringify({ firm_name: 'Tidy Advisors', summary: 'Strong site.', pros: ['a'], cons: ['b'],
-      scores: Object.assign({ compliance_red_flags: 8 }, HIGH), notes: Object.assign({ compliance_red_flags: 'One dated detail.' }, NOTES),
+      checks: answersOf('all'),
       compliance_flags: [{ kind: 'footer_year', text: 'The footer reads 2024.' }, { kind: 'adv', text: 'No link to the Form ADV brochure was found.' }] });
     const b = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }, () => says(FOUND));
     await type(b.page, 'tidy.example');
@@ -489,8 +501,8 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     await b.page.waitForTimeout(300);
     const t = await b.page.evaluate(() => ({ num: document.getElementById('score-big-num').textContent, tier: document.getElementById('score-big-tier').textContent.trim(), heldHidden: document.getElementById('score-held').hidden, wide: document.documentElement.scrollWidth <= window.innerWidth }));
     const sb = b.runs.filter((x) => x.kind === 'score')[0] || {};
-    // 36 + 8 + 28: 72 of 80
-    check('small things found do not hold a rating: ' + t.num + ' is ' + t.tier + ', and nothing says held', t.num === '72' && t.tier === 'Excellent' && t.heldHidden && t.wide && sb.tier === 'Excellent' && sb.held_from === '' && sb.scores.compliance_red_flags === 8 && sb.flags.length === 2);
+    // every check a yes (70) and two small flags (ten less two each): 76 of 80
+    check('small things found do not hold a rating: ' + t.num + ' is ' + t.tier + ', and nothing says held', t.num === '76' && t.tier === 'Excellent' && t.heldHidden && t.wide && sb.tier === 'Excellent' && sb.held_from === '' && sb.scores.compliance_red_flags === 6 && sb.flags.length === 2);
     await b.ctx.close();
     open.scored = null;
   }
@@ -504,11 +516,10 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     const fs = require('fs'), path = require('path');
     const LOGO = fs.readFileSync(path.join(__dirname, '..', 'site', 'img', 'logo-square.png'));
     const answer = (logo) => JSON.stringify({ firm_name: 'Polished & Sons Advisors', summary: 'A \u201cpolished\u201d site \u2014 with clear contact paths.', pros: ['Distinctive design \u2192 memorable', 'Full bios'], cons: ['Testimonials carry no disclosure', 'No Form ADV link', 'A third thing to improve'],
-      scores: { visual_design: 9, content_messaging: 9, navigation_ux: 9, credibility_signals: 9, compliance_red_flags: 9, team_leadership: 14, contact_availability: 14 },
-      notes: { visual_design: 'Distinctive.', content_messaging: 'Sharp.', navigation_ux: 'Seamless.', credibility_signals: 'Strong.', compliance_red_flags: 'Client quotes appear with no disclosure.', team_leadership: 'Rich bios.', contact_availability: 'Many options.' },
+      checks: answersOf('all'), linkedin_url: 'https://www.linkedin.com/company/polished-sons',
       compliance_flags: [{ kind: 'testimonials', text: 'Three client quotes \u2014 \u201cthey changed our retirement\u201d \u2014 with no disclosure.' }],
       profile: { location: 'Wayne, PA <b>', founded: '1987', specialties: ['Retirement income planning for physicians and dentists', 'Business owners', '$2 billion in AUM', 'Families', 'A fifth', 'A sixth'] },
-      logo_url: logo, pages: { team: 'https://www.polished.example/team', contact: 'https://elsewhere.example/contact', disclosures: 'javascript:alert(1)', services: 'https://www.polished.example/services' } });
+      logo_url: logo, pages: { team: 'https://www.polished.example/team', contact: 'https://elsewhere.example/contact', disclosures: 'javascript:alert(1)', writing: 'https://www.polished.example/insights' } });
     const openTop = async (vp, logo, logoOk) => {
       open.scored = answer(logo);
       const a = await open(vp, () => says(FOUND));
@@ -598,7 +609,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
   // cards around it"): the home page in front, the same page on a phone and the pages read fanned behind it, at the
   // header's right so nothing under it moves; and with no browser on the relay, nothing at all, and nothing broken.
   {
-    open.scored = JSON.stringify(Object.assign(JSON.parse(SCORED), { pages: { team: 'https://www.shots.example/team', services: 'https://www.shots.example/services', contact: 'https://other.example/contact' } }));
+    open.scored = JSON.stringify(Object.assign(JSON.parse(SCORED), { pages: { team: 'https://www.shots.example/team', writing: 'https://www.shots.example/insights', contact: 'https://other.example/contact' } }));
     open.shots = true;
     const a = await open({ viewport: { width: 1255, height: 607 } }, () => says(FOUND));
     await type(a.page, 'www.shots.example');
@@ -609,7 +620,11 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       return { n: cards.length, phone: cards.filter((c) => c.classList.contains('phone')).length, loaded: cards.every((c) => c.querySelector('img').naturalWidth > 0), front: cards[0] && getComputedStyle(cards[0]).zIndex,
         inHead: r.top >= head.top - 1 && r.bottom <= head.bottom + 1, between: r.left >= firm.right - 1 && r.bottom <= meta.top + 1, bandBottom: band.bottom, vh: innerHeight, wide: document.documentElement.scrollWidth <= innerWidth }; });
     check('the relay is asked for the home page, the same page on a phone, and the pages the score read on that site, one at a time (' + a.shotAsks.map((x) => x.view + ' ' + x.url.replace('https://www.shots.example', '')).join(', ') + ')',
-      a.shotAsks.length === 4 && a.shotAsks[0].view === 'desk' && a.shotAsks[0].url === 'https://www.shots.example' && a.shotAsks[1].view === 'phone' && a.shotAsks.slice(2).every((x) => x.view === 'desk' && /^https:\/\/www\.shots\.example\/(team|services)$/.test(x.url)));
+      a.shotAsks.length === 4 && a.shotAsks[0].view === 'desk' && a.shotAsks[0].url === 'https://www.shots.example' && a.shotAsks[1].view === 'phone' && a.shotAsks.slice(2).every((x) => x.view === 'desk' && /^https:\/\/www\.shots\.example\/(team|insights)$/.test(x.url)));
+    const scv = a.runs.filter((x) => x.kind === 'score')[0] || {};
+    const rvw = await a.page.evaluate(() => { const e = document.getElementById('score-review'); return { hidden: e.hidden, text: e.textContent }; });
+    check('Visual Design is read from the pictures: once the home page is pictured both ways and the team page too, the relay is asked once what they show, and its answers are the points (' + (scv.scores || {}).visual_design + ' of 10)',
+      a.lookAsks.length === 1 && a.lookAsks[0].url === 'https://www.shots.example' && a.lookAsks[0].about === 'https://www.shots.example/team' && scv.scores && scv.scores.visual_design === 9 && rvw.hidden);
     check('the pictures stand fanned in the header, the home page in front and the phone beside it (' + g.n + ' cards)', g.n === 4 && g.phone === 1 && g.loaded && Number(g.front) > 4);
     check('they sit at the header\'s right, beside the firm and over the date, and the score and the call to action are still on the first screen (the band ends at ' + Math.round(g.bandBottom) + ' of ' + g.vh + ')', g.inHead && g.between && g.wide && g.bandBottom <= g.vh);
     // before the results are unlocked only the home page is shown clearly, and it leads to no other
@@ -647,6 +662,49 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     check('with no browser on the relay there are no pictures, no empty box and no error: it is asked once and not again', await c.page.evaluate(() => document.getElementById('res-shots').hidden) && c.shotAsks.length === 1 && c.errors.length === 0);
     await c.ctx.close();
     open.scored = null;
+  }
+
+  // --- What could not be seen costs nothing and is never called missing. The owner's mark-up of the checks, 2026-12-01:
+  // "Could not confirm, etc. SUCKS and even if it points to a GLARING flaw is still a bad look"; asked how it should
+  // count: "Hand review, no points lost". And LinkedIn, whose posts a visitor who is not signed in cannot see: asked,
+  // of three, "A" (scored on what was seen, out of what was seen, never scaled up to twenty).
+  {
+    const a = await open({ viewport: { width: 1255, height: 900 } }, () => says(FOUND));
+    await a.page.click('label[for=scope-both]');
+    await a.page.fill('#inp-website', 'www.smithwealth.example'); await a.page.click('#btn-analyze');
+    await a.page.waitForSelector('#screen-results:not(.hidden)', { timeout: 15000 }).catch(() => {});
+    await a.page.waitForTimeout(400);
+    const r = await a.page.evaluate(() => { const e = document.getElementById('score-review'), band = document.getElementById('next-band').getBoundingClientRect(), b = e.getBoundingClientRect();
+      return { num: document.getElementById('score-big-num').textContent, denom: document.getElementById('score-big-denom').textContent, review: e.hidden ? '' : e.textContent, under: b.top >= band.bottom - 1,
+        size: parseFloat(getComputedStyle(e).fontSize), page: document.getElementById('screen-results').textContent }; });
+    const sc = a.runs.filter((x) => x.kind === 'score')[0] || {};
+    const liAsk = (a.sent.find((x) => x.text.startsWith(LI)) || { text: '' }).text;
+    // the website's 54 of 80 (Visual Design at the rate of the rest: the pictures are off here), and LinkedIn's 4 + 2 of the 8 that could be seen
+    check('LinkedIn is scored on what could be seen, out of what could be seen: the page and its followers are 6 of 8, and the whole is ' + r.num + r.denom, r.num === '60' && r.denom === '/88' && sc.score === 60 && sc.score_max === 88 && sc.scores.linkedin_presence === 6);
+    check('what could not be seen is said under the call to action as queued for a hand review, at no cost, and nothing is called missing or unconfirmed (' + r.review + ')',
+      /^9 checks could not be seen from here and are queued for a hand review before your walkthrough\. They cost this score nothing\.$/.test(r.review) && r.under && r.size >= 13 && !/could not (be )?confirm|not confirmed|unseen/i.test(r.page));
+    check('the LinkedIn reading answers checks and does not score, is told to search three times before calling anything unseen, and is given the firm and its site', liAsk.includes('You do not score anything') && liAsk.includes('three searches before anything is called unseen') && liAsk.includes('Firm: Smith Wealth Management') && liAsk.includes('Its website: https://www.smithwealth.example') && liAsk.length < 6000 && !liAsk.includes('—'));
+    await a.ctx.close();
+    // the firm's own link to its LinkedIn page, found on its site, is the page that is read
+    open.scored = JSON.stringify(Object.assign(JSON.parse(SCORED), { linkedin_url: 'https://www.linkedin.com/company/smith-wealth-mgmt' }));
+    const b = await open({ viewport: { width: 1255, height: 900 } }, () => says(FOUND));
+    await b.page.click('label[for=scope-both]');
+    await b.page.fill('#inp-website', 'www.smithwealth.example'); await b.page.click('#btn-analyze');
+    await b.page.waitForSelector('#screen-results:not(.hidden)', { timeout: 15000 }).catch(() => {});
+    const li2 = (b.sent.find((x) => x.text.startsWith(LI)) || { text: '' }).text;
+    check('with both chosen and no LinkedIn page typed, the page the firm\'s own site links to is the one read, not a search by name', li2.includes('LinkedIn URL: https://www.linkedin.com/company/smith-wealth-mgmt') && !li2.includes('Search for the LinkedIn company page'));
+    await b.ctx.close();
+    // a LinkedIn page of which nothing could be seen is not scored as nothing: the visitor is asked for the page itself
+    open.scored = null;
+    open.linked = JSON.stringify({ firm_name: 'Smith Wealth', linkedin_url: null, summary: '', pros: [], cons: [], checks: Object.fromEntries(['l_page', 'l_followers', 'l_recent', 'l_own', 'l_specific'].map((k) => [k, { a: 'unseen', seen: '' }])) });
+    const c = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }, () => says(FOUND));
+    await c.page.click('label[for=scope-linkedin]');
+    await c.page.fill('#inp-website', 'linkedin.com/company/smith-wealth'); await c.page.click('#btn-analyze');
+    await c.page.waitForFunction(() => { const e = document.getElementById('input-error'); return e && e.style.display === 'block' && e.textContent; }, null, { timeout: 15000 }).catch(() => {});
+    const er = await c.page.evaluate(() => ({ text: document.getElementById('input-error').textContent, results: !document.getElementById('screen-results').classList.contains('hidden') }));
+    check('a LinkedIn page of which nothing could be seen is not given a score of nothing: the visitor is asked for the page itself (' + er.text + ')', /could not see that firm's LinkedIn page from here/.test(er.text) && !er.results);
+    await c.ctx.close();
+    open.linked = null;
   }
 
   await browser.close();
