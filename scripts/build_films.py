@@ -132,7 +132,7 @@ STYLE = """<style>
 .fl-quiz{margin-top:2rem;padding:1.75rem;border:1px solid rgba(var(--cy),.28);background:rgba(var(--cy),.05);max-width:30rem;opacity:0;animation:fadeUp .9s .5s forwards}
 .fl-q-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--cyan)}
 .fl-q-film{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.75rem;line-height:1.1;color:var(--white);margin:0 0 0.375rem}
-.fl-q-meta{font-size:0.9375rem;color:var(--text-light);min-height:1.5em}
+.fl-q-meta{font-size:0.9375rem;color:var(--text-light);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-q-btns{display:flex;gap:0.75rem;margin-top:1.5rem}
 .fl-q-btns button,.fl-q-more{flex:1;font-family:'DM Sans',sans-serif;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;letter-spacing:0.09375rem;text-transform:uppercase;min-height:3rem;padding:0.75rem 1rem;cursor:pointer;border:1px solid var(--cyan);background:transparent;color:var(--white);text-decoration:none;text-align:center}
 .fl-q-btns button.yes,.fl-q-more{background:linear-gradient(135deg,var(--cyan) 0%,var(--blue) 50%,var(--purple) 100%);border-color:transparent;color:var(--on-accent,var(--navy))}
@@ -146,19 +146,23 @@ STYLE = """<style>
 /* Each film is shown as a card of what the tracker knows of it: a poster drawn from its own details (no studio's
    artwork is used), who made it, who is in it and what it is about. The poster is paper: the same in both versions. */
 .fl-q-body{display:flex;gap:1.5rem;margin-top:1.125rem;align-items:flex-start}
-.fl-q-poster{flex:0 0 7rem;height:10.5rem;display:flex;flex-direction:column;justify-content:space-between;padding:0.875rem 0.75rem;background-color:#1B2233;color:#F4EFE6;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.35);overflow:hidden;position:relative}
+.fl-q-poster{flex:0 0 9rem;height:13.5rem;display:flex;flex-direction:column;justify-content:space-between;padding:0.875rem 0.75rem;background-color:#1B2233;color:#F4EFE6;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.35);overflow:hidden;position:relative}
 .fl-q-poster::after{content:"";position:absolute;inset:0.25rem;border:1px solid rgba(244,239,230,.35);pointer-events:none}
 .fl-q-poster .pt{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.25rem;line-height:1.02;color:#F4EFE6;overflow-wrap:break-word;hyphens:auto}
 .fl-q-poster .pt.long{font-size:1rem}
 .fl-q-poster .py{font-size:0.625rem;letter-spacing:0.125rem;font-weight:600;color:#F4EFE6}
-.fl-q-info{flex:1;min-width:0}
+/* The words keep to the poster's frame: as tall as it, the title at its head and the credits at its foot, with
+   nothing running past either (the owner, 2026-12-03: "text should not overrun the poster frame"). */
+.fl-q-info{flex:1;min-width:0;height:13.5rem;display:flex;flex-direction:column;overflow:hidden}
+.fl-q-info.long .fl-q-film{font-size:1.5rem}
+.fl-q-info.long .fl-q-syn{-webkit-line-clamp:2}
 .fl-q-his{display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;color:var(--text-light)}
 .fl-q-his::before{content:"";flex:none;width:1.125rem;height:1.125rem;border-radius:50%;border:1px solid rgba(var(--cy),.4);display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;line-height:1}
 .fl-q-his.w{color:var(--cyan)}
 .fl-q-his.w::before{content:"\\2713";background:#3DD8D8;border-color:#3DD8D8;color:#0B1220;font-weight:700}
-.fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5}.fl-q-who div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:auto;padding-top:0.5rem;line-height:1.5}
 .fl-q-who b{color:var(--white);font-weight:500}
-.fl-q-syn{font-size:max(0.875rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fl-q-syn{font-size:max(0.875rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.625rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fl-q-poster.real{background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#0B1220 !important;padding:0}
 .fl-q-poster.real span,.fl-q-poster.real::after{display:none}
 .fl-quiz.end .fl-q-his,.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
@@ -175,7 +179,7 @@ STYLE = """<style>
   .fl-quiz{margin-top:0;max-width:none}
   .page-hero{padding-top:8.5rem;padding-bottom:3.5rem}
 }
-@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:5.25rem;height:7.875rem;padding:0.5rem}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-q-his{margin-top:0.25rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
+@media(max-width:560px){.page-hero{padding-top:6.25rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:0.75rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:6rem;height:9rem;padding:0.5rem}.fl-q-info{height:9rem}.fl-q-info.long .fl-q-film{font-size:1.25rem}.fl-q-info.long .fl-q-syn{-webkit-line-clamp:1}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-q-his{margin-top:0.25rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.375rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.625rem}.fl-q-foot{margin-top:0.5rem}}
 /* a visitor's own list beside his: nothing of it shows until "How many have you seen?" is pressed, or a list is found */
 .fl-go{margin:0 0 2.5rem;padding:1.5rem;background:var(--white);border:1px solid rgba(var(--nv),.25);max-width:45rem}
 .fl-go button{font-family:'DM Sans',sans-serif;font-size:0.9375rem;font-weight:600;letter-spacing:1px;padding:0.875rem 1.5rem;min-height:2.75rem;background:var(--navy);color:var(--white);border:1px solid var(--navy);cursor:pointer}
@@ -281,7 +285,7 @@ SCRIPT = """<script>
         var id = li.getAttribute('data-id'), f = info[id]; if (!f) return;
         var c = { li: li, key: key, id: id, f: f, w: li.classList.contains('w'), title: li.querySelector('.fl-t').textContent, also: [] };
         var k = c.title.toLowerCase() + '|' + f[0];
-        if (byName[k]) { byName[k].also.push(c); if (c.w) byName[k].w = true; if (f[5] && byName[k].f[5].indexOf(f[5]) < 0) byName[k].f[5] += ' \u00b7 ' + f[5]; return; }
+        if (byName[k]) { byName[k].also.push(c); if (c.w) byName[k].w = true; if (f[5] && byName[k].f[5].indexOf(f[5]) < 0) byName[k].f[5] += ' \u00b7 Best Picture'; return; }
         byName[k] = c; if (!seen(mine, id)) pool.push(c);
       });
       pools.push(mix(pool));
@@ -318,9 +322,10 @@ SCRIPT = """<script>
       el('fl-q-film').textContent = c.title;
       el('fl-q-meta').textContent = [f[0], f[5]].filter(Boolean).join(' \u00b7 ');
       var hs = el('fl-q-his'); hs.textContent = c.w ? 'Mike has seen it' : 'Mike has not seen it yet'; hs.className = 'fl-q-his' + (c.w ? ' w' : '');
+      el('fl-q-film').parentNode.classList.toggle('long', c.title.length > 18);
       var who = el('fl-q-who'); who.textContent = '';
       var line = function (lead, v) { if (!v) return; var d = document.createElement('div'), b = document.createElement('b'); d.textContent = lead + ' '; b.textContent = v; d.appendChild(b); who.appendChild(d); };
-      line('Directed by', f[1]); if ((f[2] || []).length) { var st = document.createElement('div'); st.textContent = f[2].join(', '); who.appendChild(st); }
+      line('Directed by', f[1]); if ((f[2] || []).length) { var st = document.createElement('div'); st.textContent = 'With ' + f[2].slice(0, 2).join(', '); who.appendChild(st); }
       el('fl-q-syn').textContent = f[4] || '';
     };
     el('fl-q-btns').addEventListener('click', function (e) {
