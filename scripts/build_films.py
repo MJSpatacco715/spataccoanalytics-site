@@ -118,6 +118,38 @@ STYLE = """<style>
 .fl-films li.w{border-left:0.1875rem solid #3DD8D8}
 .fl-films li.w .fl-s{color:var(--tag,#007482)}
 .fl-as{margin-top:2.5rem;font-size:max(0.8125rem,var(--tfloor,0px));color:var(--slate)}
+/* The opening invites a go. It was a headline alone on the navy, and it is where the About page's link lands (the
+   owner, 2026-12-03: "that main landing page needs to be more inviting and interactive"). At its right a card asks
+   about one film at a time; ten answers and the visitor has a score against his list. */
+.page-hero .fl-top{max-width:68.75rem}
+.fl-quiz{margin-top:2rem;padding:1.5rem;border:1px solid rgba(var(--cy),.28);background:rgba(var(--cy),.05);max-width:30rem;opacity:0;animation:fadeUp .9s .5s forwards}
+.fl-q-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--cyan)}
+.fl-q-film{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:2rem;line-height:1.15;color:var(--white);margin:0.625rem 0 0.25rem;min-height:2.3em}
+.fl-q-meta{font-size:0.9375rem;color:var(--text-light);min-height:1.5em}
+.fl-q-btns{display:flex;gap:0.75rem;margin-top:1.125rem}
+.fl-q-btns button,.fl-q-more{flex:1;font-family:'DM Sans',sans-serif;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;letter-spacing:0.09375rem;text-transform:uppercase;min-height:3rem;padding:0.75rem 1rem;cursor:pointer;border:1px solid var(--cyan);background:transparent;color:var(--white);text-decoration:none;text-align:center}
+.fl-q-btns button.yes,.fl-q-more{background:linear-gradient(135deg,var(--cyan) 0%,var(--blue) 50%,var(--purple) 100%);border-color:transparent;color:var(--on-accent,var(--navy))}
+.fl-q-more{display:block;margin-top:1.125rem}
+.fl-q-foot{display:flex;justify-content:space-between;gap:1rem;margin-top:1rem;font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light)}
+.fl-q-dots{display:flex;gap:0.3125rem;align-items:center}
+.fl-q-dots i{width:0.5rem;height:0.5rem;border-radius:50%;background:rgba(var(--cy),.22)}
+.fl-q-dots i.hit{background:var(--cyan)}
+.fl-q-dots i.miss{background:var(--purple)}
+.fl-quiz [hidden]{display:none}
+.fl-look{margin-top:28px;opacity:0;animation:fadeUp .9s .4s forwards}
+.fl-look-tag{font-size:max(12px,var(--tfloor,0px));letter-spacing:3px;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:10px}
+.fl-look-row{display:flex;gap:12px;flex-wrap:wrap}
+.fl-look-row a{flex:1 1 0;min-width:0;max-width:240px;display:block;padding:12px 16px;border:1px solid rgba(var(--cy),.28);text-decoration:none;color:var(--white)}
+.fl-look-row a:hover,.fl-look-row a:focus-visible{border-color:var(--cyan);background:rgba(var(--cy),.06)}
+.fl-look-row b{display:block;font-weight:600;font-size:16px}
+.fl-look-row span{display:block;font-size:max(13px,var(--tfloor,0px));color:var(--text-light);margin-top:2px}
+.fl-look-row b::after{content:" \\2193";color:var(--cyan)}
+@media(min-width:1000px){
+  .page-hero .fl-top{display:grid;grid-template-columns:minmax(0,1fr) 27rem;gap:4rem;align-items:center}
+  .fl-quiz{margin-top:0;max-width:none}
+  .page-hero{padding-top:8.5rem;padding-bottom:3.5rem}
+}
+@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.5rem;min-height:0}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
 /* a visitor's own list beside his: nothing of it shows until "How many have you seen?" is pressed, or a list is found */
 .fl-go{margin:0 0 2.5rem;padding:1.5rem;background:var(--white);border:1px solid rgba(var(--nv),.25);max-width:45rem}
 .fl-go button{font-family:'DM Sans',sans-serif;font-size:0.9375rem;font-weight:600;letter-spacing:1px;padding:0.875rem 1.5rem;min-height:2.75rem;background:var(--navy);color:var(--white);border:1px solid var(--navy);cursor:pointer}
@@ -190,6 +222,51 @@ SCRIPT = """<script>
       });
     });
   });
+  // The opening's card: ten films from the first list, one at a time. "Seen it" ticks the film in the visitor's own
+  // list, exactly as the button on its row does; "Not yet" writes nothing. Six are films he has seen and four are
+  // not, in a new order each visit, so the score at the end says something.
+  var quiz = document.getElementById('fl-quiz');
+  if (quiz && lists.length) {
+    var L = lists[0], key = L.getAttribute('data-key'), rows = [].slice.call(L.querySelectorAll('.fl-films li'));
+    var el = function (id) { return document.getElementById(id); };
+    var mix = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    var mine = read(key);
+    var open = rows.filter(function (li) { return !seen(mine, li.getAttribute('data-id')); });
+    var his = mix(open.filter(function (li) { return li.classList.contains('w'); })).slice(0, 6);
+    var not = mix(open.filter(function (li) { return !li.classList.contains('w'); })).slice(0, 10 - his.length);
+    var deck = mix(his.concat(not)), at = 0, both = 0, you = 0, dots = el('fl-q-dots');
+    deck.forEach(function () { dots.appendChild(document.createElement('i')); });
+    var done = function () {
+      el('fl-q-tag').textContent = 'Your score';
+      el('fl-q-film').textContent = deck.length ? 'You have seen ' + you + ' of ' + deck.length + '.' : 'You have ticked every film.';
+      el('fl-q-meta').textContent = deck.length ? 'Mike has seen ' + his.length + ' of them. You share ' + plural(both) + '.' : '';
+      el('fl-q-btns').hidden = true; el('fl-q-more').hidden = false;
+      el('fl-q-score').textContent = 'Your ticks are saved in this browser.';
+    };
+    var ask = function () {
+      if (at >= deck.length) { done(); return; }
+      var li = deck[at];
+      el('fl-q-film').textContent = li.querySelector('.fl-t').textContent;
+      el('fl-q-meta').textContent = (li.querySelector('.fl-y') || li.querySelector('.fl-n')).textContent + (at ? '' : '. Have you seen it?');
+    };
+    el('fl-q-btns').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || at >= deck.length) return;
+      var li = deck[at], yes = b.getAttribute('data-a') === '1', w = li.classList.contains('w');
+      if (yes) {
+        var d = read(key), id = li.getAttribute('data-id');
+        if (!d[id] || typeof d[id] !== 'object') d[id] = {};
+        d[id].watched = true;
+        try { localStorage.setItem(key, JSON.stringify(d)); } catch (err) {}
+        you++; if (w) both++;
+      }
+      dots.children[at].className = yes ? 'hit' : 'miss';
+      at++;
+      el('fl-q-score').textContent = 'You ' + you + ' \u00b7 Mike ' + deck.slice(0, at).filter(function (x) { return x.classList.contains('w'); }).length + ' of ' + at;
+      if (go && !go.querySelector('button').hidden) start(); else lists.forEach(draw);
+      ask();
+    });
+    quiz.hidden = false; ask();
+  }
   if (go) {
     go.hidden = false;
     go.querySelector('button').addEventListener('click', start);
@@ -234,10 +311,21 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     linkedin = (json.loads(cfg_file.read_text()) if cfg_file.is_file() else {}).get("linkedin_url") or ""
     asof = max(t["exported"] for t in lists)
     body = f"""<section class="page-hero">
-  <div class="page-hero-inner">
-    <div class="page-hero-tag">Just for fun</div>
+  <div class="page-hero-inner fl-top">
+    <div>
+    <div class="page-hero-tag">Movies</div>
     <h1>Mike's movie list. <em>One film at a time.</em></h1>
     <p class="page-hero-sub">{esc(INTRO)}</p>
+    <div class="fl-look"><div class="fl-look-tag">See Mike's lists</div><div class="fl-look-row">{"".join(f'<a href="#{t["id"]}"><b>{esc(t["short"])}</b><span>{len(t["watched"])} of {len(t["films"])} watched</span></a>' for t in lists)}</div></div>
+    </div>
+    <div class="fl-quiz" id="fl-quiz" hidden>
+      <div class="fl-q-tag" id="fl-q-tag">Or try ten at random</div>
+      <div class="fl-q-film" id="fl-q-film"></div>
+      <div class="fl-q-meta" id="fl-q-meta" aria-live="polite"></div>
+      <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>
+      <a class="fl-q-more" id="fl-q-more" href="#{lists[0]["id"]}" hidden>See the whole list</a>
+      <div class="fl-q-foot"><span id="fl-q-score">Ten films. No sign-up.</span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
+    </div>
   </div>
 </section>
 <section class="section-light">

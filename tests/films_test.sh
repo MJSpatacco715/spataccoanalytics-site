@@ -19,6 +19,9 @@ check "every film of each tracker is listed, watched or to watch, and the ones w
 check "the filter offers All, Watched and Still to watch" 'grep -q "data-show=\"a\" aria-pressed=\"true\">All<" "$p" && grep -q ">Watched</button>" "$p" && grep -q ">Still to watch</button>" "$p"'
 check "the owner's one line of introduction, and a way to each tracker to start a list of your own" 'grep -q "Mike&#x27;s running tally of the films he and his family have watched." "$p" && grep -q "href=\"/tools/afi-tracker/\">Start your own list" "$p" && grep -q "href=\"/tools/oscar-tracker/\">Start your own list" "$p"'
 check "it is the site own page: its menu, its footer, its scale, with no address of anyone, no form and no em dash" 'grep -q "class=\"sa-scale\"" "$p" && grep -q "Spatacco Analytics LLC" "$p" && ! grep -qi "mailto:\|@[a-z0-9-]*\.[a-z]\|<form\|<input" "$p" && ! grep -q "—" "$p"'
+check "the first screen carries the quiz beside the headline, hidden until the script runs, with no form" 'grep -q "<div class=\"fl-quiz\" id=\"fl-quiz\" hidden>" "$p" && grep -q "id=\"fl-q-tag\">Or try ten at random<" "$p" && grep -q "data-a=\"1\">Seen it</button><button type=\"button\" data-a=\"0\">Not yet<" "$p" && grep -q "id=\"fl-q-more\" href=\"#afi-tracker\" hidden>See the whole list<" "$p"'
+check "the first screen also offers each list to look through, with its count" 'grep -q "<a href=\"#afi-tracker\"><b>AFI 100</b><span>5 of 100 watched</span></a><a href=\"#oscar-tracker\"><b>Best Picture</b><span>7 of 167 watched</span></a>" "$p"'
+check "nothing published says Just for fun" '! grep -rqi "just for fun" "$t/out" "$here/site" --include=*.html'
 check "its description is a search description: 80 to 160 characters" 'd=$(grep -o "<meta name=\"description\" content=\"[^\"]*" "$p" | sed "s/.*content=\"//"); [ "${#d}" -ge 80 ] && [ "${#d}" -le 160 ]'
 
 # A visitor's own list beside his, with no login (the owner, 2026-12-03: "Can we make it so people could compare their

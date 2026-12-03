@@ -446,7 +446,7 @@ sys.exit(0 if ok else 1)
 PY'
 # And of the light section under them, with its stadium, cinema and trading-card panels: "this section is out of
 # keeping with the style and should be better organized and displayed".
-check "no section of the Tools page is light: Just for fun sits on the navy, one grid of cards of one kind under Sports and Movies" 'python3 - "$dist/tools/index.html" <<'"'"'PY'"'"'
+check "no section of the Tools page is light: the personal projects sit on the navy, one grid of cards of one kind under Sports and Movies" 'python3 - "$dist/tools/index.html" <<'"'"'PY'"'"'
 import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 body = s[s.index("<body"):]

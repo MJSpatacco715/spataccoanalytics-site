@@ -549,6 +549,24 @@ lives and says which pieces are not in this repo yet.
   visitor's browser under the tracker's own key, so the tracker opens on the
   same list and a list begun there is compared here without a press; a rating
   or a note written in the tracker is never touched. Nothing is sent anywhere.
+  The words "Just for fun" are not used anywhere on the site (the owner,
+  2026-12-03: "Get rid of the term 'just for fun' everywhere"). The Tools
+  page's section is labelled Sports and Movies and this page's tag is Movies.
+  Its first screen asks (the owner, 2026-12-03, of the page opening on a
+  headline alone on the navy: "that main landing page needs to be more inviting
+  and interactive"). A card beside the headline (under it on a phone) puts up
+  to ten films of the first list one at a time, six he has seen and four he has
+  not, shuffled, with Seen it and Not yet, a running score against his and a
+  dot a film; at the end it says how many the visitor has seen, how many he
+  has, how many they share, and "See the whole list". Seen it is a tick on the
+  visitor's own list, so the lists below are already compared. The card ends on
+  the first screen at 1255 by 607 and 390 by 664, and it is one of two choices
+  there (the owner, the same hour: "a dual choice of see Mike's list AFI and
+  Oscar and a random snapshot (the shown quiz) so user feels the option to look
+  around OR engage"): under the headline two tiles, one a list with its count,
+  go to that list; the card reads "Or try ten at random". Both are whole on
+  the first screen at both sizes (a phone leaves out the line of
+  introduction to fit it). Its wording is a draft, his to reword.
   Still to build, on his word: saving a list by email (a sign-in link, no
   password) so it follows a visitor to another device and reaches him as a
   lead. That waits on the mail records, the wording of the email and a line in

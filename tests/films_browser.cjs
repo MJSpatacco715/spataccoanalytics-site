@@ -32,6 +32,18 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     await page.goto(base + '/tools/afi-tracker/', { waitUntil: 'load' }); await page.waitForTimeout(500);
     check(at + 'the tracker opens on the list ticked here', (await page.evaluate(() => document.getElementById('statWatched').textContent)) === '2');
     await ctx.close();
+    // the first screen's quiz: ten films, one at a time, ticking the visitor's own list
+    const c2 = await browser.newContext({ viewport: { width: w, height: h } }); const q = await c2.newPage();
+    const sent2 = []; q.on('request', (r) => { if (r.method() !== 'GET') sent2.push(r.url()); });
+    await q.goto(base + '/films/', { waitUntil: 'load' }); await q.waitForTimeout(1600);
+    const open = await q.evaluate(() => { const c = document.getElementById('fl-quiz'), r = c.getBoundingClientRect(); return { shown: !c.hidden, film: document.getElementById('fl-q-film').textContent, bottom: r.bottom, dots: document.querySelectorAll('#fl-q-dots i').length, wide: document.documentElement.scrollWidth <= innerWidth }; });
+    check(at + 'the quiz is on the first screen, whole, naming a film (' + Math.round(open.bottom) + ' of ' + h + ')', open.shown && open.film.length > 1 && open.bottom <= h && open.wide);
+    check(at + 'it asks about the owner\'s films and some he has not seen, ten at most', open.dots >= 6 && open.dots <= 10);
+    let yes = 0; for (let i = 0; i < open.dots; i++) { const y = i % 3 !== 2; if (y) yes++; await q.click('#fl-q-btns button[data-a="' + (y ? 1 : 0) + '"]'); }
+    const end = await q.evaluate(() => ({ head: document.getElementById('fl-q-film').textContent, meta: document.getElementById('fl-q-meta').textContent, more: !document.getElementById('fl-q-more').hidden, btns: document.getElementById('fl-q-btns').hidden, kept: Object.values(JSON.parse(localStorage.getItem('afi-tracker-local-v1') || '{}')).filter((x) => x.watched).length, cmp: !document.querySelector('#afi-tracker .fl-cmp').hidden, n: document.querySelector('#afi-tracker .fl-cmp b').textContent, bottom: document.getElementById('fl-quiz').getBoundingClientRect().bottom }));
+    check(at + 'answered, it gives the score and the way to the whole list (' + end.head + ' ' + end.meta + ')', end.head === 'You have seen ' + yes + ' of ' + open.dots + '.' && /^Mike has seen 5 of them\. You share \d+ films?\.$/.test(end.meta) && end.more && end.btns && end.bottom <= h);
+    check(at + 'each Seen it is a tick on the visitor\'s own list, the lists below compare, and nothing was sent', end.kept === yes && end.cmp && end.n === yes + ' of 100' && sent2.length === 0);
+    await c2.close();
   }
   await browser.close(); srv.close();
   console.log(fails ? fails + ' of ' + n + ' failed' : 'all ' + n + ' passed'); process.exit(fails ? 1 : 0);
