@@ -152,12 +152,16 @@ STYLE = """<style>
 .fl-q-poster .pt.long{font-size:1rem}
 .fl-q-poster .py{font-size:0.625rem;letter-spacing:0.125rem;font-weight:600;color:#F4EFE6}
 .fl-q-info{flex:1;min-width:0}
+.fl-q-his{display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;color:var(--text-light)}
+.fl-q-his::before{content:"";flex:none;width:1.125rem;height:1.125rem;border-radius:50%;border:1px solid rgba(var(--cy),.4);display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;line-height:1}
+.fl-q-his.w{color:var(--cyan)}
+.fl-q-his.w::before{content:"\\2713";background:#3DD8D8;border-color:#3DD8D8;color:#0B1220;font-weight:700}
 .fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5}.fl-q-who div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-q-who b{color:var(--white);font-weight:500}
 .fl-q-syn{font-size:max(0.875rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fl-q-poster.real{background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#0B1220 !important;padding:0}
 .fl-q-poster.real span,.fl-q-poster.real::after{display:none}
-.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
+.fl-quiz.end .fl-q-his,.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
 .fl-look{margin-top:1.75rem;opacity:0;animation:fadeUp .9s .4s forwards}
 .fl-look-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:0.625rem}
 .fl-look-row{display:flex;gap:0.75rem;flex-wrap:wrap}
@@ -171,7 +175,7 @@ STYLE = """<style>
   .fl-quiz{margin-top:0;max-width:none}
   .page-hero{padding-top:8.5rem;padding-bottom:3.5rem}
 }
-@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:5.25rem;height:7.875rem;padding:0.5rem}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
+@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:5.25rem;height:7.875rem;padding:0.5rem}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-q-his{margin-top:0.25rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
 /* a visitor's own list beside his: nothing of it shows until "How many have you seen?" is pressed, or a list is found */
 .fl-go{margin:0 0 2.5rem;padding:1.5rem;background:var(--white);border:1px solid rgba(var(--nv),.25);max-width:45rem}
 .fl-go button{font-family:'DM Sans',sans-serif;font-size:0.9375rem;font-weight:600;letter-spacing:1px;padding:0.875rem 1.5rem;min-height:2.75rem;background:var(--navy);color:var(--white);border:1px solid var(--navy);cursor:pointer}
@@ -313,6 +317,7 @@ SCRIPT = """<script>
       var pt = P.querySelector('.pt'); pt.textContent = c.title; pt.className = 'pt' + (c.title.length > 22 ? ' long' : '');
       el('fl-q-film').textContent = c.title;
       el('fl-q-meta').textContent = [f[0], f[5]].filter(Boolean).join(' \u00b7 ');
+      var hs = el('fl-q-his'); hs.textContent = c.w ? 'Mike has seen it' : 'Mike has not seen it yet'; hs.className = 'fl-q-his' + (c.w ? ' w' : '');
       var who = el('fl-q-who'); who.textContent = '';
       var line = function (lead, v) { if (!v) return; var d = document.createElement('div'), b = document.createElement('b'); d.textContent = lead + ' '; b.textContent = v; d.appendChild(b); who.appendChild(d); };
       line('Directed by', f[1]); if ((f[2] || []).length) { var st = document.createElement('div'); st.textContent = f[2].join(', '); who.appendChild(st); }
@@ -413,6 +418,7 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
       <div class="fl-q-body"><div class="fl-q-poster" id="fl-q-poster" aria-hidden="true"><span class="py"></span><span class="pt"></span></div>
       <div class="fl-q-info"><div class="fl-q-film" id="fl-q-film" aria-live="polite"></div>
       <div class="fl-q-meta" id="fl-q-meta"></div>
+      <div class="fl-q-his" id="fl-q-his"></div>
       <p class="fl-q-syn" id="fl-q-syn"></p>
       <div class="fl-q-who" id="fl-q-who"></div></div></div>
       <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>
