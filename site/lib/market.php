@@ -1036,11 +1036,6 @@ function market_snapshot(): array
     $cache = $dir === '' ? ['sources' => []] : market_refresh($dir, $now);
     $items = [];
     $sources = [];                  // who published what is showing, once each
-    $deals = market_deals_item($now);
-    if ($deals !== null) {
-        $items[] = $deals;
-        $sources[MARKET_DEALS['publisher']] = ['name' => MARKET_DEALS['publisher'], 'url' => MARKET_DEALS['home']];
-    }
     foreach (MARKET_ITEMS as $id => $spec) {
         $held = $cache['sources'][$spec['src']]['items'][$id] ?? null;
         $days = $cache['sources'][$spec['days'] ?? $spec['src']]['items'][$id]['days'] ?? [];
@@ -1050,6 +1045,14 @@ function market_snapshot(): array
             $src = MARKET_SOURCES[$spec['src']];
             $sources[$src['publisher']] = ['name' => $src['publisher'], 'url' => $src['home']];
         }
+    }
+    // The deal count closes the strip. It led it until the owner, 2026-12-03: "First stat in the markets scroll should
+    // be something with an up down arrow, not the devoe stat". A market figure, with its arrow, is what a visitor
+    // sees first.
+    $deals = market_deals_item($now);
+    if ($deals !== null) {
+        $items[] = $deals;
+        $sources[MARKET_DEALS['publisher']] = ['name' => MARKET_DEALS['publisher'], 'url' => MARKET_DEALS['home']];
     }
     return ['ok' => $items !== [], 'at' => gmdate('Y-m-d\TH:i:s\Z', $now), 'items' => $items, 'sources' => array_values($sources)];
 }
