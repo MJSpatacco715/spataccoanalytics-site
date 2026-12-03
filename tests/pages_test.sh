@@ -105,7 +105,17 @@ done
 check "the approach page has the argument and the four steps in full" 'f="$site/approach/index.html"; grep -q "We just finish the job." "$f" && grep -q "Adoption shouldn&rsquo;t be a battle. It should be a non-event." "$f" && [ "$(grep -o "class=\"step-num\"" "$f" | wc -l)" = 4 ] && grep -q "Self-sufficiency is the goal." "$f"'
 # The owner's brief, 2026-12-03: new copy word for word, the founder and his picture, and nothing of the old page
 # ("Remove all old About copy, including the DeVoe deal-count stat and any \"team\" language").
-check "the about page has the founder, who we serve and what to expect, and none of the old page" 'f="$site/about/index.html"; grep -q "<h1>Built by someone <em>who&rsquo;s been in your seat.</em></h1>" "$f" && grep -q "<h2 class=\"founder-name\">Michael J. Spatacco</h2>" "$f" && [ "$(grep -o "<li class=\"client-tag\">" "$f" | wc -l)" = 9 ] && [ "$(sed -n "/<ol class=\"expect/,/<\/ol>/p" "$f" | grep -c "<li><h3>")" = 6 ] && grep -q "When I recommend something, it is because I have built it or worked with it." "$f" && ! grep -qiE "DeVoe|hero-stat|Microsoft 365|our team|mailto:" "$f"'
+check "the about page has the founder, who we serve and what to expect, and none of the old page" 'f="$site/about/index.html"; grep -q "<h1>Built by someone <em>who&rsquo;s been in your seat.</em></h1>" "$f" && grep -q "<h2 class=\"founder-name\">Michael J. Spatacco</h2>" "$f" && [ "$(grep -o "<li class=\"client-tag\">" "$f" | wc -l)" = 9 ] && [ "$(sed -n "/<ol class=\"expect/,/<\/ol>/p" "$f" | grep -c "<li><h3>")" = 6 ] && grep -q "When I recommend something, it is because I have built it or worked with it." "$f" && grep -q "<a href=\"/films/\">See what&rsquo;s on Mike&rsquo;s list</a>" "$f" && [ -s "$dist/films/index.html" ] && ! grep -qiE "DeVoe|hero-stat|Microsoft 365|our team|mailto:" "$f"'
+if node -e "require('playwright')" 2>/dev/null; then
+  seen=$(node -e '
+const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path"); const root = process.argv[1];
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; fs.readFile(path.join(root, p), (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200); r.end(b); }); }).listen(0, async () => {
+  const b = await chromium.launch(); const out = [];
+  for (const w of [390, 820, 1255, 1880]) { const p = await b.newPage({ viewport: { width: w, height: 800 } }); await p.goto("http://127.0.0.1:" + srv.address().port + "/about/", { waitUntil: "load" });
+    out.push(w + ":" + await p.evaluate(() => { const shown = [...document.querySelectorAll(".founder-card")].filter((e) => e.getBoundingClientRect().width > 0); const bio = document.querySelector(".founder-bio").getBoundingClientRect(); return shown.length + (shown[0].closest(".page-hero") ? "top" : "low") + (bio.width > Math.min(innerWidth, 1100 * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * 0.5 ? "wide" : "narrow"); })); await p.close(); }
+  await b.close(); srv.close(); console.log(out.join(" ")); });' "$dist")
+  check "the founder is pictured once at every width: above the bio on a phone, beside the headline on a desktop, the bio never squeezed ($seen)" '[ "$seen" = "390:1lowwide 820:1lowwide 1255:1topwide 1880:1topwide" ]'
+fi
 check "the founder's picture is the page's own file by its version, WebP with a JPG behind it, and says who it is" 'python3 - "$site" <<'"'"'PY'"'"'
 import hashlib, json, re, sys
 site = sys.argv[1]; s = open(site + "/about/index.html", encoding="utf-8").read()
