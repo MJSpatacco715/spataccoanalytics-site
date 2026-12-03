@@ -63,8 +63,15 @@ def films_of(page: Path) -> list[dict]:
     if not m:
         fail(f"{page}: its list of films was not found")
     out = []
-    for fid, rank, y1, title, y2 in FILM.findall(m.group(1)):
-        out.append({"id": int(fid), "rank": int(rank) if rank else None, "year": int(y1 or y2), "title": json.loads('"' + title + '"')})
+    for line in m.group(1).split("\n"):
+        hit = FILM.search(line)
+        if not hit:
+            continue
+        fid, rank, y1, title, y2 = hit.groups()
+        one = lambda k: (lambda x: json.loads('"' + x.group(1) + '"') if x else "")(re.search(k + r':"((?:[^"\\]|\\.)*)"', line))
+        many = lambda k: (lambda x: json.loads("[" + x.group(1) + "]") if x else [])(re.search(k + r":\[([^\]]*)\]", line))
+        out.append({"id": int(fid), "rank": int(rank) if rank else None, "year": int(y1 or y2), "title": json.loads('"' + title + '"'),
+                    "director": one("director"), "stars": many("stars"), "genre": one("genre"), "synopsis": one("synopsis"), "tags": many("tags")})
     if len(out) < 50 or len({f["id"] for f in out}) != len(out):
         fail(f"{page}: its list of films could not be read whole")
     return out
@@ -124,7 +131,7 @@ STYLE = """<style>
 .page-hero .fl-top{max-width:68.75rem}
 .fl-quiz{margin-top:2rem;padding:1.5rem;border:1px solid rgba(var(--cy),.28);background:rgba(var(--cy),.05);max-width:30rem;opacity:0;animation:fadeUp .9s .5s forwards}
 .fl-q-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--cyan)}
-.fl-q-film{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:2rem;line-height:1.15;color:var(--white);margin:0.625rem 0 0.25rem;min-height:2.3em}
+.fl-q-film{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.75rem;line-height:1.1;color:var(--white);margin:0 0 0.25rem}
 .fl-q-meta{font-size:0.9375rem;color:var(--text-light);min-height:1.5em}
 .fl-q-btns{display:flex;gap:0.75rem;margin-top:1.125rem}
 .fl-q-btns button,.fl-q-more{flex:1;font-family:'DM Sans',sans-serif;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;letter-spacing:0.09375rem;text-transform:uppercase;min-height:3rem;padding:0.75rem 1rem;cursor:pointer;border:1px solid var(--cyan);background:transparent;color:var(--white);text-decoration:none;text-align:center}
@@ -136,20 +143,35 @@ STYLE = """<style>
 .fl-q-dots i.hit{background:var(--cyan)}
 .fl-q-dots i.miss{background:var(--purple)}
 .fl-quiz [hidden]{display:none}
-.fl-look{margin-top:28px;opacity:0;animation:fadeUp .9s .4s forwards}
-.fl-look-tag{font-size:max(12px,var(--tfloor,0px));letter-spacing:3px;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:10px}
-.fl-look-row{display:flex;gap:12px;flex-wrap:wrap}
-.fl-look-row a{flex:1 1 0;min-width:0;max-width:240px;display:block;padding:12px 16px;border:1px solid rgba(var(--cy),.28);text-decoration:none;color:var(--white)}
+/* Each film is shown as a card of what the tracker knows of it: a poster drawn from its own details (no studio's
+   artwork is used), who made it, who is in it and what it is about. The poster is paper: the same in both versions. */
+.fl-q-body{display:flex;gap:1.125rem;margin-top:0.75rem;align-items:flex-start}
+.fl-q-poster{flex:0 0 7rem;height:10.5rem;display:flex;flex-direction:column;justify-content:space-between;padding:0.625rem;background-color:#1B2233;color:#F4EFE6;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.35);overflow:hidden;position:relative}
+.fl-q-poster::after{content:"";position:absolute;inset:0.25rem;border:1px solid rgba(244,239,230,.35);pointer-events:none}
+.fl-q-poster .pl{font-size:0.5625rem;letter-spacing:0.125rem;text-transform:uppercase;font-weight:600;color:#F4EFE6}
+.fl-q-poster .pt{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.25rem;line-height:1.02;color:#F4EFE6;overflow-wrap:break-word;hyphens:auto}
+.fl-q-poster .pt.long{font-size:1rem}
+.fl-q-poster .pd{font-size:0.5625rem;letter-spacing:0.0625rem;text-transform:uppercase;color:#F4EFE6;line-height:1.3}
+.fl-q-poster .py{font-family:'Cormorant Garamond',serif;font-size:2rem;line-height:1;color:rgba(244,239,230,.3);position:absolute;right:0.5rem;top:1.5rem}
+.fl-q-info{flex:1;min-width:0}
+.fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.375rem;line-height:1.45}
+.fl-q-who b{color:var(--white);font-weight:500}
+.fl-q-syn{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.5rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
+.fl-look{margin-top:1.75rem;opacity:0;animation:fadeUp .9s .4s forwards}
+.fl-look-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:0.625rem}
+.fl-look-row{display:flex;gap:0.75rem;flex-wrap:wrap}
+.fl-look-row a{flex:1 1 0;min-width:0;max-width:15rem;display:block;padding:0.75rem 1rem;border:1px solid rgba(var(--cy),.28);text-decoration:none;color:var(--white)}
 .fl-look-row a:hover,.fl-look-row a:focus-visible{border-color:var(--cyan);background:rgba(var(--cy),.06)}
-.fl-look-row b{display:block;font-weight:600;font-size:16px}
-.fl-look-row span{display:block;font-size:max(13px,var(--tfloor,0px));color:var(--text-light);margin-top:2px}
+.fl-look-row b{display:block;font-weight:600;font-size:1rem}
+.fl-look-row span{display:block;font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.125rem}
 .fl-look-row b::after{content:" \\2193";color:var(--cyan)}
 @media(min-width:1000px){
-  .page-hero .fl-top{display:grid;grid-template-columns:minmax(0,1fr) 27rem;gap:4rem;align-items:center}
+  .page-hero .fl-top{display:grid;grid-template-columns:minmax(0,1fr) 28rem;gap:3.5rem;align-items:center}
   .fl-quiz{margin-top:0;max-width:none}
   .page-hero{padding-top:8.5rem;padding-bottom:3.5rem}
 }
-@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.5rem;min-height:0}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
+@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:5.25rem;height:7.875rem;padding:0.5rem}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-poster .py{font-size:1.375rem;top:1.25rem}.fl-q-poster .pd{display:none}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
 /* a visitor's own list beside his: nothing of it shows until "How many have you seen?" is pressed, or a list is found */
 .fl-go{margin:0 0 2.5rem;padding:1.5rem;background:var(--white);border:1px solid rgba(var(--nv),.25);max-width:45rem}
 .fl-go button{font-family:'DM Sans',sans-serif;font-size:0.9375rem;font-weight:600;letter-spacing:1px;padding:0.875rem 1.5rem;min-height:2.75rem;background:var(--navy);color:var(--white);border:1px solid var(--navy);cursor:pointer}
@@ -161,6 +183,21 @@ STYLE = """<style>
 .fl-cmp p{margin-top:0.75rem;font-size:1rem;line-height:1.6;color:var(--text)}
 .fl-me{flex:none;font-family:'DM Sans',sans-serif;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;padding:0.375rem 0.75rem;min-height:2.25rem;background:var(--white);color:var(--navy);border:1px solid var(--navy);cursor:pointer}
 .fl-me[aria-pressed="true"]{background:var(--navy);color:var(--white)}
+/* Compared, a row is the film and two marks, his and the visitor's. It was "Mike: seen" in words and a Seen it
+   button on every one of 267 rows, and the owner, 2026-12-03: "optically this is busy and confusing". */
+.fl-list.cmp .fl-films li{align-items:center}
+.fl-list.cmp .fl-films li.w{border-left:1px solid rgba(var(--nv),.25)}
+.fl-list.cmp .fl-s,.fl-list.cmp .fl-me,.fl-key .k{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;box-sizing:border-box}
+.fl-list.cmp .fl-s,.fl-key .k{width:1.5rem;height:1.5rem;border:1px solid rgba(var(--nv),.22)}
+.fl-list.cmp li.w .fl-s,.fl-key .k.m{background:#3DD8D8;border-color:#3DD8D8}
+.fl-list.cmp li.w .fl-s::before,.fl-key .k.m::before{content:"\\2713";color:#0B1220;font-size:0.875rem;font-weight:700}
+.fl-list.cmp .fl-me{width:2.25rem;height:2.25rem;min-height:0;padding:0;border:2px solid #7B5CFF;background:transparent}
+.fl-list.cmp .fl-me[aria-pressed="true"],.fl-key .k.y{background:#7B5CFF;border-color:#7B5CFF}
+.fl-list.cmp .fl-me[aria-pressed="true"]::before,.fl-key .k.y::before{content:"\\2713";color:#FFFFFF;font-size:1rem;font-weight:700}
+.fl-key{display:flex;flex-wrap:wrap;gap:0.5rem 1.5rem;align-items:center;margin:0 0 1rem;font-size:max(0.875rem,var(--tfloor,0px));color:var(--text)}
+.fl-key span{display:inline-flex;align-items:center;gap:0.5rem}
+.fl-key .fl-key-how{color:var(--slate)}
+.fl-key[hidden]{display:none}
 .fl-go[hidden],.fl-cmp[hidden],.fl-me[hidden],.fl-tools button[hidden],.fl-pitch[hidden]{display:none}
 @media (min-width:760px){.fl-films{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.fl-tools a{margin-left:0;flex-basis:100%}.fl-list.cmp .fl-y{display:none}.fl-list.cmp .fl-films li{padding-right:0.5rem;gap:0.5rem}.fl-list.cmp .fl-n{min-width:2rem}}
@@ -187,14 +224,15 @@ SCRIPT = """<script>
     var d = read(list.getAttribute('data-key')), both = 0, his = 0, mine = 0, n = 0;
     list.querySelectorAll('.fl-films li').forEach(function (li) {
       var m = seen(d, li.getAttribute('data-id')), w = li.classList.contains('w'), b = li.querySelector('.fl-me');
-      n++; li.classList.toggle('me', m); b.hidden = false; b.setAttribute('aria-pressed', m ? 'true' : 'false');
+      n++; li.classList.toggle('me', m); b.hidden = false; b.setAttribute('aria-pressed', m ? 'true' : 'false'); b.textContent = ''; b.setAttribute('aria-label', (m ? 'You have seen ' : 'Tick if you have seen ') + li.querySelector('.fl-t').textContent);
       if (m && w) both++; else if (w) his++; else if (m) mine++;
     });
     // with two lists on the page each one is named: his count, and his word on every film
     if (!list.classList.contains('cmp')) {
       list.classList.add('cmp');
       list.querySelector('.fl-count').insertBefore(document.createTextNode('Mike: '), list.querySelector('.fl-count').firstChild);
-      list.querySelectorAll('.fl-films li .fl-s').forEach(function (x) { x.textContent = x.parentNode.classList.contains('w') ? 'Mike: seen' : 'Mike: not yet'; });
+      list.querySelectorAll('.fl-films li .fl-s').forEach(function (x) { var w = x.parentNode.classList.contains('w'); x.textContent = ''; x.setAttribute('role', 'img'); x.setAttribute('aria-label', w ? 'Mike has seen it' : 'Mike has not seen it'); x.title = w ? 'Mike has seen it' : 'Mike has not seen it'; });
+      list.querySelector('.fl-key').hidden = false;
       list.querySelector('.fl-tools a').textContent = 'Rate and review in the tracker \u2192';
     }
     var c = list.querySelector('.fl-cmp'), you = both + mine;
@@ -227,41 +265,71 @@ SCRIPT = """<script>
   // not, in a new order each visit, so the score at the end says something.
   var quiz = document.getElementById('fl-quiz');
   if (quiz && lists.length) {
-    var L = lists[0], key = L.getAttribute('data-key'), rows = [].slice.call(L.querySelectorAll('.fl-films li'));
     var el = function (id) { return document.getElementById(id); };
     var mix = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-    var mine = read(key);
-    var open = rows.filter(function (li) { return !seen(mine, li.getAttribute('data-id')); });
-    var his = mix(open.filter(function (li) { return li.classList.contains('w'); })).slice(0, 6);
-    var not = mix(open.filter(function (li) { return !li.classList.contains('w'); })).slice(0, 10 - his.length);
-    var deck = mix(his.concat(not)), at = 0, both = 0, you = 0, dots = el('fl-q-dots');
+    var DATA = {}; try { DATA = JSON.parse(el('fl-data').textContent); } catch (err) {}
+    // every film the card can ask about: all of the first list, and of the others only what the data names (the
+    // Best Picture winners). A film on two lists is asked once and ticked on both.
+    var byName = {}, pools = [];
+    lists.forEach(function (L) {
+      var key = L.getAttribute('data-key'), info = DATA[L.id] || {}, mine = read(key), pool = [];
+      [].forEach.call(L.querySelectorAll('.fl-films li'), function (li) {
+        var id = li.getAttribute('data-id'), f = info[id]; if (!f) return;
+        var c = { li: li, key: key, id: id, f: f, w: li.classList.contains('w'), title: li.querySelector('.fl-t').textContent, also: [] };
+        var k = c.title.toLowerCase() + '|' + f[0];
+        if (byName[k]) { byName[k].also.push(c); if (c.w) byName[k].w = true; if (f[5] && byName[k].f[5].indexOf(f[5]) < 0) byName[k].f[5] += ' \u00b7 ' + f[5]; return; }
+        byName[k] = c; if (!seen(mine, id)) pool.push(c);
+      });
+      pools.push(mix(pool));
+    });
+    var deck = [], rest = [], per = Math.ceil(10 / Math.max(1, pools.length));
+    pools.forEach(function (pool) {
+      var s = pool.filter(function (c) { return c.w; }), n = pool.filter(function (c) { return !c.w; });
+      var take = s.slice(0, Math.ceil(per * 0.6)).concat(n.slice(0, Math.floor(per * 0.4)));
+      deck = deck.concat(take); rest = rest.concat(pool.filter(function (c) { return take.indexOf(c) < 0; }));
+    });
+    deck = mix(deck.concat(mix(rest)).slice(0, 10));
+    var at = 0, both = 0, you = 0, dots = el('fl-q-dots'), his = deck.filter(function (c) { return c.w; }).length;
     deck.forEach(function () { dots.appendChild(document.createElement('i')); });
     var done = function () {
+      quiz.classList.add('end');
       el('fl-q-tag').textContent = 'Your score';
       el('fl-q-film').textContent = deck.length ? 'You have seen ' + you + ' of ' + deck.length + '.' : 'You have ticked every film.';
-      el('fl-q-meta').textContent = deck.length ? 'Mike has seen ' + his.length + ' of them. You share ' + plural(both) + '.' : '';
+      el('fl-q-meta').textContent = deck.length ? 'Mike has seen ' + his + ' of them. You share ' + plural(both) + '.' : '';
       el('fl-q-btns').hidden = true; el('fl-q-more').hidden = false;
       el('fl-q-score').textContent = 'Your ticks are saved in this browser.';
     };
     var ask = function () {
       if (at >= deck.length) { done(); return; }
-      var li = deck[at];
-      el('fl-q-film').textContent = li.querySelector('.fl-t').textContent;
-      el('fl-q-meta').textContent = (li.querySelector('.fl-y') || li.querySelector('.fl-n')).textContent + (at ? '' : '. Have you seen it?');
+      var c = deck[at], f = c.f, P = el('fl-q-poster'), hue = 0, i;
+      for (i = 0; i < c.title.length; i++) hue = (hue * 31 + c.title.charCodeAt(i)) % 360;
+      P.style.backgroundColor = 'hsl(' + hue + ',38%,20%)';
+      P.style.backgroundImage = 'linear-gradient(160deg,hsl(' + hue + ',42%,26%),hsl(' + ((hue + 40) % 360) + ',48%,11%))';
+      P.querySelector('.pl').textContent = f[5]; P.querySelector('.py').textContent = f[0];
+      var pt = P.querySelector('.pt'); pt.textContent = c.title; pt.className = 'pt' + (c.title.length > 22 ? ' long' : '');
+      P.querySelector('.pd').textContent = f[1] ? 'A film by ' + f[1] : '';
+      el('fl-q-film').textContent = c.title;
+      el('fl-q-meta').textContent = [f[0], f[3], f[5]].filter(Boolean).join(' \u00b7 ');
+      var who = el('fl-q-who'); who.textContent = '';
+      var line = function (lead, v) { if (!v) return; var d = document.createElement('div'), b = document.createElement('b'); d.textContent = lead + ' '; b.textContent = v; d.appendChild(b); who.appendChild(d); };
+      line('Directed by', f[1]); line('With', (f[2] || []).join(', '));
+      el('fl-q-syn').textContent = f[4] || '';
     };
     el('fl-q-btns').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || at >= deck.length) return;
-      var li = deck[at], yes = b.getAttribute('data-a') === '1', w = li.classList.contains('w');
+      var c = deck[at], yes = b.getAttribute('data-a') === '1';
       if (yes) {
-        var d = read(key), id = li.getAttribute('data-id');
-        if (!d[id] || typeof d[id] !== 'object') d[id] = {};
-        d[id].watched = true;
-        try { localStorage.setItem(key, JSON.stringify(d)); } catch (err) {}
-        you++; if (w) both++;
+        [c].concat(c.also).forEach(function (x) {
+          var d = read(x.key);
+          if (!d[x.id] || typeof d[x.id] !== 'object') d[x.id] = {};
+          d[x.id].watched = true;
+          try { localStorage.setItem(x.key, JSON.stringify(d)); } catch (err) {}
+        });
+        you++; if (c.w) both++;
       }
       dots.children[at].className = yes ? 'hit' : 'miss';
       at++;
-      el('fl-q-score').textContent = 'You ' + you + ' \u00b7 Mike ' + deck.slice(0, at).filter(function (x) { return x.classList.contains('w'); }).length + ' of ' + at;
+      el('fl-q-score').textContent = 'You ' + you + ' \u00b7 Mike ' + deck.slice(0, at).filter(function (x) { return x.w; }).length + ' of ' + at;
       if (go && !go.querySelector('button').hidden) start(); else lists.forEach(draw);
       ask();
     });
@@ -298,6 +366,7 @@ def section(t: dict) -> str:
             '<button type="button" data-show="b" data-cmp aria-pressed="false" hidden>Both seen</button><button type="button" data-show="h" data-cmp aria-pressed="false" hidden>Only Mike</button>'
             '<button type="button" data-show="y" data-cmp aria-pressed="false" hidden>Only you</button>'
             f'<a href="/tools/{t["id"]}/">Start your own list &rarr;</a></div>'
+            '<p class="fl-key" hidden><span><i class="k m"></i>Mike has seen it</span><span><i class="k y"></i>You have seen it</span><span class="fl-key-how">Tap the circle on a film you have seen.</span></p>'
             f'<ul class="fl-films">{"".join(rows)}</ul></div>')
 
 
@@ -310,6 +379,14 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     cfg_file = ROOT / "content" / "site.json"
     linkedin = (json.loads(cfg_file.read_text()) if cfg_file.is_file() else {}).get("linkedin_url") or ""
     asof = max(t["exported"] for t in lists)
+    # what the first screen's card says of a film: every film of the first list, and of the others the Best Picture
+    # winners only. [year, director, stars, genre, synopsis, what it is on the list]
+    data = {}
+    for i, t in enumerate(lists):
+        data[t["id"]] = {str(f["id"]): [f["year"], f["director"], f["stars"][:3], f["genre"], f["synopsis"],
+                                        f"AFI #{f['rank']}" if f["rank"] else "Best Picture winner"]
+                         for f in t["films"] if f["rank"] or "winner" in f["tags"]}
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     body = f"""<section class="page-hero">
   <div class="page-hero-inner fl-top">
     <div>
@@ -320,11 +397,14 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     </div>
     <div class="fl-quiz" id="fl-quiz" hidden>
       <div class="fl-q-tag" id="fl-q-tag">Or try ten at random</div>
-      <div class="fl-q-film" id="fl-q-film"></div>
-      <div class="fl-q-meta" id="fl-q-meta" aria-live="polite"></div>
+      <div class="fl-q-body"><div class="fl-q-poster" id="fl-q-poster" aria-hidden="true"><span class="pl"></span><span class="py"></span><span class="pt"></span><span class="pd"></span></div>
+      <div class="fl-q-info"><div class="fl-q-film" id="fl-q-film" aria-live="polite"></div>
+      <div class="fl-q-meta" id="fl-q-meta"></div>
+      <div class="fl-q-who" id="fl-q-who"></div>
+      <p class="fl-q-syn" id="fl-q-syn"></p></div></div>
       <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>
-      <a class="fl-q-more" id="fl-q-more" href="#{lists[0]["id"]}" hidden>See the whole list</a>
-      <div class="fl-q-foot"><span id="fl-q-score">Ten films. No sign-up.</span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
+      <a class="fl-q-more" id="fl-q-more" href="#{lists[0]["id"]}" hidden>See both lists</a>
+      <div class="fl-q-foot"><span id="fl-q-score">Ten films, both lists.<span class="fl-q-ns"> No sign-up.</span></span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
     </div>
   </div>
 </section>
@@ -337,6 +417,7 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     <p class="fl-as">As of {build_insights.long_date(asof)}.</p>
   </div>
 </section>
+<script type="application/json" id="fl-data">{blob}</script>
 {SCRIPT}"""
     d = out / "films"
     d.mkdir(parents=True, exist_ok=True)

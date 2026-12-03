@@ -211,6 +211,13 @@ lives and says which pieces are not in this repo yet.
   which is also its share picture. The line about movie nights ends on a link,
   "See what's on Mike's list", to `/films/`, added the day that page was
   published (2026-12-03).
+  Photography is among his interests there (the owner, 2026-12-03: "add
+  photography to my personal interests and I will provide a bunch of photos to
+  add to a gallery for (see some of mike's pictures) hold off on adding the
+  mountains yet, but keep it in case i want to add it"): the sentence reads "on
+  the tennis court, on the golf course or behind a camera." The gallery and its
+  link, "See some of Mike's pictures", wait on his photos. His mountain
+  photographs are not on the site, as a background or otherwise, until he says.
   `tests/pages_test.sh`.
 - The Tools page opens on its tools (the owner, 2026-11-26: "on the tools page
   the meat is too buried. I need tiles or chips that fit with the overall
@@ -567,6 +574,21 @@ lives and says which pieces are not in this repo yet.
   go to that list; the card reads "Or try ten at random". Both are whole on
   the first screen at both sizes (a phone leaves out the line of
   introduction to fit it). Its wording is a draft, his to reword.
+  The card draws on both lists, and of the Best Picture list the winners only
+  (the owner, the same day: "quiz should pull from both lists, not just AFI.
+  Best picture winner only. (list details about the films on the card(s), Movie
+  poster, etc. we are trying to show off competency and skillset here)"). A film
+  on both lists is asked once and ticked on both. Each film is shown as what the
+  tracker knows of it (`fl-data`, built from the trackers' own lists: year,
+  director, three stars, genre, synopsis): a poster DRAWN from those details,
+  coloured off the title, beside who made it, who is in it and what it is
+  about. No studio's poster is used: that artwork is the studios', and a
+  licensed source (TMDB, with a key and its credit line) is the owner's to
+  choose. The poster is paper: the same in both versions.
+  Compared, a row of a list is the film and two marks, his (a cyan tick) and
+  the visitor's (a purple circle to tick), under a key that names them. It was
+  "Mike: seen" in words and a Seen it button on every row; the owner, of that:
+  "optically this is busy and confusing".
   Still to build, on his word: saving a list by email (a sign-in link, no
   password) so it follows a visitor to another device and reaches him as a
   lead. That waits on the mail records, the wording of the email and a line in
