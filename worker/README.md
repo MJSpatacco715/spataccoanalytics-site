@@ -153,7 +153,7 @@ Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
 | `RESUMES_PER_DAY` | Per visitor: resume reads. | 4 |
 | `READER_TOKEN` | Secret. Opens the CRM's resume reader door. | door shut |
 | `READER_PER_DAY` | Resumes read through the CRM's door in a day. | 60 |
-| `DAILY_TOTAL` | All visitors together, every kind. | 150 |
+| `DAILY_TOTAL` | All visitors together, every kind. Also set in `worker/wrangler.jsonc`, which wins over a value typed into Cloudflare. | 300 |
 | `SHOTS_PER_DAY` | Per visitor: pictures taken of scored sites (a kept one is not counted). | 16 |
 | `SHOTS_TOTAL` | All visitors together: pictures taken. | 120 |
 | `OWNER_TOKEN` | Secret. Opens the owner's door for his CRM. | door shut |

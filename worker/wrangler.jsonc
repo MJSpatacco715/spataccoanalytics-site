@@ -1,7 +1,8 @@
 // How the relay is deployed by .github/workflows/relay.yml (wrangler).
 // The settings typed into Cloudflare (ANTHROPIC_API_KEY, the tokens, the
 // daily limits) are kept as they are: secrets are never touched by a deploy,
-// and keep_vars leaves the plain ones alone. The two bindings are declared
+// and keep_vars leaves the plain ones alone, except the day's ceiling,
+// DAILY_TOTAL, which is set below so the repository is where it is raised. The two bindings are declared
 // here because a deploy replaces the Worker's bindings with this list.
 // LIMITS's id is filled in by the workflow, which looks the namespace up by
 // its name (ria-scorer-limits). The date is the earliest that offers the
@@ -12,6 +13,7 @@
   "compatibility_date": "2026-03-24",
   "workers_dev": true,
   "keep_vars": true,
+  "vars": { "DAILY_TOTAL": "300" },
   "browser": { "binding": "BROWSER" },
   "kv_namespaces": [{ "binding": "LIMITS", "id": "LIMITS_NAMESPACE_ID" }]
 }
