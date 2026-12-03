@@ -208,8 +208,9 @@ lives and says which pieces are not in this repo yet.
   card is white in both versions: it is the picture's paper. The file he sent
   was 1000px wide, so the sharper version is 1000, not 1200. The page's
   structured data names him (a Person inside the AboutPage) with that picture,
-  which is also its share picture. The line about movie nights gets its link
-  ("See what's on Mike's list", to `/films/`) when that page is published.
+  which is also its share picture. The line about movie nights ends on a link,
+  "See what's on Mike's list", to `/films/`, added the day that page was
+  published (2026-12-03).
   `tests/pages_test.sh`.
 - The Tools page opens on its tools (the owner, 2026-11-26: "on the tools page
   the meat is too buried. I need tiles or chips that fit with the overall
@@ -531,8 +532,11 @@ lives and says which pieces are not in this repo yet.
   own list of films. There is no endpoint, no email and no write path. A
   tracker with no file is left off, and with no file at all the page is not
   built. Its one line of introduction is his ("Mike's running tally of the
-  films he and his family have watched."). The About page's link to it is his
-  to add: do not edit `/about/` for it. `tests/films_test.sh`.
+  films he and his family have watched."). His lists went in on 2026-12-03: 44
+  of the AFI 100 and 20 of the Best Picture list. He sent the trackers' whole
+  backups, which carry his ratings, reviews and the names of people he watched
+  with: only the numbers of the films watched were taken from them, and a
+  backup itself is never put in this repository. `tests/films_test.sh`.
   A visitor can put a list of their own beside his, with no login (the owner,
   2026-12-03: "Can we make it so people could compare their afi/oscar lists?",
   and what it is for: "a hook on the back end of my founder bio that gets people
