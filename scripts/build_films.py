@@ -136,12 +136,20 @@ STYLE = """<style>
 .fl-q-dots i.hit{background:var(--cyan)}
 .fl-q-dots i.miss{background:var(--purple)}
 .fl-quiz [hidden]{display:none}
+.fl-look{margin-top:28px;opacity:0;animation:fadeUp .9s .4s forwards}
+.fl-look-tag{font-size:max(12px,var(--tfloor,0px));letter-spacing:3px;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:10px}
+.fl-look-row{display:flex;gap:12px;flex-wrap:wrap}
+.fl-look-row a{flex:1 1 0;min-width:0;max-width:240px;display:block;padding:12px 16px;border:1px solid rgba(var(--cy),.28);text-decoration:none;color:var(--white)}
+.fl-look-row a:hover,.fl-look-row a:focus-visible{border-color:var(--cyan);background:rgba(var(--cy),.06)}
+.fl-look-row b{display:block;font-weight:600;font-size:16px}
+.fl-look-row span{display:block;font-size:max(13px,var(--tfloor,0px));color:var(--text-light);margin-top:2px}
+.fl-look-row b::after{content:" \\2193";color:var(--cyan)}
 @media(min-width:1000px){
   .page-hero .fl-top{display:grid;grid-template-columns:minmax(0,1fr) 27rem;gap:4rem;align-items:center}
   .fl-quiz{margin-top:0;max-width:none}
   .page-hero{padding-top:8.5rem;padding-bottom:3.5rem}
 }
-@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1.25rem;padding:1.125rem}.fl-q-film{font-size:1.625rem}}
+@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.5rem;min-height:0}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
 /* a visitor's own list beside his: nothing of it shows until "How many have you seen?" is pressed, or a list is found */
 .fl-go{margin:0 0 2.5rem;padding:1.5rem;background:var(--white);border:1px solid rgba(var(--nv),.25);max-width:45rem}
 .fl-go button{font-family:'DM Sans',sans-serif;font-size:0.9375rem;font-weight:600;letter-spacing:1px;padding:0.875rem 1.5rem;min-height:2.75rem;background:var(--navy);color:var(--white);border:1px solid var(--navy);cursor:pointer}
@@ -308,9 +316,10 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     <div class="page-hero-tag">Just for fun</div>
     <h1>Mike's movie list. <em>One film at a time.</em></h1>
     <p class="page-hero-sub">{esc(INTRO)}</p>
+    <div class="fl-look"><div class="fl-look-tag">See Mike's lists</div><div class="fl-look-row">{"".join(f'<a href="#{t["id"]}"><b>{esc(t["short"])}</b><span>{len(t["watched"])} of {len(t["films"])} watched</span></a>' for t in lists)}</div></div>
     </div>
     <div class="fl-quiz" id="fl-quiz" hidden>
-      <div class="fl-q-tag" id="fl-q-tag">How many have you seen?</div>
+      <div class="fl-q-tag" id="fl-q-tag">Or try ten at random</div>
       <div class="fl-q-film" id="fl-q-film"></div>
       <div class="fl-q-meta" id="fl-q-meta" aria-live="polite"></div>
       <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>

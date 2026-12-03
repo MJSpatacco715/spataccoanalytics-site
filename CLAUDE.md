@@ -557,7 +557,12 @@ lives and says which pieces are not in this repo yet.
   dot a film; at the end it says how many the visitor has seen, how many he
   has, how many they share, and "See the whole list". Seen it is a tick on the
   visitor's own list, so the lists below are already compared. The card ends on
-  the first screen at 1255 by 607 and 390 by 664 (a phone leaves out the line of
+  the first screen at 1255 by 607 and 390 by 664, and it is one of two choices
+  there (the owner, the same hour: "a dual choice of see Mike's list AFI and
+  Oscar and a random snapshot (the shown quiz) so user feels the option to look
+  around OR engage"): under the headline two tiles, one a list with its count,
+  go to that list; the card reads "Or try ten at random". Both are whole on
+  the first screen at both sizes (a phone leaves out the line of
   introduction to fit it). Its wording is a draft, his to reword.
   Still to build, on his word: saving a list by email (a sign-in link, no
   password) so it follows a visitor to another device and reaches him as a
