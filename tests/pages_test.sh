@@ -103,7 +103,22 @@ for page in approach about; do
   check "/$page/ is lit in its own menu and ends on the contact page" '[ "$(ask "$f" active)" = "/$page/" ] && grep -q "<a href=\"/contact/\" class=\"btn-primary\">Start a Conversation</a>" "$f"'
 done
 check "the approach page has the argument and the four steps in full" 'f="$site/approach/index.html"; grep -q "We just finish the job." "$f" && grep -q "Adoption shouldn&rsquo;t be a battle. It should be a non-event." "$f" && [ "$(grep -o "class=\"step-num\"" "$f" | wc -l)" = 4 ] && grep -q "Self-sufficiency is the goal." "$f"'
-check "the about page has who we are, who we serve, and the Microsoft 365 line" 'f="$site/about/index.html"; grep -q "founded by a business development and M&amp;A professional" "$f" && [ "$(grep -o "<span class=\"client-tag" "$f" | wc -l)" = 9 ] && grep -q "Microsoft 365 Business Premium" "$f"'
+# The owner's brief, 2026-12-03: new copy word for word, the founder and his picture, and nothing of the old page
+# ("Remove all old About copy, including the DeVoe deal-count stat and any \"team\" language").
+check "the about page has the founder, who we serve and what to expect, and none of the old page" 'f="$site/about/index.html"; grep -q "<h1>Built by someone <em>who&rsquo;s been in your seat.</em></h1>" "$f" && grep -q "<h2 class=\"founder-name\">Michael J. Spatacco</h2>" "$f" && [ "$(grep -o "<li class=\"client-tag\">" "$f" | wc -l)" = 9 ] && [ "$(sed -n "/<ol class=\"expect/,/<\/ol>/p" "$f" | grep -c "<li><h3>")" = 6 ] && grep -q "When I recommend something, it is because I have built it or run it." "$f" && ! grep -qiE "DeVoe|hero-stat|Microsoft 365|our team|mailto:" "$f"'
+check "the founder's picture is the page's own file by its version, WebP with a JPG behind it, and says who it is" 'python3 - "$site" <<'"'"'PY'"'"'
+import hashlib, json, re, sys
+site = sys.argv[1]; s = open(site + "/about/index.html", encoding="utf-8").read()
+def v(name): return hashlib.sha1(open(site + "/img/" + name, "rb").read()).hexdigest()[:8]
+ok = ("srcset=\"/img/mike-spatacco-founder.webp?v=%s 1x, /img/mike-spatacco-founder-2x.webp?v=%s 2x\"" % (v("mike-spatacco-founder.webp"), v("mike-spatacco-founder-2x.webp"))) in s
+jpg = "/img/mike-spatacco-founder.jpg?v=" + v("mike-spatacco-founder.jpg")
+ok = ok and ("<img src=\"%s\" alt=\"Michael J. Spatacco, Founder and CEO of Spatacco Analytics\" width=\"600\" height=\"900\">" % jpg) in s
+ok = ok and ("<meta property=\"og:image\" content=\"https://spataccoanalytics.com%s\">" % jpg) in s
+ld = json.loads(re.search(r"<script type=\"application/ld\+json\">(.*?)</script>", s, re.S).group(1))
+me = ld.get("mainEntity", {})
+ok = ok and ld["@type"] == "AboutPage" and me.get("@type") == "Person" and me.get("name") == "Michael J. Spatacco" and me.get("image") == "https://spataccoanalytics.com" + jpg and me.get("sameAs") == ["https://www.linkedin.com/in/mjspatacco"]
+sys.exit(0 if ok else 1)
+PY'
 
 # --- every menu reaches every page
 # The owner set the order on 2026-11-26: "menu should be: services approach tools about contact".
@@ -502,7 +517,7 @@ check "the rules for its first section are for that section alone: a tool page, 
 # adoption dies in week three. how do i know that? how do they know that's
 # true?" The owner approved the five figures and chose the Approach page's line.
 figs_ok=0
-for pair in "services:62%:Broadridge, 2025" "approach:56%:Morningstar, 2026" "about:244:DeVoe &amp; Company, 2026" "contact:3%:Orion, 2026" "tools:72%:Wealthtender, 2025"; do
+for pair in "services:62%:Broadridge, 2025" "approach:56%:Morningstar, 2026" "contact:3%:Orion, 2026" "tools:72%:Wealthtender, 2025"; do
   page=${pair%%:*}; rest=${pair#*:}; num=${rest%%:*}; src=${rest#*:}
   if python3 - "$dist/$page/index.html" "$num" "$src" <<'PY'
 import re, sys
@@ -522,7 +537,7 @@ sys.exit(0 if ok else 1)
 PY
   then figs_ok=$((figs_ok+1)); else echo "  the opening figure is not right on /$page/"; fi
 done
-check "Services, Approach, About, Contact and Tools each open on one figure, with its source in view and a card that links to it: $figs_ok of 5" '[ "$figs_ok" = 5 ]'
+check "Services, Approach, Contact and Tools each open on one figure, with its source in view and a card that links to it (About opens on the founder: the owner, 2026-12-03): $figs_ok of 4" '[ "$figs_ok" = 4 ]'
 check "the four figures taken from the home page say of themselves what the home page says" 'python3 - "$home" "$site" <<'"'"'PY'"'"'
 import re, sys
 home = open(sys.argv[1], encoding="utf-8").read()
@@ -532,19 +547,6 @@ for page, num in (("services", "62%"), ("contact", "3%"), ("tools", "72%")):
     there = re.search(r"<div class=\"stat-num\">%s</div>.*?(<span class=\"sa-cite-card\".*?</a></span>)</div>" % re.escape(num), home, re.S)
     here = re.search(r"<div class=\"hero-stat sa-cite[^\"]*\" tabindex=\"0\"><div class=\"stat-num\">%s</div>.*?(<span class=\"sa-cite-card\".*?</a></span>)</div>" % re.escape(num), s, re.S)
     ok = ok and bool(there and here) and there.group(1) == here.group(1)
-sys.exit(0 if ok else 1)
-PY'
-check "the About page's figure is the deal count the market strip carries, and names the same Deal Book" 'python3 - "$site/about/index.html" "$site/lib/market.php" <<'"'"'PY'"'"'
-import re, sys
-s = open(sys.argv[1], encoding="utf-8").read(); php = open(sys.argv[2], encoding="utf-8").read()
-deals = php[php.index("const MARKET_DEALS = ["):]
-count = re.search(r"\x27count\x27 => (\d+)", deals).group(1)
-year = re.search(r"\x27year\x27 => (\d+)", deals).group(1)
-book = re.search(r"\x27book\x27 => \x27([^\x27]+)\x27", deals).group(1)
-url = re.search(r"\x27url\x27 => \x27([^\x27]+)\x27", deals).group(1)
-fig = re.search(r"<div class=\"hero-stat sa-cite\" tabindex=\"0\"><div class=\"stat-num\">(\d+)</div><div class=\"stat-label\">([^<]+)</div>.*?</a></span></div>", s, re.S)
-ok = bool(fig) and fig.group(1) == count and year in fig.group(2)
-ok = ok and book.replace("&", "&amp;") in fig.group(0) and "href=\"%s\"" % url in fig.group(0)
 sys.exit(0 if ok else 1)
 PY'
 check "the line with no source is gone from the Approach page, which now says what the owner chose" '! grep -rqi "week three" "$site" "$here/content" "$here/scripts" && ! grep -q "Most &ldquo;cleanups&rdquo; fail" "$site/approach/index.html" && grep -q "<p class=\"page-hero-sub\">A cleanup built on someone else&rsquo;s workflow does not stick. We build on the way your team already works.</p>" "$site/approach/index.html"'

@@ -196,7 +196,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
   {
     const ctx = await browser.newContext({ viewport: { width: 1255, height: 607 } });
     const page = await ctx.newPage();
-    for (const [path, num] of [['/services/', '62%'], ['/approach/', '56%'], ['/about/', '244'], ['/contact/', '3%'], ['/tools/', '72%']]) {
+    for (const [path, num] of [['/services/', '62%'], ['/approach/', '56%'], ['/contact/', '3%'], ['/tools/', '72%']]) {
       await page.goto(base + path, { waitUntil: 'load' });
       await page.waitForTimeout(1800);
       const at = await page.evaluate(() => { const f = document.querySelector('.page-hero .hero-stat'), r = f.getBoundingClientRect(), n = f.querySelector('.stat-num'), src = f.querySelector('.sa-cite-src').getBoundingClientRect(); return { num: n.textContent, top: r.top, bottom: r.bottom, x: src.left + src.width / 2, y: src.top + src.height / 2, nav: document.getElementById('main-nav').getBoundingClientRect().bottom, vh: window.innerHeight, srcShown: src.width > 0 && src.bottom <= window.innerHeight }; });
