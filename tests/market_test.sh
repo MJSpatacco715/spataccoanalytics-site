@@ -48,15 +48,15 @@ BODY=
 # --- nobody waits for a slow source
 all_sources; with_key; forget
 feed1 $NOW
-check "the first visitor is answered without waiting for the energy source" '[ "$(ok)" = true ] && [ "$(every)" = "ria,ust30,ust10,eurusd,btc" ]'
+check "the first visitor is answered without waiting for the energy source" '[ "$(ok)" = true ] && [ "$(every)" = "ust30,ust10,eurusd,btc,ria" ]'
 check "which was asked once he had his answer" '[ "$(asked "https://api.eia.gov/v2/")" = 2 ] && [ "$(wc -l < "$fx/requests.log")" = 7 ]'
 feed1 $NOW
-check "so the next visitor gets its figures, and nothing is asked twice" '[ "$(every)" = "ria,ust30,ust10,eurusd,btc,brent,wti,gas" ] && [ "$(wc -l < "$fx/requests.log")" = 7 ]'
+check "so the next visitor gets its figures, and nothing is asked twice" '[ "$(every)" = "ust30,ust10,eurusd,btc,brent,wti,gas,ria" ] && [ "$(wc -l < "$fx/requests.log")" = 7 ]'
 
 # --- every source answers
 all_sources; with_key; forget
 feed $NOW
-check "eight figures, in the order they scroll" '[ "$(ok)" = true ] && [ "$(every)" = "ria,ust30,ust10,eurusd,btc,brent,wti,gas" ]'
+check "eight figures, in the order they scroll" '[ "$(ok)" = true ] && [ "$(every)" = "ust30,ust10,eurusd,btc,brent,wti,gas,ria" ]'
 check "the RIA deal count, against the record" '[ "$(of ria label)" = "RIA Deals 2026" ] && [ "$(of ria value)" = 244 ] && [ "$(of ria delta)" = "78 to tie record" ] && [ "$(of ria by)" = DeVoe ] && [ "$(of ria when)" = "Q1-Q3" ]'
 check "its card says what is counted, the record and how far off it is" '[ "$(of ria card.title)" = "RIA deals announced in 2026: 244 through September" ] && [[ "$(of ria card.text)" == *"January through September 2026"*"322, set in 2025"*"Another 78 "*"the next count is the full year, early in 2027."* ]]'
 check "the card is drawn too: the count, large, and what it covers" '[ "$(of ria card.eyebrow)" = "RIA deals announced in 2026" ] && [ "$(of ria card.hero.value)" = 244 ] && [ "$(of ria card.hero.label)" = "January through September" ]'
@@ -80,7 +80,7 @@ check "each figure says who published it and for when" '[ "$(of ust10 by)" = Tre
 check "a source card names the figure and its day" '[ "$(of ust10 card.title)" = "U.S. 10-year Treasury yield: 4.91%" ] && [[ "$(of ust10 card.text)" == *"November 24, 2026"*"4.92% on November 23, 2026"* ]]'
 check "and its publisher, with a link to them" '[[ "$(of ust10 card.source)" == "U.S. Department of the Treasury"* ]] && [[ "$(of ust10 card.url)" == https://home.treasury.gov/* ]] && [[ "$(of eurusd card.url)" == https://www.ecb.europa.eu/* ]] && [[ "$(of gas card.url)" == https://www.eia.gov/* ]]'
 check "CoinGecko is credited the way it asks" '[ "$(of btc card.source)" = CoinGecko ] && [[ "$(of btc card.text)" == *"Data provided by CoinGecko." ]] && [[ "$(of btc card.url)" == https://www.coingecko.com/* ]]'
-check "each publisher is named once, with a link, for the strip's own card" '[ "$(srcs)" = "DeVoe & Company|U.S. Department of the Treasury|European Central Bank|CoinGecko|U.S. Energy Information Administration" ]'
+check "each publisher is named once, with a link, for the strip's own card" '[ "$(srcs)" = "U.S. Department of the Treasury|European Central Bank|CoinGecko|U.S. Energy Information Administration|DeVoe & Company" ]'
 check "the oil card says the prices come out weekly, and on which day" '[[ "$(of brent card.text)" == *"released once a week, usually on Wednesday."* ]] && [[ "$(of wti card.text)" == *"released once a week, usually on Wednesday."* ]]'
 check "the gas card says which week" '[[ "$(of gas card.text)" == *"week of November 23, 2026"*"\$3.805"* ]]'
 
@@ -109,7 +109,7 @@ check "the right series are asked for" '[ "$(asked "facets[series][]=RBRTE&facet
 rm -f "$t/home/sa-market.json"; forget
 feed $NOW
 check "with no key the strip shows the other four" '[ "$(ids)" = "ust30,ust10,eurusd,btc" ] && [ "$(asked "eia.gov")" = 0 ]'
-check "and names only the publishers of what it shows" '[ "$(srcs)" = "DeVoe & Company|U.S. Department of the Treasury|European Central Bank|CoinGecko" ]'
+check "and names only the publishers of what it shows" '[ "$(srcs)" = "U.S. Department of the Treasury|European Central Bank|CoinGecko|DeVoe & Company" ]'
 printf '{"eia_key":"short&x=1"}' > "$t/home/sa-market.json"; forget
 feed $NOW
 check "a key that is not a key is no key" '[ "$(ids)" = "ust30,ust10,eurusd,btc" ] && [ "$(asked "eia.gov")" = 0 ]'

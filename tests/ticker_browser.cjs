@@ -104,7 +104,7 @@ function spot(page, id) {
         pageWide: document.documentElement.scrollWidth <= window.innerWidth, vh: window.innerHeight,
       };
     });
-    check('eight figures in order, the RIA deal count first', s.ids === 'ria,ust30,ust10,eurusd,btc,brent,wti,gas' && s.text.includes('RIA Deals 2026') && s.text.includes('78 to tie record') && s.text.includes('DeVoe, Q1-Q3'));
+    check('eight figures in order, a market figure with its arrow first and the RIA deal count last', s.ids === 'ust30,ust10,eurusd,btc,brent,wti,gas,ria' && s.text.includes('RIA Deals 2026') && s.text.includes('78 to tie record') && s.text.includes('DeVoe, Q1-Q3'));
     check('the dollar is quoted in euros, as what one dollar buys', s.text.includes('USD/EUR') && s.text.includes('$1 = \u20AC0.9122') && !s.text.includes('EUR/USD'));
     check('the copies are hidden from assistive technology and from the Tab key', s.sets >= 2 && s.firstHidden === null && s.copiesHidden && s.copiesOutOfTabs);
     check('the copy leads: the strip comes after it and before the Financial Services section', s.top === s.heroBottom && s.bottom === s.nextTop && s.top > s.navBottom + 200 && s.nextIs === 'Financial Services' && s.height <= 36 * s.grown + 1 && s.sticky === 'sticky');
@@ -157,7 +157,7 @@ function spot(page, id) {
     });
     check('the Markets label opens a card about the whole strip', about.open && about.title === 'About these figures' && about.paused);
     check('with the note on what the figures are', about.text.includes('These quotes are latest published figures and not necessarily live.'));
-    check('every source, each a link to its publisher', about.names === 'DeVoe & Company|U.S. Department of the Treasury|European Central Bank|CoinGecko|U.S. Energy Information Administration' && about.https);
+    check('every source, each a link to its publisher', about.names === 'U.S. Department of the Treasury|European Central Bank|CoinGecko|U.S. Energy Information Administration|DeVoe & Company' && about.https);
     check('and the line that the tool runs on free public data', about.text.includes('This tool runs entirely on free public data. Yours could too.'));
     const p = (await spot(page, 'ust10')) || (await spot(page, 'eurusd'));
     await page.mouse.move(p.x, p.y, { steps: 3 });
@@ -224,7 +224,11 @@ function spot(page, id) {
       if (await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('sa-tk-item'))) break;
     }
     const k = await page.evaluate(() => ({ id: document.activeElement.getAttribute('data-id'), open: !document.getElementById('sa-tk-card').hidden, expanded: document.activeElement.getAttribute('aria-expanded'), still: getComputedStyle(document.querySelector('.sa-tk-track')).animationName === 'none', title: document.querySelector('#sa-tk-card strong').textContent }));
-    check('Tab reaches the first figure and opens its card', k.id === 'ria' && k.open && k.expanded === 'true' && k.title.startsWith('RIA deals announced in 2026'));
+    check('Tab reaches the first figure, a market figure, and opens its card', k.id === 'ust30' && k.open && k.expanded === 'true' && k.title.length > 5);
+    // on to the deal count, which closes the strip
+    for (let i = 0; i < 9; i++) { if (await page.evaluate(() => document.activeElement.getAttribute('data-id') === 'ria')) break; await page.keyboard.press('Tab'); }
+    await page.waitForTimeout(250);
+    check('Tab goes on to the deal count and opens its card', await page.evaluate(() => document.activeElement.getAttribute('data-id') === 'ria' && !document.getElementById('sa-tk-card').hidden && document.querySelector('#sa-tk-card strong').textContent.startsWith('RIA deals announced in 2026')));
     // the deal count draws itself: the number, a bar toward the record, two years by the quarter
     const d = await page.evaluate(() => {
       const card = document.getElementById('sa-tk-card');
@@ -259,8 +263,10 @@ function spot(page, id) {
     check('the strip stands still for the keyboard', k.still);
     await page.keyboard.press('Enter');
     check('Enter goes to the source link', await page.evaluate(() => document.activeElement.tagName === 'A' && document.activeElement.closest('#sa-tk-card') !== null));
-    await page.keyboard.press('Tab');
-    check('Tab goes on to the next figure', await page.evaluate(() => document.activeElement.getAttribute('data-id') === 'ust30' && document.querySelector('#sa-tk-card strong').textContent.startsWith('U.S. 30-year')));
+    // back to the first figure: the deal count is the last, so Tab from it leaves the strip
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); if (await page.evaluate(() => document.activeElement.getAttribute('data-id') === 'ust30')) break; }
+    await page.waitForTimeout(250);
+    check('Shift and Tab go back along the figures, each opening its card', await page.evaluate(() => document.activeElement.getAttribute('data-id') === 'ust30' && document.querySelector('#sa-tk-card strong').textContent.startsWith('U.S. 30-year')));
     await page.keyboard.press('Enter');
     const K1 = await page.evaluate(() => ({ onChart: document.activeElement.matches('svg.sa-tk-line'), read: document.querySelector('#sa-tk-card .sa-tk-read').textContent }));
     await page.keyboard.press('ArrowLeft');
@@ -282,7 +288,7 @@ function spot(page, id) {
     const first = await page.evaluate(() => ({ inCard: !!document.activeElement.closest('#sa-tk-card'), text: document.activeElement.textContent }));
     await page.keyboard.press('Tab');
     const second = await page.evaluate(() => ({ inCard: !!document.activeElement.closest('#sa-tk-card'), text: document.activeElement.textContent }));
-    check('from the label, Enter and Tab walk the sources', first.inCard && first.text === 'DeVoe & Company' && second.inCard && second.text === 'U.S. Department of the Treasury');
+    check('from the label, Enter and Tab walk the sources', first.inCard && first.text === 'U.S. Department of the Treasury' && second.inCard && second.text === 'European Central Bank');
     await page.keyboard.press('Escape');
     check('and Escape goes back to the label', await page.evaluate(() => document.getElementById('sa-tk-card').hidden && document.activeElement.classList.contains('sa-tk-tag')));
     check('no script error on the page', errors.length === 0);
@@ -395,34 +401,35 @@ function spot(page, id) {
       await page.route('**/market/feed.php', async (route) => {
         const r = await route.fetch();
         const d = await r.json();
-        d.items[0].label = '<img src=x onerror="window.__hit=1">';
-        d.items[0].card.text = '<script>window.__hit=1</script>';
+        const it = d.items.find((x) => x.id === 'ria');
+        it.label = '<img src=x onerror="window.__hit=1">';
+        it.card.text = '<script>window.__hit=1</script>';
         const bad = '<img src=x onerror="window.__hit=1">';
+        it.card.eyebrow = bad;
+        it.card.hero = { value: bad, label: bad };
+        it.card.meter = { pct: '50%" onmouseover="window.__hit=1', left: bad, right: bad, label: bad };
+        it.card.chart = { title: bad, now: bad, then: bad, need: bad, note: bad, label: bad, rows: [{ q: bad, then: bad, now: '9;background:url(x)' }, { q: 'Q2', then: 4, now: 1e9, need: -3 }] };
+        it.card.facts = [bad, { a: 1 }, 7];
+        it.card.next = bad;
         d.items[0].card.eyebrow = bad;
-        d.items[0].card.hero = { value: bad, label: bad };
-        d.items[0].card.meter = { pct: '50%" onmouseover="window.__hit=1', left: bad, right: bad, label: bad };
-        d.items[0].card.chart = { title: bad, now: bad, then: bad, need: bad, note: bad, label: bad, rows: [{ q: bad, then: bad, now: '9;background:url(x)' }, { q: 'Q2', then: 4, now: 1e9, need: -3 }] };
-        d.items[0].card.facts = [bad, { a: 1 }, 7];
-        d.items[0].card.next = bad;
-        d.items[1].card.eyebrow = bad;
-        d.items[1].card.hero = { value: bad, label: bad, delta: bad, dir: '"><img src=x onerror="window.__hit=1">', vs: bad };
-        d.items[1].card.line = { title: bad, unit: 'pct', label: bad, points: [[bad, 1], ['2026-11-01', bad], ['2026-11-02', 1], ['2026-11-03', 2], ['2026-11-04', 3], ['2026-11-05', 4], ['2026-11-06', 5]] };
-        d.items[1].card.tiles = [{ label: bad, value: bad, note: bad, dir: bad }, bad, 7];
-        d.items[1].card.about = bad;
-        d.items[2].card.line = { title: 'x', unit: bad, points: d.items[2].card.line.points };
-        d.items[0].card.url = 'javascript:window.__hit=1';
+        d.items[0].card.hero = { value: bad, label: bad, delta: bad, dir: '"><img src=x onerror="window.__hit=1">', vs: bad };
+        d.items[0].card.line = { title: bad, unit: 'pct', label: bad, points: [[bad, 1], ['2026-11-01', bad], ['2026-11-02', 1], ['2026-11-03', 2], ['2026-11-04', 3], ['2026-11-05', 4], ['2026-11-06', 5]] };
+        d.items[0].card.tiles = [{ label: bad, value: bad, note: bad, dir: bad }, bad, 7];
+        d.items[0].card.about = bad;
+        d.items[1].card.line = { title: 'x', unit: bad, points: d.items[1].card.line.points };
+        it.card.url = 'javascript:window.__hit=1';
         d.sources[0] = { name: '<img src=x onerror="window.__hit=1">', url: 'javascript:window.__hit=1' };
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
       });
     });
     await page.waitForSelector('#sa-ticker.on', { timeout: 8000 });
     // (each card below is opened with a click, which opens it at once: what is in it is being read, not the hover)
-    await page.evaluate(() => { document.querySelector('.sa-tk-item').click(); });
+    await page.evaluate(() => { document.querySelector('.sa-tk-item[data-id="ria"]').click(); });
     const s = await page.evaluate(() => ({ hit: window.__hit === 1, imgs: document.querySelectorAll('#sa-ticker img, #sa-ticker script').length, link: !!document.querySelector('#sa-tk-card a'), open: !document.getElementById('sa-tk-card').hidden }));
     check('markup in the feed is shown as text and a link that is not https is dropped', !s.hit && s.imgs === 0 && s.open && !s.link);
     const u = await page.evaluate(() => { const card = document.getElementById('sa-tk-card'); return { cols: card.querySelectorAll('.sa-tk-col').length, bar: card.querySelectorAll('.sa-tk-bar').length, shown: card.textContent.includes('<img src=x'), styled: [...card.querySelectorAll('[style]')].every((e) => /^(width|height): \d+(\.\d+)?(rem|px|%);$/.test(e.getAttribute('style'))) }; });
     check('a drawn card takes only numbers as sizes (a column\'s height is in rem, so it grows with the page): a bad one draws nothing', u.cols === 1 && u.bar === 0 && u.shown && u.styled);
-    const draw = (i) => page.evaluate((i) => { document.querySelectorAll('.sa-tk-item')[i].click(); const card = document.getElementById('sa-tk-card'); const p = card.querySelector('.sa-tk-path'); return { hit: window.__hit === 1, imgs: card.querySelectorAll('img,script,iframe').length, line: !!card.querySelector('svg.sa-tk-line'), segs: p ? p.getAttribute('d').split('L').length : 0, chip: (card.querySelector('.sa-tk-chip') || {}).className, tiles: card.querySelectorAll('.sa-tk-tile').length, shown: card.textContent.includes('<img src=x') }; }, i);
+    const draw = (i) => page.evaluate((i) => { document.querySelectorAll('.sa-tk-item')[i - 1].click(); const card = document.getElementById('sa-tk-card'); const p = card.querySelector('.sa-tk-path'); return { hit: window.__hit === 1, imgs: card.querySelectorAll('img,script,iframe').length, line: !!card.querySelector('svg.sa-tk-line'), segs: p ? p.getAttribute('d').split('L').length : 0, chip: (card.querySelector('.sa-tk-chip') || {}).className, tiles: card.querySelectorAll('.sa-tk-tile').length, shown: card.textContent.includes('<img src=x') }; }, i);
     const v = await draw(1);
     check('a market figure with markup in it: shown as text, and only real days with real values are drawn', !v.hit && v.imgs === 0 && v.line && v.segs === 5 && v.chip === 'sa-tk-chip flat' && v.tiles === 1 && v.shown);
     const fxCard = await page.evaluate(() => { const i = [...document.querySelectorAll('.sa-tk-item')].findIndex((e) => e.getAttribute('data-id') === 'eurusd'); document.querySelectorAll('.sa-tk-item')[i].click(); const card = document.getElementById('sa-tk-card'); return { pair: [...card.querySelectorAll('.sa-tk-pair span')].map((e) => e.textContent).join('|'), verdict: (card.querySelector('.sa-tk-verdict') || {}).textContent, big: (card.querySelector('.sa-tk-big') || {}).textContent, fits: card.scrollWidth <= card.clientWidth + 1 && [...card.querySelectorAll('.sa-tk-pair span')].every((e) => e.scrollWidth <= e.clientWidth + 1) }; });

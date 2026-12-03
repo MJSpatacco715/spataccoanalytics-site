@@ -589,7 +589,9 @@ lives and says which pieces are not in this repo yet.
   raise it again. Its weekly gasoline price is its own survey.
   The RIA deal count on it is DeVoe & Company's, typed into `MARKET_DEALS`
   each quarter
-  (`docs/stat-bank.md`). Every card is drawn, not written out. The deal
+  (`docs/stat-bank.md`). It closes the strip: it led it until the owner,
+  2026-12-03: "First stat in the markets scroll should be something with an up
+  down arrow, not the devoe stat". The strip opens on a market figure. Every card is drawn, not written out. The deal
   count: the count, a bar toward the record, and the year beside the record
   year quarter by quarter, all from numbers in that same place. A market
   figure: its value and change, a line of its recent history, the low, the
