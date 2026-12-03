@@ -585,6 +585,11 @@ lives and says which pieces are not in this repo yet.
   about. No studio's poster is used: that artwork is the studios', and a
   licensed source (TMDB, with a key and its credit line) is the owner's to
   choose. The poster is paper: the same in both versions.
+  The card is spare (the owner, the same day, of the first cut with the list's
+  label, the year, the title and the director on the poster and again beside
+  it: "card crowded"): the poster carries the year and the title only; beside
+  it the title, one line of year and list, the synopsis, then the director and
+  the stars on a line each.
   Compared, a row of a list is the film and two marks, his (a cyan tick) and
   the visitor's (a purple circle to tick), under a key that names them. It was
   "Mike: seen" in words and a Seen it button on every row; the owner, of that:

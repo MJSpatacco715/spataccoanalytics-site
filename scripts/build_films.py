@@ -129,11 +129,11 @@ STYLE = """<style>
    owner, 2026-12-03: "that main landing page needs to be more inviting and interactive"). At its right a card asks
    about one film at a time; ten answers and the visitor has a score against his list. */
 .page-hero .fl-top{max-width:68.75rem}
-.fl-quiz{margin-top:2rem;padding:1.5rem;border:1px solid rgba(var(--cy),.28);background:rgba(var(--cy),.05);max-width:30rem;opacity:0;animation:fadeUp .9s .5s forwards}
+.fl-quiz{margin-top:2rem;padding:1.75rem;border:1px solid rgba(var(--cy),.28);background:rgba(var(--cy),.05);max-width:30rem;opacity:0;animation:fadeUp .9s .5s forwards}
 .fl-q-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--cyan)}
-.fl-q-film{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.75rem;line-height:1.1;color:var(--white);margin:0 0 0.25rem}
+.fl-q-film{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.75rem;line-height:1.1;color:var(--white);margin:0 0 0.375rem}
 .fl-q-meta{font-size:0.9375rem;color:var(--text-light);min-height:1.5em}
-.fl-q-btns{display:flex;gap:0.75rem;margin-top:1.125rem}
+.fl-q-btns{display:flex;gap:0.75rem;margin-top:1.5rem}
 .fl-q-btns button,.fl-q-more{flex:1;font-family:'DM Sans',sans-serif;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;letter-spacing:0.09375rem;text-transform:uppercase;min-height:3rem;padding:0.75rem 1rem;cursor:pointer;border:1px solid var(--cyan);background:transparent;color:var(--white);text-decoration:none;text-align:center}
 .fl-q-btns button.yes,.fl-q-more{background:linear-gradient(135deg,var(--cyan) 0%,var(--blue) 50%,var(--purple) 100%);border-color:transparent;color:var(--on-accent,var(--navy))}
 .fl-q-more{display:block;margin-top:1.125rem}
@@ -145,18 +145,16 @@ STYLE = """<style>
 .fl-quiz [hidden]{display:none}
 /* Each film is shown as a card of what the tracker knows of it: a poster drawn from its own details (no studio's
    artwork is used), who made it, who is in it and what it is about. The poster is paper: the same in both versions. */
-.fl-q-body{display:flex;gap:1.125rem;margin-top:0.75rem;align-items:flex-start}
-.fl-q-poster{flex:0 0 7rem;height:10.5rem;display:flex;flex-direction:column;justify-content:space-between;padding:0.625rem;background-color:#1B2233;color:#F4EFE6;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.35);overflow:hidden;position:relative}
+.fl-q-body{display:flex;gap:1.5rem;margin-top:1.125rem;align-items:flex-start}
+.fl-q-poster{flex:0 0 7rem;height:10.5rem;display:flex;flex-direction:column;justify-content:space-between;padding:0.875rem 0.75rem;background-color:#1B2233;color:#F4EFE6;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.35);overflow:hidden;position:relative}
 .fl-q-poster::after{content:"";position:absolute;inset:0.25rem;border:1px solid rgba(244,239,230,.35);pointer-events:none}
-.fl-q-poster .pl{font-size:0.5625rem;letter-spacing:0.125rem;text-transform:uppercase;font-weight:600;color:#F4EFE6}
 .fl-q-poster .pt{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.25rem;line-height:1.02;color:#F4EFE6;overflow-wrap:break-word;hyphens:auto}
 .fl-q-poster .pt.long{font-size:1rem}
-.fl-q-poster .pd{font-size:0.5625rem;letter-spacing:0.0625rem;text-transform:uppercase;color:#F4EFE6;line-height:1.3}
-.fl-q-poster .py{font-family:'Cormorant Garamond',serif;font-size:2rem;line-height:1;color:rgba(244,239,230,.3);position:absolute;right:0.5rem;top:1.5rem}
+.fl-q-poster .py{font-size:0.625rem;letter-spacing:0.125rem;font-weight:600;color:#F4EFE6}
 .fl-q-info{flex:1;min-width:0}
-.fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.375rem;line-height:1.45}
+.fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5}.fl-q-who div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-q-who b{color:var(--white);font-weight:500}
-.fl-q-syn{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.5rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fl-q-syn{font-size:max(0.875rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
 .fl-look{margin-top:1.75rem;opacity:0;animation:fadeUp .9s .4s forwards}
 .fl-look-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:0.625rem}
@@ -171,7 +169,7 @@ STYLE = """<style>
   .fl-quiz{margin-top:0;max-width:none}
   .page-hero{padding-top:8.5rem;padding-bottom:3.5rem}
 }
-@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:5.25rem;height:7.875rem;padding:0.5rem}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-poster .py{font-size:1.375rem;top:1.25rem}.fl-q-poster .pd{display:none}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
+@media(max-width:560px){.page-hero{padding-top:6.75rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:1rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:5.25rem;height:7.875rem;padding:0.5rem}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.5rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.75rem}.fl-q-foot{margin-top:0.75rem}}
 /* a visitor's own list beside his: nothing of it shows until "How many have you seen?" is pressed, or a list is found */
 .fl-go{margin:0 0 2.5rem;padding:1.5rem;background:var(--white);border:1px solid rgba(var(--nv),.25);max-width:45rem}
 .fl-go button{font-family:'DM Sans',sans-serif;font-size:0.9375rem;font-weight:600;letter-spacing:1px;padding:0.875rem 1.5rem;min-height:2.75rem;background:var(--navy);color:var(--white);border:1px solid var(--navy);cursor:pointer}
@@ -305,14 +303,13 @@ SCRIPT = """<script>
       for (i = 0; i < c.title.length; i++) hue = (hue * 31 + c.title.charCodeAt(i)) % 360;
       P.style.backgroundColor = 'hsl(' + hue + ',38%,20%)';
       P.style.backgroundImage = 'linear-gradient(160deg,hsl(' + hue + ',42%,26%),hsl(' + ((hue + 40) % 360) + ',48%,11%))';
-      P.querySelector('.pl').textContent = f[5]; P.querySelector('.py').textContent = f[0];
+      P.querySelector('.py').textContent = f[0];
       var pt = P.querySelector('.pt'); pt.textContent = c.title; pt.className = 'pt' + (c.title.length > 22 ? ' long' : '');
-      P.querySelector('.pd').textContent = f[1] ? 'A film by ' + f[1] : '';
       el('fl-q-film').textContent = c.title;
-      el('fl-q-meta').textContent = [f[0], f[3], f[5]].filter(Boolean).join(' \u00b7 ');
+      el('fl-q-meta').textContent = [f[0], f[5]].filter(Boolean).join(' \u00b7 ');
       var who = el('fl-q-who'); who.textContent = '';
       var line = function (lead, v) { if (!v) return; var d = document.createElement('div'), b = document.createElement('b'); d.textContent = lead + ' '; b.textContent = v; d.appendChild(b); who.appendChild(d); };
-      line('Directed by', f[1]); line('With', (f[2] || []).join(', '));
+      line('Directed by', f[1]); if ((f[2] || []).length) { var st = document.createElement('div'); st.textContent = f[2].join(', '); who.appendChild(st); }
       el('fl-q-syn').textContent = f[4] || '';
     };
     el('fl-q-btns').addEventListener('click', function (e) {
@@ -397,14 +394,14 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     </div>
     <div class="fl-quiz" id="fl-quiz" hidden>
       <div class="fl-q-tag" id="fl-q-tag">Or try ten at random</div>
-      <div class="fl-q-body"><div class="fl-q-poster" id="fl-q-poster" aria-hidden="true"><span class="pl"></span><span class="py"></span><span class="pt"></span><span class="pd"></span></div>
+      <div class="fl-q-body"><div class="fl-q-poster" id="fl-q-poster" aria-hidden="true"><span class="py"></span><span class="pt"></span></div>
       <div class="fl-q-info"><div class="fl-q-film" id="fl-q-film" aria-live="polite"></div>
       <div class="fl-q-meta" id="fl-q-meta"></div>
-      <div class="fl-q-who" id="fl-q-who"></div>
-      <p class="fl-q-syn" id="fl-q-syn"></p></div></div>
+      <p class="fl-q-syn" id="fl-q-syn"></p>
+      <div class="fl-q-who" id="fl-q-who"></div></div></div>
       <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>
       <a class="fl-q-more" id="fl-q-more" href="#{lists[0]["id"]}" hidden>See both lists</a>
-      <div class="fl-q-foot"><span id="fl-q-score">Ten films, both lists.<span class="fl-q-ns"> No sign-up.</span></span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
+      <div class="fl-q-foot"><span id="fl-q-score">Ten films. No sign-up.</span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
     </div>
   </div>
 </section>
