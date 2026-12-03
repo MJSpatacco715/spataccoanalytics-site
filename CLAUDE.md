@@ -601,6 +601,11 @@ lives and says which pieces are not in this repo yet.
   it: "card crowded"): the poster carries the year and the title only; beside
   it the title, one line of year and list, the synopsis, then the director and
   the stars on a line each.
+  Each card also says whether he has seen the film, under its year (the owner,
+  2026-12-03: "ten at random should show whether I have seen it or not"), with
+  the list's own cyan tick. The films with no poster keep the drawn one, his
+  word the same day ("keep the drawn posters for the rest"): no more are
+  fetched unless he sends the files.
   Compared, a row of a list is the film and two marks, his (a cyan tick) and
   the visitor's (a purple circle to tick), under a key that names them. It was
   "Mike: seen" in words and a Seen it button on every row; the owner, of that:
