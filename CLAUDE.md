@@ -567,6 +567,21 @@ lives and says which pieces are not in this repo yet.
   go to that list; the card reads "Or try ten at random". Both are whole on
   the first screen at both sizes (a phone leaves out the line of
   introduction to fit it). Its wording is a draft, his to reword.
+  The card draws on both lists, and of the Best Picture list the winners only
+  (the owner, the same day: "quiz should pull from both lists, not just AFI.
+  Best picture winner only. (list details about the films on the card(s), Movie
+  poster, etc. we are trying to show off competency and skillset here)"). A film
+  on both lists is asked once and ticked on both. Each film is shown as what the
+  tracker knows of it (`fl-data`, built from the trackers' own lists: year,
+  director, three stars, genre, synopsis): a poster DRAWN from those details,
+  coloured off the title, beside who made it, who is in it and what it is
+  about. No studio's poster is used: that artwork is the studios', and a
+  licensed source (TMDB, with a key and its credit line) is the owner's to
+  choose. The poster is paper: the same in both versions.
+  Compared, a row of a list is the film and two marks, his (a cyan tick) and
+  the visitor's (a purple circle to tick), under a key that names them. It was
+  "Mike: seen" in words and a Seen it button on every row; the owner, of that:
+  "optically this is busy and confusing".
   Still to build, on his word: saving a list by email (a sign-in link, no
   password) so it follows a visitor to another device and reaches him as a
   lead. That waits on the mail records, the wording of the email and a line in
