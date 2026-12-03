@@ -176,11 +176,11 @@ lives and says which pieces are not in this repo yet.
   (the owner, 2026-11-26: "They should all have at least one supporting
   statistic"), in the same form on each (`.hero-stat` in the shared stylesheet,
   with a source card): Services 62% (Broadridge), Approach 56% (Morningstar),
-  About 244 RIA deals (DeVoe & Company), Contact 3% (Orion), Tools 72%
-  (Wealthtender). The owner approved these five. Four are the home page's own
-  figures and must say what the home page says of them; the About figure is
-  the market strip's deal count and changes with it each quarter
-  (`docs/stat-bank.md`). On the Services and Tools pages a phone shows the
+  Contact 3% (Orion), Tools 72% (Wealthtender). They are the home page's own
+  figures and must say what the home page says of them. The About page opened
+  on the market strip's deal count until the owner's brief of 2026-12-03
+  ("Remove all old About copy, including the DeVoe deal-count stat"): it
+  carries no figure now. On the Services and Tools pages a phone shows the
   figure after the services and the tiles, which keep the first screen.
   The line that closes How We Work, on the home page and on the Approach page,
   is the owner's (2026-11-27): "Adoption shouldn't be a battle. It should be a
@@ -191,6 +191,21 @@ lives and says which pieces are not in this repo yet.
   they know that's true?"). It now reads "A cleanup built on someone else's
   workflow does not stick. We build on the way your team already works.", the
   owner's choice of three.
+- The About page is the founder's (the owner's brief, 2026-12-03, copy "final.
+  Use it verbatim"): the opening, Who We Are, The Founder (his name, title, the
+  bio, his line "When I recommend something, it is because I have built it or
+  run it."), Who We Serve (nine, in his order), What to Expect (six cards, three
+  across, stacked on a phone) and the closing band. Its wording is his and is
+  not edited here; no "team" language. His picture is a drawing on white
+  (`site/img/mike-spatacco-founder.webp`, `-2x.webp`, `.jpg`, each tag with
+  `?v=`), shown whole, never cropped to a circle, on a white card inside a cyan
+  line set off from it, beside the bio from 901px and above it on a phone. The
+  card is white in both versions: it is the picture's paper. The file he sent
+  was 1000px wide, so the sharper version is 1000, not 1200. The page's
+  structured data names him (a Person inside the AboutPage) with that picture,
+  which is also its share picture. The line about movie nights gets its link
+  ("See what's on Mike's list", to `/films/`) when that page is published.
+  `tests/pages_test.sh`.
 - The Tools page opens on its tools (the owner, 2026-11-26: "on the tools page
   the meat is too buried. I need tiles or chips that fit with the overall
   scheme to pull to the top (visible on first glance) the tools that meet the
