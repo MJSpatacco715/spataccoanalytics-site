@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# scripts/build_films.py: the owner's own film lists become a public, read-only page; with no list there is no page;
+# nothing but which films were watched is kept; and each tracker can export its list.
+#   bash tests/films_test.sh
+set -uo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+fails=0; n=0
+check() { n=$((n+1)); if eval "$2"; then :; else fails=$((fails+1)); echo "FAIL $1"; fi; }
+
+python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/none" --films "$t/no-such-dir" >/dev/null
+check "with no list there is no page, and the sitemap does not name one" '[ ! -e "$t/none/films" ] && ! grep -q "/films/" "$t/none/sitemap.xml"'
+
+python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/out" --films "$here/tests/fixtures/films" >/dev/null
+p="$t/out/films/index.html"
+check "the page is built at /films/ and listed for search engines" '[ -s "$p" ] && grep -q "<loc>https://spataccoanalytics.com/films/</loc>" "$t/out/sitemap.xml"'
+check "each list says how many of how many were watched, with a bar" 'grep -q "<b>5 of 100</b> watched" "$p" && grep -q "<b>7 of 167</b> watched" "$p" && [ "$(grep -o "role=\"progressbar\"" "$p" | wc -l)" = 2 ] && grep -q "aria-valuenow=\"5\"" "$p"'
+check "every film of each tracker is listed, watched or to watch, and the ones watched are the ones in the file" '[ "$(grep -o "<li[^>]*><span class=\"fl-n\">" "$p" | wc -l)" = 267 ] && [ "$(grep -o "<li class=\"w\">" "$p" | wc -l)" = 12 ] && grep -q "<li class=\"w\"><span class=\"fl-n\">#1</span><span class=\"fl-t\">Citizen Kane</span>" "$p" && grep -q "<li><span class=\"fl-n\">#4</span>" "$p"'
+check "the filter offers All, Watched and Still to watch" 'grep -q "data-show=\"a\" aria-pressed=\"true\">All<" "$p" && grep -q ">Watched</button>" "$p" && grep -q ">Still to watch</button>" "$p"'
+check "the owner's one line of introduction, and a way to each tracker to start a list of your own" 'grep -q "Mike&#x27;s running tally of the films he and his family have watched." "$p" && grep -q "href=\"/tools/afi-tracker/\">Start your own list" "$p" && grep -q "href=\"/tools/oscar-tracker/\">Start your own list" "$p"'
+check "it is the site own page: its menu, its footer, its scale, with no address of anyone, no form and no em dash" 'grep -q "class=\"sa-scale\"" "$p" && grep -q "Spatacco Analytics LLC" "$p" && ! grep -qi "mailto:\|@[a-z0-9-]*\.[a-z]\|<form\|<input" "$p" && ! grep -q "—" "$p"'
+check "its description is a search description: 80 to 160 characters" 'd=$(grep -o "<meta name=\"description\" content=\"[^\"]*" "$p" | sed "s/.*content=\"//"); [ "${#d}" -ge 80 ] && [ "${#d}" -le 160 ]'
+
+mkdir -p "$t/one" && cp "$here/tests/fixtures/films/afi-tracker.json" "$t/one/"
+python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/o1" --films "$t/one" >/dev/null
+check "a tracker with no file is left off the page" 'grep -q "id=\"afi-tracker\"" "$t/o1/films/index.html" && ! grep -q "id=\"oscar-tracker\"" "$t/o1/films/index.html"'
+
+bad() { rm -rf "$t/b" && mkdir -p "$t/b" && printf '%s' "$1" > "$t/b/afi-tracker.json" && ! python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/bo" --films "$t/b" >/dev/null 2>&1; }
+check "a file that carries anything but which films were watched (a review, an address) does not build" 'bad "{\"tracker\":\"afi-tracker\",\"exported\":\"2026-12-01\",\"watched\":[1],\"email\":\"someone@example.com\"}" && bad "{\"tracker\":\"afi-tracker\",\"exported\":\"2026-12-01\",\"watched\":[1],\"reviews\":{\"1\":\"x\"}}"'
+check "a film that is not on the list, the file of another tracker, or no date does not build" 'bad "{\"tracker\":\"afi-tracker\",\"exported\":\"2026-12-01\",\"watched\":[1,999]}" && bad "{\"tracker\":\"oscar-tracker\",\"exported\":\"2026-12-01\",\"watched\":[1]}" && bad "{\"tracker\":\"afi-tracker\",\"watched\":[1]}"'
+
+for k in afi-tracker oscar-tracker; do
+  f="$here/site/tools/$k/index.html"
+  wrote="tracker: '$k', exported: new Date().toISOString().slice(0, 10), watched: films.filter"
+  named="a.download = '$k.json'"
+  check "$k has an Export my list button, and what it writes is which films are watched and nothing else" 'grep -q "id=\"exportList\"" "$f" && grep -qF "$wrote" "$f" && grep -qF "$named" "$f" && ! grep -A8 "getElementById(.exportList.)" "$f" | grep -q "review\|rating\|notes\|email"'
+  check "$k still saves in the browser of the visitor and sends nothing anywhere" '! grep -q "fetch(\|XMLHttpRequest\|tracker-api" "$f" && grep -q "localStorage.setItem(STORAGE_KEY" "$f"'
+done
+
+echo "$((n - fails))/$n films checks passed"
+[ "$fails" = 0 ]

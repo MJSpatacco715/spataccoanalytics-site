@@ -495,6 +495,24 @@ lives and says which pieces are not in this repo yet.
   address, a link that is not on linkedin.com or a picture outside
   `/img/posts/` does not build. The feed is not in the menu and not on the
   home page. `tests/insights_test.sh`.
+- Mike's Movie List is `/films/`: the owner's own progress through the two
+  film trackers, for anyone to read and nobody to change (his brief,
+  2026-12-03: "X of N watched" with a bar for each tracker, the full list with
+  a filter All / Watched / Still to watch, one line of introduction, and a
+  link to the tracker "so visitors can start their own list"). The brief
+  assumed the trackers saved to a database by email. They do not: each saves
+  in the visitor's own browser and nowhere else, and the `tracker-api.php`
+  left on the host (not in this repository) answers "Database connection
+  failed". Told so and asked, of three, the owner chose "File in the site". So
+  each tracker has an "Export my list" button that downloads which films are
+  marked watched and nothing else; his two files are kept as
+  `content/films/afi-tracker.json` and `content/films/oscar-tracker.json`, and
+  `scripts/build_films.py` builds the page from them and from each tracker's
+  own list of films. There is no endpoint, no email and no write path. A
+  tracker with no file is left off, and with no file at all the page is not
+  built. Its one line of introduction is his ("Mike's running tally of the
+  films he and his family have watched."). The About page's link to it is his
+  to add: do not edit `/about/` for it. `tests/films_test.sh`.
 - The weekly statistic follows `docs/stat-bank.md`: the next item from the
   private stat bank (`/bank/`), traced to its real source, drawn as a card
   (`scripts/stat_card.cjs`) and written as a post. Nothing from the bank is
@@ -991,6 +1009,20 @@ lives and says which pieces are not in this repo yet.
   red flags the same in every run but one. To measure again, send the page's
   own requests through the relay and compare the answers check by check; no
   test does, and each run spends credits.
+  Measured again on the live scorer, 2026-12-03, pictures and LinkedIn
+  included: five of the six within 3 points of 80, the rating the same in
+  every run for five of six, the name the same in every run. Two things were
+  tightened on the owner's "go": a category stands on its own answers only
+  when at least half of its points could be seen, and otherwise takes the rate
+  of the categories that do (one firm's pictures were mostly covered, and the
+  one check seen had been scaled up to 10 of 10); and the scheduling check and
+  the stale-information and disclosures flags say exactly what counts. Still
+  moving: checks a site leaves truly unclear (a "schedule a consult" button
+  whose destination cannot be told, a slogan in place of a statement of what
+  the firm does), and LinkedIn pages that a signed-out reader is shown in some
+  runs and not others.
+  Every reading in such a measure is counted on the relay's day ceiling
+  (`DAILY_TOTAL`, 150, a day by UTC): ninety readings leave visitors sixty.
   The owner's door scores with the same checks and the same arithmetic
   (`scripts/relay_rubric.py` copies both into the relay); it looks at no
   pictures, so there Visual Design takes the rate of the rest.
@@ -1043,5 +1075,6 @@ bash tests/pages_test.sh
 bash tests/pricing_test.sh
 node tests/worker_test.mjs
 bash tests/insights_test.sh
+bash tests/films_test.sh
 for f in site/score/lead.php site/score/run.php site/score/feed.php site/contact/submit.php site/lib/leads.php site/services/pricing.php site/C/index.php site/C/log.php site/C/vcard.php site/lib/qr.php site/bank/api.php site/lib/bank.php site/market/feed.php site/lib/market.php; do php -l "$f"; done
 ```

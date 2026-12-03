@@ -389,6 +389,7 @@ def main() -> None:
     ap.add_argument("--metrics", default=str(ROOT / "build" / "metrics.json"))
     ap.add_argument("--shots", default=str(ROOT / "build" / "shots"))
     ap.add_argument("--posts", default=str(ROOT / "content" / "posts"), help="the Insights posts")
+    ap.add_argument("--films", default=str(ROOT / "content" / "films"), help="the owner's exported film lists")
     ap.add_argument("--live", default=str(ROOT / "build" / "live"),
                     help="the public editions built by live/build.mjs; without them each page shows its screenshot")
     a = ap.parse_args()
@@ -436,6 +437,10 @@ def main() -> None:
     import build_insights
     posts = build_insights.build(out, Path(a.posts))
     print(f"built {out}: {posts} insights post(s)")
+    import build_films
+    lists = build_films.build(out, Path(a.site), Path(a.films))
+    if lists:
+        print(f"built {out}: Mike's movie list, {lists} list(s)")
     print(f"built {out}: {len(tools)} cards on tools/index.html, {len(tools)} tool pages, {len(apps)} running live")
 
 

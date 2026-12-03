@@ -944,10 +944,16 @@ function tallySite(checks, cats, answers, look, flags) {
     if (c.id !== "visual_design") { pageSeen += t[c.id].seen; pageOf += t[c.id].of; }
   }
   if (pageSeen < pageOf / 2) return null;
+  // A category stands on its own answers only when at least half of its points could be seen. On less (one check of
+  // six, say, because a cookie banner covered the pictures) it takes the rate of the categories that do stand: one
+  // yes scaled up had made a site nobody could see 10 of 10.
+  const stands = (x) => x.seen * 2 >= x.of && x.seen > 0;
+  e = 0; s = 0;
+  for (const c of cats) if (t[c.id] && stands(t[c.id])) { e += t[c.id].earned; s += t[c.id].seen; }
   const rate = s ? e / s : 0, scores = {}, notes = {}, review = [];
   for (const c of cats) {
     if (!t[c.id]) { scores[c.id] = flagPoints(flags); continue; }
-    scores[c.id] = Math.round((t[c.id].seen ? t[c.id].earned / t[c.id].seen : rate) * c.max);
+    scores[c.id] = Math.round((stands(t[c.id]) ? t[c.id].earned / t[c.id].seen : rate) * c.max);
     notes[c.id] = catNote(t[c.id]); review.push(...t[c.id].unseen);
   }
   return { scores, notes, review };
@@ -1436,15 +1442,15 @@ CONTACT ACCESSIBILITY
 - a_email (yes | no | unseen): An email address is written out on the site (text with an @ in it) or given as a mailto link, the firm's or an advisor's. A form, or the words email us with no address, is a no.
 - a_address (yes | no | unseen): A street address for an office is written on the contact page or in the footer. Where the site names branch offices, each has its address.
 - a_map (yes | no | unseen): A map or a directions link for an office.
-- a_schedule (yes | no | unseen): An online scheduling link.
+- a_schedule (yes | no | unseen): An online scheduling link: a link or button that opens a calendar or booking tool (Calendly, Microsoft Bookings, HubSpot meetings, ScheduleOnce and the like), or a page of the site whose purpose is to pick a time. Words like schedule a call that lead only to the contact form, a phone number or an email address are a no.
 
 COMPLIANCE RED FLAGS. Look on the pages you read for these six things and nothing else:
 - testimonials: client testimonials, reviews, star ratings or endorsements shown with no clear, prominent disclosure of whether the person is a client, whether they were paid, and any conflict of interest.
 - form_crs: the site says the firm is registered with the SEC, and no link to its Form CRS (the relationship summary, Form ADV Part 3) can be found, or the link is broken or opens the wrong document.
 - adv: no link to the firm's Form ADV Part 2 brochure, or the link is broken or opens the wrong document.
-- disclosures: no disclosure page or footer disclosure saying who advisory services are offered through and how the firm is registered. Use this kind, not form_crs, when no Form CRS is found and you cannot tell that the firm is SEC registered.
+- disclosures: neither the home page's footer nor any disclosures page says who advisory services are offered through or how the firm is registered. If a disclosures page or a footer disclosure was found and says either, do not flag this. Use this kind, not form_crs, when no Form CRS is found and you cannot tell that the firm is SEC registered.
 - footer_year: the copyright year in the footer is earlier than ${new Date().getFullYear()}.
-- stale_info: contact or firm details that are out of date or contradict each other: an old address, a dead phone number or email, people shown who have left, dated events or news presented as current, pages that say coming soon.
+- stale_info: contact or firm details that are plainly out of date: two pages you read give different addresses or phone numbers for the same office, an event or offer dated in the past is presented as still to come, or a page says in words that it is coming soon or under construction. Writing that is merely old is not this (another check covers it), and a suspicion is not enough: flag only what the pages themselves show.
 Report only what you saw. If you could not open a page or a document, do not flag it. Each is a possible red flag for the firm's compliance officer to review, never a finding of a violation: word each one that way, in one plain sentence that says what was seen and where.
 
 THE FIRM'S NAME. Take it from the copyright line in the home page's footer: the name beside the copyright sign, which is the firm's own. A line that credits who built or hosts the site (FMG Suite, Twenty Over Ten, Snappy Kraken, Advisor Websites, Wix, Squarespace, WordPress and the like) is not the firm. If the footer has no copyright name, take it from the home page's title, before any dash or bar. If neither, from the words of the logo. Write it as the firm writes its name in words, with its spaces and capitals, never as a web address, and without Inc, LLC, LLP or Ltd on the end. name_from says which: footer, title or logo.
