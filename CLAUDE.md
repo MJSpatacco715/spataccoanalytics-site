@@ -843,6 +843,20 @@ lives and says which pieces are not in this repo yet.
   Before the results are unlocked only the home page's picture is clear; the
   others are blurred and do not open (a test user "was able to see full
   pictures in deck without divulging ANY info").
+- The scorer's first screen on a desktop holds the whole form. The owner,
+  2026-12-03, of the scorer on his own wide screen, where the opening and the
+  ratings bar filled the window: "wider screen needs some sort of similar
+  visual reboot where the input form (and most/all of its context) are visible
+  on the first screen". So from 1000px the opening is one short band (the
+  headline and its paragraph; the hundred and where it goes; the five ratings
+  beside them, `.sc-tiers`, in place of the ratings bar) and the form is one
+  short card under it: the three choices on the left, the box and its button
+  on the right, the line about a serious red flag under them. The card ends on
+  the first screen at 1255 by 607 and at his 1886 by 910. The card of what a
+  figure is made of is set wider and tighter there, since the opening clips
+  what leaves it. A change that adds height above the card's foot has to take
+  as much out. The lookup says "about half a minute" (it said 15 seconds; he
+  timed it nearer 30). `tests/scorer_browser.cjs`.
 - A field for a web address takes what people type. The owner, after the scorer
   turned away `www.` and a domain with no `https://`: "This cannot require https
   etc. too rigid". `tidyAddress` in `site/tools/website-scorer/index.html` makes a

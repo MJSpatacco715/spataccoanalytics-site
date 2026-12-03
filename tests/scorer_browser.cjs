@@ -343,7 +343,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     await page.waitForFunction(() => document.getElementById('firm-matches').classList.contains('looking'), null, { timeout: 5000 });
     const looking = await page.evaluate(() => ({ text: document.getElementById('firm-matches').textContent, off: document.getElementById('btn-analyze').disabled, bar: !!document.querySelector('#firm-matches [role=progressbar] .find-fill') }));
     check('Enter in the website field runs it, as the button does: the lookup starts', sent.length === 1 && sent[0].startsWith(FIND) && looking.off);
-    check('while it looks it says choices come next (' + looking.text + ')', /^Looking for “Smith Wealth”\./.test(looking.text) && /15 seconds/.test(looking.text) && /matches for you to choose from\./.test(looking.text) && /Searching for the firm/.test(looking.text) && looking.bar);
+    check('while it looks it says choices come next (' + looking.text + ')', /^Looking for “Smith Wealth”\./.test(looking.text) && /about half a minute/.test(looking.text) && /matches for you to choose from\./.test(looking.text) && /Searching for the firm/.test(looking.text) && looking.bar);
     await page.keyboard.press('Enter');             // a second Enter while it looks asks nothing twice
     await page.waitForTimeout(150);
     check('a second Enter while it is looking does not ask twice', sent.length === 1);
@@ -705,6 +705,22 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     check('a LinkedIn page of which nothing could be seen is not given a score of nothing: the visitor is asked for the page itself (' + er.text + ')', /could not see that firm's LinkedIn page from here/.test(er.text) && !er.results);
     await c.ctx.close();
     open.linked = null;
+  }
+
+  // --- A desktop's first screen. The owner, 2026-12-03, of the scorer on his own wide screen: "wider screen needs some
+  // sort of similar visual reboot where the input form (and most/all of its context) are visible on the first screen".
+  for (const [w, h] of [[1255, 607], [1886, 910], [1366, 650], [1024, 700]]) {
+    const a = await open({ viewport: { width: w, height: h } }, () => says(FOUND));
+    await a.page.waitForTimeout(2400);
+    const d = await a.page.evaluate(() => { const q = (s) => document.querySelector(s), r = (s) => q(s).getBoundingClientRect(), vis = (s) => { const e = q(s); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; };
+      const tiers = [...document.querySelectorAll('.sc-tiers li')].map((li) => li.textContent);
+      return { card: r('#screen-input').bottom, btn: r('#btn-analyze'), inp: r('#inp-website'), tiles: [...document.querySelectorAll('.scope-option label')].map((l) => l.getBoundingClientRect()), vh: innerHeight, wide: document.documentElement.scrollWidth <= innerWidth,
+        bar: vis('#legend-bar'), tiers, tiersIn: r('.sc-tiers').bottom <= r('#screen-hero').bottom && r('.sc-tiers').left > r('.sc-points').right - 1, h1: vis('.sc-hero h1'), sub: vis('.sc-hero .page-hero-sub'), points: vis('.sc-points'),
+        oneLine: r('#btn-analyze').height < 3.75 * parseFloat(getComputedStyle(document.documentElement).fontSize), note: vis('.held-note-phone') }; });
+    check(w + ' by ' + h + ': on a desktop the whole form is on the first screen under the headline and the breakdown (the card ends at ' + Math.round(d.card) + ' of ' + d.vh + ')',
+      d.card <= d.vh && d.wide && d.h1 && d.sub && d.points && d.tiles.length === 3 && d.tiles.every((t) => Math.abs(t.top - d.tiles[0].top) < 2) && d.inp.left > d.tiles[2].right && d.btn.top >= d.inp.bottom - 1 && d.oneLine);
+    check(w + ' by ' + h + ': the five ratings stand beside the breakdown in place of the bar, and the line about a serious red flag is still said', !d.bar && d.tiersIn && d.tiers.length === 5 && /Excellent/.test(d.tiers[0]) && /Red Flags and Violations/.test(d.tiers[4]) && d.note);
+    await a.ctx.close();
   }
 
   await browser.close();
