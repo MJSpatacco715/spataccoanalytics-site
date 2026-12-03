@@ -164,6 +164,38 @@
   @media (prefers-reduced-motion: reduce) { .sc-more { transition-duration: 0s; } }
 
   .sc-tiers, .held-note-phone, .scope-title .t-short { display: none; }
+  /* A DESKTOP'S FIRST SCREEN. The owner, 2026-12-03, of the scorer on his own wide screen, where the opening and the
+     ratings bar filled the window and the form began under it: "wider screen needs some sort of similar visual reboot
+     where the input form (and most/all of its context) are visible on the first screen". So from 1000px the opening is
+     one band (the headline; the hundred and where it goes; the five ratings beside them, in place of the bar) and the
+     form is one short card under it: the three choices on the left, the box and its button on the right. */
+  @media (min-width: 1000px) {
+    .sc-hero { padding: 5.875rem 3rem 1.375rem; }
+    .sc-hero .page-hero-inner { max-width: 68.75rem; grid-template-columns: minmax(0,1fr) auto auto; column-gap: 2.75rem; }
+    .sc-hero h1 { font-size: clamp(2rem,3.5vw,2.75rem); margin-bottom: 0.5rem; }
+    .sc-hero .page-hero-sub { max-width: 33rem; font-size: 1rem; line-height: 1.55; }
+    .sc-hero .sc-tiers { display: block; grid-column: 3; grid-row: 1 / span 3; align-self: center; list-style: none; margin: 0; padding: 0.25rem 0 0.25rem 1.75rem; border-left: 1px solid rgba(var(--line),0.2); }
+    .sc-tiers li { display: flex; gap: 0.5rem; padding: 0.1875rem 0; font-size: 0.9375rem; line-height: 1.375rem; white-space: nowrap; }
+    .sc-tiers b { flex: none; width: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #legend-bar { display: none; }
+    body:has(#screen-hero:not(.hidden)) .main { max-width: 74.75rem; padding-top: 1.375rem; }
+    #screen-input:not(.hidden) { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); column-gap: 2rem; padding: 1.375rem 1.75rem 1.25rem; }
+    #screen-input > * { grid-column: 1 / -1; }
+    #screen-input > .card-label { margin-bottom: 0.875rem; }
+    #screen-input > .scope-section { grid-column: 1; grid-row: 2 / span 2; margin: 0; }
+    #screen-input > #field-website { grid-column: 2; grid-row: 2; margin: 0; }
+    #screen-input > .btn-row { grid-column: 2; grid-row: 3; margin-top: 0.75rem; flex-wrap: nowrap; }
+    #screen-input .scope-section, #screen-input .scope-options, #screen-input .scope-option, #screen-input .scope-option label { height: 100%; }
+    #screen-input .btn-hint { font-size: 0.8125rem; }
+    #screen-input #btn-analyze { flex: none; white-space: nowrap; }
+    /* (the opening is shorter now and clips what leaves it: the card of what a figure is made of is set wider and
+       tighter, so the longest of the three, the Website's, still shows whole) */
+    .sc-more { width: 21rem; padding: 0.625rem 0.875rem; font-size: max(0.8125rem,var(--tfloor,0px)); line-height: 1.4; }
+    .sc-more strong { margin-bottom: 0.25rem; }
+    .sc-more li { padding: 0.0625rem 0; }
+    .sc-more p { margin-top: 0.375rem; }
+    .held-note-phone { display: block; margin: 0.875rem 0 0; font-size: max(0.8125rem,var(--tfloor,0px)); line-height: 1.45; color: var(--text-light); }
+  }
   /* A PHONE'S FIRST SCREEN (the owner, 2026-12-01: "it needs to be truncated vertically ... web / linkedin / both
      should be three smaller tiles in a single row; bottom of first screen should be the input line inviting people to
      type"). The
@@ -445,7 +477,7 @@
   .match-box, .card, .summary-block, #screen-results { scroll-margin-top: 6rem; }
   /* A firm's name looked up: "Is this the right one?" */
   .find-bar { height: 0.375rem; margin: 0.75rem 0 0.5rem; background: rgba(var(--line),0.22); border-radius: 0.375rem; overflow: hidden; }
-  .find-fill { height: 100%; width: 92%; background: linear-gradient(90deg, var(--cyan), var(--blue), var(--purple-light)); border-radius: 0.375rem; transform-origin: 0 50%; animation: findFill 20s cubic-bezier(.15,.7,.3,1) both; }
+  .find-fill { height: 100%; width: 92%; background: linear-gradient(90deg, var(--cyan), var(--blue), var(--purple-light)); border-radius: 0.375rem; transform-origin: 0 50%; animation: findFill 36s cubic-bezier(.15,.7,.3,1) both; }
   @keyframes findFill { from { transform: scaleX(0.03); } to { transform: scaleX(1); } }
   @media (prefers-reduced-motion: reduce) { .find-fill { animation-duration: 0.01s; } }
   .find-step { font-size: max(0.8125rem,var(--tfloor,0px)); color: var(--text-light); }
@@ -1601,14 +1633,16 @@ async function lookUpFirm(name) {
   btn.disabled = true; btn.textContent = "Finding your firm…";
   box.textContent = ""; box.classList.remove("hidden"); box.classList.add("looking");
   // says what comes next, so nobody waits thinking the score has started on a guess
-  box.appendChild(el("div", "", `Looking for “${name}”. In about 15 seconds we will show the closest matches for you to choose from.`));
+  box.appendChild(el("div", "", `Looking for “${name}”. In about half a minute we will show the closest matches for you to choose from.`));
   // something moving from the first moment (the owner, 2026-12-01: "15 seconds (hell 5 seconds) of dead air is game
   // over"): a bar that fills while the search runs, and a line under it that says what is being done
+  // (it said "about 15 seconds" while the lookup had three searches; with five the owner timed it, 2026-12-03:
+  // "claims 15 seconds but seemed more like 30". The words, the bar and its steps are set to that.)
   const bar = el("div", "find-bar"), fill = el("div", "find-fill"), step = el("div", "find-step", FIND_STEPS[0]);
   bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", "Finding your firm"); bar.appendChild(fill);
   box.appendChild(bar); box.appendChild(step);
   let stepAt = 0;
-  const stepper = setInterval(() => { stepAt = Math.min(stepAt + 1, FIND_STEPS.length - 1); step.textContent = FIND_STEPS[stepAt]; }, 4000);
+  const stepper = setInterval(() => { stepAt = Math.min(stepAt + 1, FIND_STEPS.length - 1); step.textContent = FIND_STEPS[stepAt]; }, 7500);
   if (box.getBoundingClientRect().bottom > innerHeight) box.scrollIntoView({ block: "center", behavior: "smooth" });
   const say = (msg) => { hideMatches(); errEl.textContent = msg; errEl.style.display = "block"; };
   runTyped = name; runFound = "typed";
