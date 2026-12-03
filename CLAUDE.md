@@ -571,9 +571,30 @@ lives and says which pieces are not in this repo yet.
   there (the owner, the same hour: "a dual choice of see Mike's list AFI and
   Oscar and a random snapshot (the shown quiz) so user feels the option to look
   around OR engage"): under the headline two tiles, one a list with its count,
-  go to that list; the card reads "Or try ten at random". Both are whole on
+  go to that list; the card read "Or try ten at random" until the walkthroughs
+  took that line's place (below). Both are whole on
   the first screen at both sizes (a phone leaves out the line of
   introduction to fit it). Its wording is a draft, his to reword.
+  The card is also a guided walkthrough (the owner, 2026-12-03: "if someone
+  chooses to engage with the movie thing they should have the option to see
+  the full sheet or have a guided walkthrough. walkthrough would start on AFI 1
+  or most recent oscar best picture (they choose?) again, would show the
+  multi-faceted optionality of free tools and their potential for lead
+  capture"). The full sheet is the two tiles. The card opens on three choices
+  in one row where its label stood: Ten at random (as before, chosen to begin
+  with), "AFI, from #1" (the hundred in rank order) and "Best Picture, newest
+  first" (the winners, the latest back; `TOUR` in `scripts/build_films.py`,
+  with a shorter label each for a phone). A walkthrough shows "7 of 100" and
+  Stop here in place of the ten dots and a line along the card's foot for how
+  far in; its place is kept in the visitor's browser (`fl-tour-<list>`), so
+  the same choice on a later visit picks up where it stopped, and a list
+  finished starts again. Stopped or finished, the card gives the score, See
+  both lists, and the pitch with "Start a conversation" to the Contact page:
+  that link is the whole of the lead capture, and the card holds no form and
+  sends nothing (saving by email still waits, below). The row cost height, so
+  the label came out and the card's padding came down: it ends on the first
+  screen at 1255 by 607, 1886 by 910 and 390 by 664 on every one of the 197
+  cards. Its labels and lines are drafts, his to reword.
   The card draws on both lists, and of the Best Picture list the winners only
   (the owner, the same day: "quiz should pull from both lists, not just AFI.
   Best picture winner only. (list details about the films on the card(s), Movie

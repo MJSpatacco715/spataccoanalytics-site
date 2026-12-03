@@ -52,6 +52,24 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     const end = await q.evaluate(() => ({ head: document.getElementById('fl-q-film').textContent, meta: document.getElementById('fl-q-meta').textContent, more: !document.getElementById('fl-q-more').hidden, btns: document.getElementById('fl-q-btns').hidden, kept: ['afi-tracker-local-v1', 'best-picture-oscar-tracker-v4'].reduce((n, k) => n + Object.values(JSON.parse(localStorage.getItem(k) || '{}')).filter((x) => x.watched).length, 0), lists: [...document.querySelectorAll('.fl-list')].every((l) => l.classList.contains('cmp')), cmp: !document.querySelector('#afi-tracker .fl-cmp').hidden, n: document.querySelector('#afi-tracker .fl-cmp b').textContent, bottom: document.getElementById('fl-quiz').getBoundingClientRect().bottom }));
     check(at + 'answered, it gives the score and the way to the whole list (' + end.head + ' ' + end.meta + ')', end.head === 'You have seen ' + yes + ' of ' + open.dots + '.' && /^Mike has seen \d+ of them\. You share \d+ films?\.$/.test(end.meta) && end.more && end.btns && end.bottom <= h);
     check(at + 'each Seen it is a tick on the visitor\'s own list, the lists below compare, and nothing was sent', end.kept >= yes && end.cmp && end.lists && sent2.length === 0);
+    // the walkthroughs: a list in its own order, a place kept, a way out, and the pitch at the end
+    const pick = async (id) => { await q.click('#fl-q-modes button[data-m="' + id + '"]'); return q.evaluate(() => ({ film: document.getElementById('fl-q-film').textContent, meta: document.getElementById('fl-q-meta').textContent, count: document.getElementById('fl-q-count').textContent, stop: !document.getElementById('fl-q-stop').hidden, bottom: document.getElementById('fl-quiz').getBoundingClientRect().bottom, modes: (() => { const m = document.getElementById('fl-q-modes'); return m.scrollWidth <= m.clientWidth && [...m.children].every((b) => b.getBoundingClientRect().height <= m.children[0].getBoundingClientRect().height + 1); })(), on: document.querySelector('#fl-q-modes button.on').getAttribute('data-m') })); };
+    const afi = await pick('afi-tracker');
+    check(at + 'the AFI walkthrough starts on its first film, counted, with a way to stop, on the first screen (' + afi.film + ', ' + afi.count + ')', / · AFI #1( |$)/.test(afi.meta) && afi.count === '1 of 100' && afi.stop && afi.on === 'afi-tracker' && afi.modes && afi.bottom <= h);
+    for (let i = 0; i < 3; i++) await q.click('#fl-q-btns button[data-a="1"]');
+    await q.click('#fl-q-stop');
+    const halt = await q.evaluate(() => ({ head: document.getElementById('fl-q-film').textContent, note: document.getElementById('fl-q-score').textContent, }));
+    const pitch = await q.evaluate(() => { const p = document.getElementById('fl-q-pitch'); return { shown: !p.hidden && p.getBoundingClientRect().height > 10, link: p.querySelector('a').getAttribute('href'), bottom: document.getElementById('fl-quiz').getBoundingClientRect().bottom, form: !!document.querySelector('#fl-quiz input, #fl-quiz form') }; });
+    check(at + 'stopped, it gives the score, keeps the place and says a firm could have tools like it, with no form (' + halt.note + ')', halt.head === 'You have seen 3 of 3.' && halt.note === 'Your place is kept: 3 of 100.' && pitch.shown && pitch.link === '/contact/' && !pitch.form && pitch.bottom <= h);
+    await q.reload({ waitUntil: 'networkidle' });
+    const back = await pick('afi-tracker');
+    check(at + 'chosen again, on a later visit too, it picks up where it stopped (' + back.count + ')', back.count === '4 of 100' && / · AFI #4( |$)/.test(back.meta));
+    const osc = await pick('oscar-tracker');
+    const newest = await q.evaluate(() => Math.max(...Object.values(JSON.parse(document.getElementById('fl-data').textContent)['oscar-tracker']).map((f) => +f[0])));
+    check(at + 'the Best Picture walkthrough starts on the newest winner (' + osc.film + ', ' + osc.meta + ')', osc.meta.indexOf(newest + ' · Best Picture') === 0 && /^1 of \d+$/.test(osc.count) && osc.stop && osc.bottom <= h);
+    const rnd = await pick('mix');
+    check(at + 'ten at random is still a choice, with no count and nothing to stop', rnd.count === '' && !rnd.stop && rnd.on === 'mix');
+    check(at + 'the walkthroughs sent nothing', sent2.length === 0);
     await c2.close();
   }
   await browser.close(); srv.close();
