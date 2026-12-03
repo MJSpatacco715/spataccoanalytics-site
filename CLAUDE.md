@@ -594,7 +594,8 @@ lives and says which pieces are not in this repo yet.
   sends nothing (saving by email still waits, below). The row cost height, so
   the label came out and the card's padding came down: it ends on the first
   screen at 1255 by 607, 1886 by 910 and 390 by 664 on every one of the 197
-  cards. Its labels and lines are drafts, his to reword.
+  cards. Its labels and lines are his now: shown them, the owner, 2026-12-03:
+  "wording is fine, keep it".
   The card draws on both lists, and of the Best Picture list the winners only
   (the owner, the same day: "quiz should pull from both lists, not just AFI.
   Best picture winner only. (list details about the films on the card(s), Movie
