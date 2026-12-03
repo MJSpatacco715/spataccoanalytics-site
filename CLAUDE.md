@@ -592,7 +592,9 @@ lives and says which pieces are not in this repo yet.
   shown to identify each film."), and chose it, 2026-12-03 ("2"). They were
   taken from Wikipedia's film articles, once each, naming the site as the
   requester as its rules ask; a file its servers refuse to a script is left
-  drawn, and so is a poster that is wider than tall. If a studio or anyone
+  drawn, and so is a poster that is wider than tall. A poster is shown whole
+  in its frame, never cropped to fill it (the owner, of King Kong's tall poster
+  cut off at the foot: "snipped weirdly"). If a studio or anyone
   else asks for one to come down, delete its file: the drawn poster returns.
   The card is spare (the owner, the same day, of the first cut with the list's
   label, the year, the title and the director on the poster and again beside
@@ -686,6 +688,25 @@ lives and says which pieces are not in this repo yet.
   (he wants one; wording is his to approve), breadcrumbs, and dates in the
   sitemap. Cloudflare keeps `robots.txt`, `sitemap.xml` and `llms.txt` for
   months unless the owner's cache rule bypasses them.
+- The FAQ is `site/faq/index.html` (the owner, 2026-12-03: "finish the FAQ page
+  and breadcrumbs"): eleven questions, each with its answer in view (nothing to
+  press), and the same as FAQPage data. Its answers are his: he marked up a
+  printed draft on 2026-12-01, approved the rewrites of seven, and chose the
+  rest by multiple choice. "What do you do?" names the four services and then
+  his line: going independent, and getting more from the subscriptions and
+  setup a firm already pays for ("can't be lost either"). There is no cost
+  question: he is reviewing what each service costs him against its price
+  first. Do not reword an answer unasked. It is not in the menu, which stays
+  five: every page's footer links it (`scripts/build_insights.py`), and the
+  Contact and Services pages point to it. The three questions he wrote in to
+  add ("Is there anything pressing? What brought you here? What reservations or
+  concerns?") are the Contact form's prompt, his choice. Each paid audit level
+  on the Services page says its fee is credited toward a project signed within
+  30 days (he found the credit not prominent enough).
+  Breadcrumbs are data for search engines, not a row on the page: the build
+  (`breadcrumbs` in `scripts/build_site.py`) gives every sitemap page but the
+  home page a BreadcrumbList (Home, its section, itself) at the end of its
+  body, never in a head. `tests/pages_test.sh`.
 - The privacy policy is `site/privacy/index.html`, published 2026-11-27 from
   the owner's draft; its wording is his and is not edited here. Every page's
   footer links to it: `scripts/build_insights.py` adds "Privacy" after LinkedIn

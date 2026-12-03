@@ -10,7 +10,7 @@ const base = process.argv[2] || 'http://127.0.0.1:18747';
 const fails = []; let n = 0;
 const check = (name, ok) => { n++; if (!ok) fails.push(name); };
 const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-Yr', 'USD/EUR'].map((label, i) => ({ id: 't' + i, label, value: '1.00', delta: '', dir: '', by: 'Test', when: 'Nov 24', card: { title: label, text: 'A made-up answer.', source: 'Test', url: 'https://example.com/' } })) };
-const PAGES = [['home', '/'], ['services', '/services/'], ['approach', '/approach/'], ['about', '/about/'], ['contact', '/contact/'], ['tools', '/tools/'], ['scorer', '/tools/website-scorer/'], ['insights', '/insights/']];
+const PAGES = [['home', '/'], ['services', '/services/'], ['approach', '/approach/'], ['about', '/about/'], ['contact', '/contact/'], ['tools', '/tools/'], ['scorer', '/tools/website-scorer/'], ['insights', '/insights/'], ['faq', '/faq/']];
 // Text that was a little under 4.5 to 1 before there were two versions, and is the same in both: the lettering on the
 // cyan-to-purple buttons (measured against the button's weakest stop), and four small labels in the Services page's
 // light section, and the blue badge on a platform card. Nothing may be under 3.8, and nothing else under 4.5 (3 for large lettering).

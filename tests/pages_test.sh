@@ -680,6 +680,29 @@ else
 fi
 
 check "the Contact page offers a text: in the opening, above the figure, on a phone only, and beside the call in the note under it" 'c="$site/contact/index.html"; grep -q "^\.text-first{display:none}" "$c" && grep -q "@media(max-width:700px){\.text-first{display:block" "$c" && [ "$(grep -c "href=\"sms:+14842781697?&amp;body=Hi%20Mike%2C%20I%20have%20a%20question%3A%20\"" "$c")" = 2 ] && [ "$(awk "/class=\"text-first\"/{a=NR} /class=\"hero-stat /{b=NR} END{print (a&&b&&a<b)}" "$c")" = 1 ] && grep -q ">Call</a> or <a href=\"sms:" "$c"'
+# --- the FAQ, and where each page sits (the owner, 2026-12-03: "finish the FAQ page and breadcrumbs")
+fq="$dist/faq/index.html"
+check "the FAQ is a page of its own: eleven questions with their answers in view and as FAQPage data, no cost question, no long dash, no plain address" '[ "$(grep -c "<div class=\"fq-item\">" "$fq")" = 11 ] && [ "$(grep -o "\"@type\":\"Question\"" "$fq" | wc -l)" = 11 ] && grep -q "\"@type\":\"FAQPage\"" "$fq" && ! grep -qi "what does it cost\|<details\|mailto:" "$fq" && ! grep -qE "&mdash;|"$'"'"'\xe2\x80\x94'"'"' "$fq" && grep -q "<h1>What advisors ask first. <em>Answered plainly.</em></h1>" "$fq"'
+check "its answers are the ones the owner approved or chose" 'grep -q "and small businesses that need the same work" "$fq" && grep -q "We also help firms that are going independent, and firms that want more from the subscriptions and setup they already pay for." "$fq" && grep -q "answers a fixed list of checks" "$fq" && grep -q "Your CCO has final approval." "$fq" && grep -q "If your system can export to a spreadsheet" "$fq" && grep -q "hand the finished files to your existing provider" "$fq" && grep -q "Whatever is easiest for you" "$fq"'
+check "it has a search title and description, is in the sitemap, and every page that signs off links to it" 'd=$(grep -o "<meta name=\"description\" content=\"[^\"]*" "$fq" | sed "s/.*content=\"//"); [ "${#d}" -ge 80 ] && [ "${#d}" -le 160 ] && grep -q "<loc>https://spataccoanalytics.com/faq/</loc>" "$dist/sitemap.xml" && for f in index.html services/index.html approach/index.html about/index.html contact/index.html tools/index.html privacy/index.html faq/index.html; do grep -q "<a href=\"/faq/\"[^>]*>FAQ</a>" "$dist/$f" || exit 1; done'
+check "the Contact and Services pages point to it, and the menu is still five" 'grep -q "href=\"/faq/\"" "$site/contact/index.html" && grep -q "href=\"/faq/\"" "$site/services/index.html" && ! grep -A8 "class=\"nav-links\"" "$fq" | grep -q "/faq/"'
+check "every sitemap page but the home page says where it sits, once, at the end of its body and not in a head" 'python3 - "$dist" <<'"'"'PY'"'"'
+import json, re, sys
+from pathlib import Path
+d = Path(sys.argv[1]); bad = []
+for u in re.findall(r"<loc>https://spataccoanalytics.com(/[^<]*)</loc>", (d / "sitemap.xml").read_text()):
+    s = (d / u.strip("/") / "index.html").read_text()
+    m = re.findall(r"<script type=\"application/ld\+json\">(\{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\".*?)</script>", s)
+    if u == "/":
+        if m: bad.append(u)
+        continue
+    if len(m) != 1 or "BreadcrumbList" in s.split("</head>")[0]: bad.append(u); continue
+    items = json.loads(m[0])["itemListElement"]
+    if items[0]["name"] != "Home" or items[-1]["item"] != "https://spataccoanalytics.com" + u or [i["position"] for i in items] != list(range(1, len(items) + 1)) or (u.startswith("/tools/") and u != "/tools/" and items[1]["name"] != "Tools"): bad.append(u)
+sys.exit(1 if bad else 0)
+PY'
+check "each paid audit level says its fee is credited, and the contact form asks what brought you here" '[ "$(grep -c "<span class=\"sv-credit\">Fee credited in full toward a project signed within 30 days.</span>" "$site/services/index.html")" = 2 ] && grep -q "What brought you here? Anything pressing? Any reservations or concerns?" "$site/contact/index.html"'
+
 # --- house rules
 check "no long dash on the home page or the two new pages" '! grep -lE "&mdash;|"$'"'"'\xe2\x80\x94'"'"' "$home" "$site/approach/index.html" "$site/about/index.html"'
 check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site/approach/index.html" "$site/about/index.html"'
