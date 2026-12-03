@@ -48,7 +48,7 @@ const sizes = (page) => page.evaluate(() => {
 const places = (page) => page.evaluate(() => {
   const pick = ['#main-nav', '#main-nav .logo', 'h1', '.masthead', '.hero-stat', '.stat-bar', '.hero-cta, .btn-primary, #btn-analyze', '.tl-chips', '.sv-menu, .sv-opts'];
   const out = {};
-  for (const s of pick) { const e = document.querySelector(s); if (!e) continue; const r = e.getBoundingClientRect(); if (!r.width) continue; out[s] = [r.left / innerWidth, r.top / innerWidth, r.width / innerWidth, r.height / innerWidth]; }
+  for (const s of pick) { const e = document.querySelector(s); if (!e) continue; const r = e.getBoundingClientRect(); if (!r.width || r.top > innerHeight) continue; /* the first screen only: a button far down a long page is not on it */ out[s] = [r.left / innerWidth, r.top / innerWidth, r.width / innerWidth, r.height / innerWidth]; }
   return out;
 });
 
