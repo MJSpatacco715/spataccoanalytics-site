@@ -38,6 +38,9 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://spataccoanalytics.com"
 INTRO = "Mike's running tally of the films he and his family have watched."
 # beside a visitor's result (the owner: "hey why don't i have cool tools like this working for myself")
+# the two walkthroughs on the card: the ranked list from its first film, the other from its newest winner back
+# (the label on a wide screen, the label on a phone). Drafts, the owner's to reword.
+TOUR = {True: ("AFI, from #1", "AFI #1 on"), False: ("Best Picture, newest first", "Oscars, newest")}
 PITCH = "This is a small tool, built in-house. Your firm could have tools like this working for it too."
 # each tracker: its page, the name of its list, what a film's number means there, and how the list is ordered
 TRACKERS = [
@@ -143,6 +146,18 @@ STYLE = """<style>
 .fl-q-dots i.hit{background:var(--cyan)}
 .fl-q-dots i.miss{background:var(--purple)}
 .fl-quiz [hidden]{display:none}
+.fl-quiz{position:relative}
+.fl-q-modes{display:flex;gap:0.375rem}
+.fl-q-modes button{flex:1 1 auto;font-family:'DM Sans',sans-serif;font-size:max(0.8125rem,var(--tfloor,0px));font-weight:600;min-height:2.5rem;padding:0.25rem 0.5rem;cursor:pointer;border:1px solid rgba(var(--cy),.28);background:transparent;color:var(--text-light)}
+.fl-q-modes button.on{border-color:var(--cyan);color:var(--white);background:rgba(var(--cy),.1)}
+.fl-q-modes .s{display:none}
+.fl-q-right{display:flex;align-items:center;gap:0.75rem;white-space:nowrap}
+.fl-q-stop{font:inherit;background:none;border:0;padding:0.5rem 0;margin:-0.5rem 0;color:var(--white);text-decoration:underline;cursor:pointer}
+.fl-q-bar{position:absolute;left:0;bottom:0;height:0.1875rem;width:0;background:var(--cyan);transition:width .3s}
+.fl-q-pitch{margin-top:1rem;font-size:max(0.9375rem,var(--tfloor,0px));line-height:1.5;color:var(--text-light)}
+.fl-q-pitch a{color:var(--cyan);font-weight:600;white-space:nowrap}
+.fl-quiz.end .fl-q-info{height:auto}
+.fl-quiz.end .fl-q-bar{display:none}
 /* Each film is shown as a card of what the tracker knows of it: a poster drawn from its own details (no studio's
    artwork is used), who made it, who is in it and what it is about. The poster is paper: the same in both versions. */
 .fl-q-body{display:flex;gap:1.5rem;margin-top:1.125rem;align-items:flex-start}
@@ -179,7 +194,7 @@ STYLE = """<style>
   .fl-quiz{margin-top:0;max-width:none}
   .page-hero{padding-top:8.5rem;padding-bottom:3.5rem}
 }
-@media(max-width:560px){.page-hero{padding-top:6.25rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:0.75rem;padding:1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:6rem;height:9rem;padding:0.5rem}.fl-q-info{height:9rem}.fl-q-info.long .fl-q-film{font-size:1.25rem}.fl-q-info.long .fl-q-syn{-webkit-line-clamp:1}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-q-his{margin-top:0.25rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.375rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.625rem}.fl-q-foot{margin-top:0.5rem}}
+@media(max-width:560px){.fl-q-modes .l{display:none}.fl-q-modes .s{display:inline}.fl-q-modes button{min-height:2.25rem;padding:0.25rem 0.375rem;white-space:nowrap}.fl-quiz.tour .fl-q-foot{padding-right:1.75rem}.fl-q-foot{gap:0.5rem}.fl-q-right{gap:0.5rem}.page-hero{padding-top:6.25rem;padding-bottom:2rem}.page-hero .page-hero-sub{display:none}.fl-quiz{margin-top:0.375rem;padding:0.875rem 1rem}.fl-q-film{font-size:1.375rem}.fl-q-body{gap:0.75rem;margin-top:0.5rem}.fl-q-poster{flex-basis:6rem;height:9rem;padding:0.5rem}.fl-q-info{height:9rem}.fl-q-info.long .fl-q-film{font-size:1.25rem}.fl-q-info.long .fl-q-syn{-webkit-line-clamp:1}.fl-q-poster .pt{font-size:0.875rem}.fl-q-poster .pt.long{font-size:0.75rem}.fl-q-who div+div{display:none}.fl-q-ns{display:none}.fl-q-meta{font-size:0.875rem}.fl-q-foot{font-size:max(0.8125rem,var(--tfloor,0px));gap:0.5rem}.fl-q-syn{-webkit-line-clamp:2;margin-top:0.25rem}.fl-q-who{margin-top:0.125rem}.fl-q-his{margin-top:0.25rem}.fl-look{margin-top:0.875rem}.fl-look-tag{display:none}.fl-look-row a{padding:0.375rem 0.75rem;max-width:none}.fl-q-btns{margin-top:0.625rem}.fl-q-foot{margin-top:0.5rem}}
 /* a visitor's own list beside his: nothing of it shows until "How many have you seen?" is pressed, or a list is found */
 .fl-go{margin:0 0 2.5rem;padding:1.5rem;background:var(--white);border:1px solid rgba(var(--nv),.25);max-width:45rem}
 .fl-go button{font-family:'DM Sans',sans-serif;font-size:0.9375rem;font-weight:600;letter-spacing:1px;padding:0.875rem 1.5rem;min-height:2.75rem;background:var(--navy);color:var(--white);border:1px solid var(--navy);cursor:pointer}
@@ -278,34 +293,56 @@ SCRIPT = """<script>
     var DATA = {}; try { DATA = JSON.parse(el('fl-data').textContent); } catch (err) {}
     // every film the card can ask about: all of the first list, and of the others only what the data names (the
     // Best Picture winners). A film on two lists is asked once and ticked on both.
-    var byName = {}, pools = [];
+    var cards = {}, twins = {};
     lists.forEach(function (L) {
-      var key = L.getAttribute('data-key'), info = DATA[L.id] || {}, mine = read(key), pool = [];
+      var key = L.getAttribute('data-key'), info = DATA[L.id] || {}, all = [];
       [].forEach.call(L.querySelectorAll('.fl-films li'), function (li) {
         var id = li.getAttribute('data-id'), f = info[id]; if (!f) return;
-        var c = { li: li, key: key, id: id, f: f, w: li.classList.contains('w'), title: li.querySelector('.fl-t').textContent, also: [] };
-        var k = c.title.toLowerCase() + '|' + f[0];
-        if (byName[k]) { byName[k].also.push(c); if (c.w) byName[k].w = true; if (f[5] && byName[k].f[5].indexOf(f[5]) < 0) byName[k].f[5] += ' \u00b7 Best Picture'; return; }
-        byName[k] = c; if (!seen(mine, id)) pool.push(c);
+        var c = { li: li, key: key, id: id, f: f, w: li.classList.contains('w'), title: li.querySelector('.fl-t').textContent, also: [], label: f[5] || '' };
+        c.k = c.title.toLowerCase() + '|' + f[0]; (twins[c.k] = twins[c.k] || []).push(c); all.push(c);
       });
-      pools.push(mix(pool));
+      cards[L.id] = all;
     });
-    var deck = [], rest = [], per = Math.ceil(10 / Math.max(1, pools.length));
-    pools.forEach(function (pool) {
-      var s = pool.filter(function (c) { return c.w; }), n = pool.filter(function (c) { return !c.w; });
-      var take = s.slice(0, Math.ceil(per * 0.6)).concat(n.slice(0, Math.floor(per * 0.4)));
-      deck = deck.concat(take); rest = rest.concat(pool.filter(function (c) { return take.indexOf(c) < 0; }));
+    Object.keys(twins).forEach(function (k) {
+      var t = twins[k]; if (t.length < 2) return;
+      var w = t.some(function (c) { return c.w; });
+      t.forEach(function (c) {
+        c.also = t.filter(function (x) { return x !== c; }); c.w = w; c.first = c === t[0];
+        c.label = c.label.indexOf('AFI') === 0 ? c.label + ' · Best Picture' : 'Best Picture · ' + (c.also[0].f[5] || '');
+      });
     });
-    deck = mix(deck.concat(mix(rest)).slice(0, 10));
-    var at = 0, both = 0, you = 0, dots = el('fl-q-dots'), his = deck.filter(function (c) { return c.w; }).length;
-    deck.forEach(function () { dots.appendChild(document.createElement('i')); });
+    // ten at random: of every list, what this visitor has not ticked, six he has seen to four he has not
+    var random = function () {
+      var pools = lists.map(function (L) {
+        var mine = read(L.getAttribute('data-key'));
+        return mix((cards[L.id] || []).filter(function (c) { return (!c.also.length || c.first) && !seen(mine, c.id); }));
+      });
+      var d = [], rest = [], per = Math.ceil(10 / Math.max(1, pools.length));
+      pools.forEach(function (pool) {
+        var s = pool.filter(function (c) { return c.w; }), n = pool.filter(function (c) { return !c.w; });
+        var take = s.slice(0, Math.ceil(per * 0.6)).concat(n.slice(0, Math.floor(per * 0.4)));
+        d = d.concat(take); rest = rest.concat(pool.filter(function (c) { return take.indexOf(c) < 0; }));
+      });
+      return mix(d.concat(mix(rest)).slice(0, 10));
+    };
+    // a walkthrough: a whole list in its own order, the ranked one from #1, the other from the newest back
+    var ordered = function (m) {
+      var rk = function (c) { return parseInt(c.f[5].replace('AFI #', ''), 10) || 0; };
+      return (cards[m] || []).slice().sort(function (x, y) { return x.f[5].indexOf('AFI #') === 0 ? rk(x) - rk(y) : y.f[0] - x.f[0]; });
+    };
+    var keep = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (err) {} return null; };
+    var deck = [], at = 0, from = 0, both = 0, you = 0, seq = 0, mode = 'mix', tour = false;
+    var dots = el('fl-q-dots'), modes = el('fl-q-modes'), stop = el('fl-q-stop'), bar = el('fl-q-bar'), count = el('fl-q-count');
+    var hisOf = function () { return deck.slice(from, at).filter(function (c) { return c.w; }).length; };
     var done = function () {
-      quiz.classList.add('end');
-      el('fl-q-tag').textContent = 'Your score';
-      el('fl-q-film').textContent = deck.length ? 'You have seen ' + you + ' of ' + deck.length + '.' : 'You have ticked every film.';
-      el('fl-q-meta').textContent = deck.length ? 'Mike has seen ' + his + ' of them. You share ' + plural(both) + '.' : '';
-      el('fl-q-btns').hidden = true; el('fl-q-more').hidden = false;
-      el('fl-q-score').textContent = 'Your ticks are saved in this browser.';
+      var n = at - from, left = tour && at < deck.length;
+      seq++; quiz.classList.add('end');
+      el('fl-q-film').textContent = n ? 'You have seen ' + you + ' of ' + n + '.' : (deck.length ? 'Nothing ticked yet.' : 'You have ticked every film.');
+      el('fl-q-meta').textContent = n ? 'Mike has seen ' + hisOf() + ' of them. You share ' + plural(both) + '.' : '';
+      el('fl-q-btns').hidden = true; el('fl-q-more').hidden = false; el('fl-q-pitch').hidden = false; stop.hidden = true;
+      if (tour && !left) keep('fl-tour-' + mode, '0');
+      el('fl-q-score').textContent = left ? 'Your place is kept: ' + at + ' of ' + deck.length + '.' : 'Your ticks are saved in this browser.';
+      count.textContent = '';
     };
     var ask = function () {
       if (at >= deck.length) { done(); return; }
@@ -317,16 +354,30 @@ SCRIPT = """<script>
       // the film's own poster where the site holds one, shown once it has loaded: until then, and if it does
       // not load, the drawn one stands
       P.classList.remove('real');
-      if (f[6]) { var im = new Image(), src = f[6], n = at; im.onload = function () { if (n !== at || quiz.classList.contains('end')) return; P.style.backgroundImage = 'url("' + src + '")'; P.classList.add('real'); }; im.src = src; }
+      var n = ++seq;
+      if (f[6]) { var im = new Image(), src = f[6]; im.onload = function () { if (n !== seq) return; P.style.backgroundImage = 'url("' + src + '")'; P.classList.add('real'); }; im.src = src; }
       var pt = P.querySelector('.pt'); pt.textContent = c.title; pt.className = 'pt' + (c.title.length > 22 ? ' long' : '');
       el('fl-q-film').textContent = c.title;
-      el('fl-q-meta').textContent = [f[0], f[5]].filter(Boolean).join(' \u00b7 ');
+      el('fl-q-meta').textContent = [f[0], c.label].filter(Boolean).join(' · ');
       var hs = el('fl-q-his'); hs.textContent = c.w ? 'Mike has seen it' : 'Mike has not seen it yet'; hs.className = 'fl-q-his' + (c.w ? ' w' : '');
       el('fl-q-film').parentNode.classList.toggle('long', c.title.length > 18);
       var who = el('fl-q-who'); who.textContent = '';
       var line = function (lead, v) { if (!v) return; var d = document.createElement('div'), b = document.createElement('b'); d.textContent = lead + ' '; b.textContent = v; d.appendChild(b); who.appendChild(d); };
       line('Directed by', f[1]); if ((f[2] || []).length) { var st = document.createElement('div'); st.textContent = 'With ' + f[2].slice(0, 2).join(', '); who.appendChild(st); }
       el('fl-q-syn').textContent = f[4] || '';
+      if (tour) { count.textContent = (at + 1) + ' of ' + deck.length; bar.style.width = (100 * at / deck.length) + '%'; }
+    };
+    var run = function (m) {
+      mode = m; tour = m !== 'mix'; quiz.classList.remove('end'); quiz.classList.toggle('tour', tour);
+      [].forEach.call(modes.querySelectorAll('button'), function (b) { var on = b.getAttribute('data-m') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      deck = tour ? ordered(m) : random(); at = 0; you = 0; both = 0;
+      if (tour) { var s = parseInt(keep('fl-tour-' + m), 10) || 0; at = s > 0 && s < deck.length ? s : 0; }
+      from = at;
+      dots.textContent = ''; count.textContent = ''; bar.style.width = '0';
+      if (!tour) deck.forEach(function () { dots.appendChild(document.createElement('i')); });
+      el('fl-q-btns').hidden = false; el('fl-q-more').hidden = true; el('fl-q-pitch').hidden = true; stop.hidden = !tour;
+      el('fl-q-score').textContent = tour ? (from ? 'Picking up again.' : 'One film at a time.') : 'Ten films. No sign-up.';
+      ask();
     };
     el('fl-q-btns').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || at >= deck.length) return;
@@ -340,13 +391,16 @@ SCRIPT = """<script>
         });
         you++; if (c.w) both++;
       }
-      dots.children[at].className = yes ? 'hit' : 'miss';
+      if (!tour) dots.children[at].className = yes ? 'hit' : 'miss';
       at++;
-      el('fl-q-score').textContent = 'You ' + you + ' \u00b7 Mike ' + deck.slice(0, at).filter(function (x) { return x.w; }).length + ' of ' + at;
+      if (tour) keep('fl-tour-' + mode, String(at));
+      el('fl-q-score').textContent = 'You ' + you + ' · Mike ' + hisOf() + ' of ' + (at - from);
       if (go && !go.querySelector('button').hidden) start(); else lists.forEach(draw);
       ask();
     });
-    quiz.hidden = false; ask();
+    modes.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) run(b.getAttribute('data-m')); });
+    stop.addEventListener('click', done);
+    quiz.hidden = false; run('mix');
   }
   if (go) {
     go.hidden = false;
@@ -419,7 +473,7 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     <div class="fl-look"><div class="fl-look-tag">See Mike's lists</div><div class="fl-look-row">{"".join(f'<a href="#{t["id"]}"><b>{esc(t["short"])}</b><span>{len(t["watched"])} of {len(t["films"])} watched</span></a>' for t in lists)}</div></div>
     </div>
     <div class="fl-quiz" id="fl-quiz" hidden>
-      <div class="fl-q-tag" id="fl-q-tag">Or try ten at random</div>
+      <div class="fl-q-modes" id="fl-q-modes" role="group" aria-label="Choose how to go through the films"><button type="button" class="on" data-m="mix" aria-pressed="true">Ten at random</button>{"".join(f'<button type="button" data-m="{t["id"]}" aria-pressed="false"><span class="l">{TOUR[t["lead"] == "rank"][0]}</span><span class="s">{TOUR[t["lead"] == "rank"][1]}</span></button>' for t in lists)}</div>
       <div class="fl-q-body"><div class="fl-q-poster" id="fl-q-poster" aria-hidden="true"><span class="py"></span><span class="pt"></span></div>
       <div class="fl-q-info"><div class="fl-q-film" id="fl-q-film" aria-live="polite"></div>
       <div class="fl-q-meta" id="fl-q-meta"></div>
@@ -428,7 +482,9 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
       <div class="fl-q-who" id="fl-q-who"></div></div></div>
       <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>
       <a class="fl-q-more" id="fl-q-more" href="#{lists[0]["id"]}" hidden>See both lists</a>
-      <div class="fl-q-foot"><span id="fl-q-score">Ten films. No sign-up.</span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
+      <p class="fl-q-pitch" id="fl-q-pitch" hidden>{PITCH} <a href="/contact/">Start a conversation &rarr;</a></p>
+      <div class="fl-q-foot"><span id="fl-q-score">Ten films. No sign-up.</span><span class="fl-q-right"><span id="fl-q-count"></span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span><button type="button" class="fl-q-stop" id="fl-q-stop" hidden>Stop here</button></span></div>
+      <i class="fl-q-bar" id="fl-q-bar" aria-hidden="true"></i>
     </div>
   </div>
 </section>
