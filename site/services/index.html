@@ -88,6 +88,7 @@
 .sv-tick{width:1rem;height:1rem;border:0.09375rem solid var(--navy);border-radius:50%;flex-shrink:0;background:var(--white)}
 .sv-opt:has(input:checked) .sv-tick{background:var(--purple);border-color:var(--purple);box-shadow:inset 0 0 0 0.1875rem var(--white)}
 .sv-desc{font-size:0.875rem;line-height:1.55;color:var(--text)}
+.sv-credit{display:block;font-size:max(0.8125rem,var(--tfloor,0px));line-height:1.45;font-weight:600;color:var(--tag,var(--navy));margin-top:0.25rem}
 /* The free level: a tap anywhere on it opens the scorer, and one button on it puts it in the plan.
    "Score my site" is the link; its ::after is laid over the whole card, so the card is the link
    too. "Bundle with other services" sits above that. An arrow where the levels to choose have a tick. */
@@ -278,11 +279,13 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
         <label class="sv-opt rec"><input type="radio" name="audit" value="professional">
           <span class="sv-name"><span class="sv-tick"></span>Audit Report<span class="sv-tier-tag">Professional</span></span>
           <span class="sv-desc">Site, search, and AI-visibility review with prioritized fixes, about 5 pages.</span>
+          <span class="sv-credit">Fee credited in full toward a project signed within 30 days.</span>
           <span class="sv-foot"><button type="button" class="sv-price locked" data-price="audit.professional">Click to unveil</button><span class="sv-time">1 week</span></span>
         </label>
         <label class="sv-opt"><input type="radio" name="audit" value="complete">
           <span class="sv-name"><span class="sv-tick"></span>Practice Audit<span class="sv-tier-tag">Complete</span></span>
           <span class="sv-desc">Audit Report plus full CRM Diagnostic.</span>
+          <span class="sv-credit">Fee credited in full toward a project signed within 30 days.</span>
           <span class="sv-foot"><button type="button" class="sv-price locked" data-price="audit.complete">Click to unveil</button><span class="sv-time">2 weeks</span></span>
         </label>
       </div>
@@ -427,6 +430,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
     </ul>
     <div class="sv-cta reveal">
       <a class="btn-primary" href="/contact/">Start a conversation</a>
+      <p style="margin-top:1.25rem"><a href="/faq/" style="color:inherit;text-decoration:underline;text-underline-offset:0.1875rem">Common questions, answered</a></p>
       <a class="plain" href="/tools/website-scorer/?scope=website&amp;utm_source=services">Or score your website first</a>
     </div>
   </div>

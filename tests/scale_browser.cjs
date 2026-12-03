@@ -18,7 +18,7 @@ const base = process.argv[2];
 const fails = []; let n = 0;
 function check(name, pass) { n++; if (!pass) fails.push(name); }
 
-const PAGES = ['/', '/services/', '/approach/', '/about/', '/contact/', '/tools/', '/insights/', '/tools/website-scorer/'];
+const PAGES = ['/', '/services/', '/approach/', '/about/', '/contact/', '/tools/', '/insights/', '/tools/website-scorer/', '/faq/'];
 const WAS = [1255, 607];                 // the window the pages were drawn for
 const rootFor = (w, h) => Math.min(28, Math.max(16, Math.min(w / 78.4375, h / 37.9375)));
 
