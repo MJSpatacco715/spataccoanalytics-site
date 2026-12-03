@@ -606,6 +606,18 @@ lives and says which pieces are not in this repo yet.
   the list's own cyan tick. The films with no poster keep the drawn one, his
   word the same day ("keep the drawn posters for the rest"): no more are
   fetched unless he sends the files.
+  The words keep to the poster's frame (the owner, 2026-12-03, of a card whose
+  text ran below the poster and cut a line of names short: "text should not
+  overrun the poster frame structure better so it stays within"): the block
+  beside the poster is exactly as tall as the poster, the title at its head
+  and the credits at its foot (the director, and two of the stars on a desktop),
+  the synopsis clamped to what fits, a long title set a size smaller. A change
+  to what the card says has to be measured on every film: no line may pass the
+  frame's foot. More posters came the same day when he found 73 drawn ones too
+  many ("73 is a LOT of blanks"): a film on both lists shares one poster, and
+  the ones never matched were asked for by their article's own name, 141 of 197
+  in all. What is still drawn is what Wikipedia's servers refuse to a script or
+  a poster wider than tall.
   Compared, a row of a list is the film and two marks, his (a cyan tick) and
   the visitor's (a purple circle to tick), under a key that names them. It was
   "Mike: seen" in words and a Seen it button on every row; the owner, of that:
