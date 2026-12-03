@@ -1022,7 +1022,10 @@ lives and says which pieces are not in this repo yet.
   the firm does), and LinkedIn pages that a signed-out reader is shown in some
   runs and not others.
   Every reading in such a measure is counted on the relay's day ceiling
-  (`DAILY_TOTAL`, 150, a day by UTC): ninety readings leave visitors sixty.
+  (`DAILY_TOTAL`, a day by UTC): it was 150, and ninety readings left visitors
+  sixty, so the owner, 2026-12-03: "raise the ceiling". It is 300, in the
+  relay's defaults and in `worker/wrangler.jsonc`. A website reading costs
+  about 18 cents and a LinkedIn one about 10 (measured on 58 readings).
   The owner's door scores with the same checks and the same arithmetic
   (`scripts/relay_rubric.py` copies both into the relay); it looks at no
   pictures, so there Visual Design takes the rate of the rest.

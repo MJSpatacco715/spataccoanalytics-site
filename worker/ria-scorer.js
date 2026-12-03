@@ -18,7 +18,7 @@
  *   SCORES_PER_DAY      per visitor, website and LinkedIn scores each (default 8)
  *   LOOKUPS_PER_DAY     per visitor, a firm's name looked up for its website (default 8)
  *   RESUMES_PER_DAY     per visitor, resume reads (default 4)
- *   DAILY_TOTAL         all visitors together, every kind (default 150)
+ *   DAILY_TOTAL         all visitors together, every kind (default 300)
  *   TRUSTED_IPS         comma-separated addresses that are not counted
  *   BROWSER             Browser Run binding (Worker > Settings > Bindings). With it the relay
  *                       also takes a picture of a scored site's page; without it that one
@@ -66,7 +66,7 @@ const KINDS = [
 // (six: home, team, one advisor's own profile, contact, disclosures, writing. With five, a firm whose bios sit on
 // profile pages had its Advisor Profiles read three different ways in five runs, 2026-12-01.)
 const FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6, max_content_tokens: 8000 };
-const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 150, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, LOOKS_PER_DAY: 8, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
+const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 300, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, LOOKS_PER_DAY: 8, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
 
 // ---- a picture of a scored site's page ---------------------------------------------------------------------
 // The scorer shows the site it scored. The request is { "shot": { "url": ..., "view": "desk" | "phone" } } and
