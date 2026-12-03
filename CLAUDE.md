@@ -211,6 +211,13 @@ lives and says which pieces are not in this repo yet.
   which is also its share picture. The line about movie nights ends on a link,
   "See what's on Mike's list", to `/films/`, added the day that page was
   published (2026-12-03).
+  Photography is among his interests there (the owner, 2026-12-03: "add
+  photography to my personal interests and I will provide a bunch of photos to
+  add to a gallery for (see some of mike's pictures) hold off on adding the
+  mountains yet, but keep it in case i want to add it"): the sentence reads "on
+  the tennis court, on the golf course or behind a camera." The gallery and its
+  link, "See some of Mike's pictures", wait on his photos. His mountain
+  photographs are not on the site, as a background or otherwise, until he says.
   `tests/pages_test.sh`.
 - The Tools page opens on its tools (the owner, 2026-11-26: "on the tools page
   the meat is too buried. I need tiles or chips that fit with the overall
