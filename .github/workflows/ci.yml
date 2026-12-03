@@ -79,6 +79,9 @@ jobs:
       - name: Insights posts build into pages, sourced and escaped
         run: bash tests/insights_test.sh
 
+      - name: The owner's film list builds into a read-only page
+        run: bash tests/films_test.sh
+
       - name: No project price is in the site's files
         run: |
           # Hosting prices are public. A project price in a page would defeat

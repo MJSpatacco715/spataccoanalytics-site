@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Mike's Movie List: the owner's own progress through the two film trackers, as a page anyone can read.
+
+The owner's brief, 2026-12-03: a public, read-only "Mike's Movie List" the About page can link to: for each tracker
+"X of N watched" with a bar, the full list with a filter (All / Watched / Still to watch), one line of introduction
+and a link to the tracker so a visitor can start a list of their own.
+
+The brief assumed the trackers saved to a database by email. They do not: each saves in the visitor's own browser
+and nowhere else, and the old `tracker-api.php` left on the host cannot reach a database. Told so and asked, the
+owner chose "File in the site": each tracker has an "Export my list" button, he presses it in the browser that holds
+his progress, and the file it gives is kept here as `content/films/<tracker>.json`:
+
+  {"tracker": "afi-tracker", "exported": "YYYY-MM-DD", "watched": [1, 2, 5]}
+
+This builds `/films/` from those files and from each tracker's own list of films, so there is no endpoint, no
+address of anyone's and nothing a visitor can change. A tracker with no file is left off the page, and with no file
+at all the page is not built. Nothing but which films were watched is kept: ratings, reviews and notes stay in his
+browser.
+"""
+from __future__ import annotations
+
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = "https://spataccoanalytics.com"
+INTRO = "Mike's running tally of the films he and his family have watched."
+# each tracker: its page, the name of its list, what a film's number means there, and how the list is ordered
+TRACKERS = [
+    {"id": "afi-tracker", "name": "AFI's 100 Greatest American Films", "short": "AFI 100", "lead": "rank"},
+    {"id": "oscar-tracker", "name": "Best Picture winners and essential films", "short": "Best Picture", "lead": "year"},
+]
+FILM = re.compile(r'\{id:(\d+),(?:rank:(\d+),)?(?:year:(\d+),)?title:"((?:[^"\\]|\\.)*)"(?:,year:(\d+))?')
+
+
+def esc(v) -> str:
+    return html.escape(str(v if v is not None else ""), quote=True)
+
+
+def fail(msg: str) -> None:
+    print(f"ERROR: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def films_of(page: Path) -> list[dict]:
+    """A tracker's films, read from the list its own page carries, in the page's order."""
+    src = page.read_text(encoding="utf-8")
+    m = re.search(r"const films = \[(.*?)\n\];", src, re.S)
+    if not m:
+        fail(f"{page}: its list of films was not found")
+    out = []
+    for fid, rank, y1, title, y2 in FILM.findall(m.group(1)):
+        out.append({"id": int(fid), "rank": int(rank) if rank else None, "year": int(y1 or y2), "title": json.loads('"' + title + '"')})
+    if len(out) < 50 or len({f["id"] for f in out}) != len(out):
+        fail(f"{page}: its list of films could not be read whole")
+    return out
+
+
+def load(films_dir: Path, site: Path) -> list[dict]:
+    lists = []
+    for t in TRACKERS:
+        f = films_dir / f"{t['id']}.json"
+        if not f.is_file():
+            continue
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError as e:
+            fail(f"{f}: not valid JSON: {e}")
+        if not isinstance(d, dict) or d.get("tracker") != t["id"] or not isinstance(d.get("watched"), list) or set(d) - {"tracker", "exported", "watched"}:
+            fail(f"{f}: must be the tracker's own export: tracker, exported and watched, and nothing else")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d.get("exported") or "")):
+            fail(f"{f}: exported must be a date, YYYY-MM-DD")
+        films = films_of(site / "tools" / t["id"] / "index.html")
+        ids = {x["id"] for x in films}
+        watched = {w for w in d["watched"] if isinstance(w, int) and not isinstance(w, bool)}
+        if len(watched) != len(d["watched"]) or watched - ids:
+            fail(f"{f}: names a film that is not on the tracker's list")
+        lists.append({**t, "films": films, "watched": watched, "exported": d["exported"]})
+    return lists
+
+
+STYLE = """<style>
+.fl-wrap{max-width:68.75rem;margin:0 auto}
+.fl-intro{font-size:1.125rem;line-height:1.6;color:var(--text);margin-bottom:2.5rem;max-width:45rem}
+.fl-list+.fl-list{margin-top:3.5rem}
+.fl-list h2{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(1.75rem,3.5vw,2.375rem);line-height:1.2;color:var(--navy);margin-bottom:0.75rem}
+.fl-count{font-size:1.125rem;color:var(--text);margin-bottom:0.625rem}
+.fl-count b{font-family:'Cormorant Garamond',serif;font-size:2.25rem;font-weight:600;color:var(--navy);margin-right:0.25rem}
+.fl-bar{height:0.75rem;border-radius:0.375rem;background:rgba(var(--nv),.14);overflow:hidden;max-width:45rem}
+.fl-bar span{display:block;height:100%;border-radius:0.375rem;background:linear-gradient(90deg,#3DD8D8,#7B5CFF)}
+.fl-tools{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin:1.5rem 0 1.25rem}
+.fl-tools button{font-family:'DM Sans',sans-serif;font-size:0.875rem;font-weight:600;letter-spacing:1px;padding:0.625rem 1rem;min-height:2.75rem;background:var(--white);color:var(--navy);border:1px solid var(--navy);cursor:pointer}
+.fl-tools button[aria-pressed="true"]{background:var(--navy);color:var(--white)}
+.fl-tools a{margin-left:auto;color:var(--navy);font-weight:600;text-underline-offset:0.1875rem}
+.fl-films{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:0.375rem 1.5rem}
+.fl-films li{display:flex;align-items:baseline;gap:0.625rem;padding:0.5rem 0.75rem;background:var(--white);border:1px solid rgba(var(--nv),.25);font-size:1rem;line-height:1.4;color:var(--text)}
+.fl-films li[hidden]{display:none}
+.fl-n{flex:none;min-width:2.5rem;font-size:max(0.8125rem,var(--tfloor,0px));color:var(--slate);font-variant-numeric:tabular-nums}
+.fl-t{flex:1;min-width:0;color:var(--navy);font-weight:500}
+.fl-y{flex:none;font-size:max(0.8125rem,var(--tfloor,0px));color:var(--slate)}
+.fl-s{flex:none;font-size:max(0.75rem,var(--tfloor,0px));font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--slate)}
+.fl-films li.w{border-left:0.1875rem solid #3DD8D8}
+.fl-films li.w .fl-s{color:var(--tag,#007482)}
+.fl-as{margin-top:2.5rem;font-size:max(0.8125rem,var(--tfloor,0px));color:var(--slate)}
+@media (min-width:760px){.fl-films{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.fl-tools a{margin-left:0;flex-basis:100%}}
+</style>
+"""
+
+SCRIPT = """<script>
+document.querySelectorAll('.fl-list').forEach(function (list) {
+  var buttons = list.querySelectorAll('.fl-tools button');
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var show = b.getAttribute('data-show');
+      buttons.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      list.querySelectorAll('.fl-films li').forEach(function (li) { var w = li.classList.contains('w'); li.hidden = show === 'w' ? !w : show === 'u' ? w : false; });
+    });
+  });
+});
+</script>"""
+
+
+def section(t: dict) -> str:
+    n, w = len(t["films"]), len(t["watched"])
+    rows = []
+    for f in t["films"]:
+        seen = f["id"] in t["watched"]
+        lead = f"#{f['rank']}" if t["lead"] == "rank" else str(f["year"])
+        year = f'<span class="fl-y">{f["year"]}</span>' if t["lead"] == "rank" else ""
+        rows.append(f'<li{" class=\"w\"" if seen else ""}><span class="fl-n">{lead}</span><span class="fl-t">{esc(f["title"])}</span>{year}'
+                    f'<span class="fl-s">{"Watched" if seen else "To watch"}</span></li>')
+    return (f'<div class="fl-list" id="{t["id"]}"><div class="section-tag">{esc(t["short"])}</div><h2>{esc(t["name"])}</h2>'
+            f'<p class="fl-count"><b>{w} of {n}</b> watched</p>'
+            f'<div class="fl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{n}" aria-valuenow="{w}" aria-label="{w} of {n} watched"><span style="width:{w / n * 100:.1f}%"></span></div>'
+            '<div class="fl-tools" role="group" aria-label="Show"><button type="button" data-show="a" aria-pressed="true">All</button>'
+            '<button type="button" data-show="w" aria-pressed="false">Watched</button><button type="button" data-show="u" aria-pressed="false">Still to watch</button>'
+            f'<a href="/tools/{t["id"]}/">Start your own list &rarr;</a></div>'
+            f'<ul class="fl-films">{"".join(rows)}</ul></div>')
+
+
+def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
+    films_dir = films_dir or ROOT / "content" / "films"
+    lists = load(films_dir, site) if films_dir.is_dir() else []
+    if not lists:
+        return 0
+    import build_insights
+    cfg_file = ROOT / "content" / "site.json"
+    linkedin = (json.loads(cfg_file.read_text()) if cfg_file.is_file() else {}).get("linkedin_url") or ""
+    asof = max(t["exported"] for t in lists)
+    body = f"""<section class="page-hero">
+  <div class="page-hero-inner">
+    <div class="page-hero-tag">Just for fun</div>
+    <h1>Mike's movie list. <em>One film at a time.</em></h1>
+    <p class="page-hero-sub">{esc(INTRO)}</p>
+  </div>
+</section>
+<section class="section-light">
+  <div class="fl-wrap">
+    {''.join(section(t) for t in lists)}
+    <p class="fl-as">As of {build_insights.long_date(asof)}.</p>
+  </div>
+</section>
+{SCRIPT}"""
+    d = out / "films"
+    d.mkdir(parents=True, exist_ok=True)
+    total = " and ".join(f"{len(t['watched'])} of {len(t['films'])} on the {t['short']} list" for t in lists)
+    desc = f"{INTRO} So far: {total}."
+    if not 80 <= len(desc) <= 160:
+        desc = (INTRO + " Two lists, checked off one film at a time: the AFI 100 and the Best Picture winners.")[:160]
+    (d / "index.html").write_text(build_insights.shell("Mike's Movie List: AFI 100 and Best Picture Progress", desc, "/films/", body, linkedin, STYLE), encoding="utf-8")
+    sm = out / "sitemap.xml"
+    if sm.is_file():
+        s = sm.read_text(encoding="utf-8")
+        loc = f"<loc>{BASE}/films/</loc>"
+        if loc not in s:
+            sm.write_text(s.replace("</urlset>", f"  <url>{loc}</url>\n</urlset>"), encoding="utf-8")
+    return len(lists)
