@@ -549,6 +549,9 @@ lives and says which pieces are not in this repo yet.
   visitor's browser under the tracker's own key, so the tracker opens on the
   same list and a list begun there is compared here without a press; a rating
   or a note written in the tracker is never touched. Nothing is sent anywhere.
+  The words "Just for fun" are not used anywhere on the site (the owner,
+  2026-12-03: "Get rid of the term 'just for fun' everywhere"). The Tools
+  page's section is labelled Sports and Movies and this page's tag is Movies.
   Its first screen asks (the owner, 2026-12-03, of the page opening on a
   headline alone on the navy: "that main landing page needs to be more inviting
   and interactive"). A card beside the headline (under it on a phone) puts up

@@ -313,7 +313,7 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     body = f"""<section class="page-hero">
   <div class="page-hero-inner fl-top">
     <div>
-    <div class="page-hero-tag">Just for fun</div>
+    <div class="page-hero-tag">Movies</div>
     <h1>Mike's movie list. <em>One film at a time.</em></h1>
     <p class="page-hero-sub">{esc(INTRO)}</p>
     <div class="fl-look"><div class="fl-look-tag">See Mike's lists</div><div class="fl-look-row">{"".join(f'<a href="#{t["id"]}"><b>{esc(t["short"])}</b><span>{len(t["watched"])} of {len(t["films"])} watched</span></a>' for t in lists)}</div></div>
