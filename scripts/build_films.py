@@ -155,7 +155,7 @@ STYLE = """<style>
 .fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5}.fl-q-who div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-q-who b{color:var(--white);font-weight:500}
 .fl-q-syn{font-size:max(0.875rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.fl-q-poster.real{background-size:cover;background-position:center;padding:0}
+.fl-q-poster.real{background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#0B1220 !important;padding:0}
 .fl-q-poster.real span,.fl-q-poster.real::after{display:none}
 .fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
 .fl-look{margin-top:1.75rem;opacity:0;animation:fadeUp .9s .4s forwards}

@@ -592,7 +592,9 @@ lives and says which pieces are not in this repo yet.
   shown to identify each film."), and chose it, 2026-12-03 ("2"). They were
   taken from Wikipedia's film articles, once each, naming the site as the
   requester as its rules ask; a file its servers refuse to a script is left
-  drawn, and so is a poster that is wider than tall. If a studio or anyone
+  drawn, and so is a poster that is wider than tall. A poster is shown whole
+  in its frame, never cropped to fill it (the owner, of King Kong's tall poster
+  cut off at the foot: "snipped weirdly"). If a studio or anyone
   else asks for one to come down, delete its file: the drawn poster returns.
   The card is spare (the owner, the same day, of the first cut with the list's
   label, the year, the title and the director on the poster and again beside
