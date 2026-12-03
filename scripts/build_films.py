@@ -155,7 +155,10 @@ STYLE = """<style>
 .fl-q-who{font-size:max(0.8125rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5}.fl-q-who div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-q-who b{color:var(--white);font-weight:500}
 .fl-q-syn{font-size:max(0.875rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
+.fl-q-poster.real{background-size:cover;background-position:center;padding:0}
+.fl-q-poster.real span,.fl-q-poster.real::after{display:none}
+.fl-q-credit{margin-top:0.625rem;font-size:max(0.75rem,var(--tfloor,0px));color:var(--text-light)}
+.fl-quiz.end .fl-q-credit,.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
 .fl-look{margin-top:1.75rem;opacity:0;animation:fadeUp .9s .4s forwards}
 .fl-look-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:0.625rem}
 .fl-look-row{display:flex;gap:0.75rem;flex-wrap:wrap}
@@ -304,6 +307,10 @@ SCRIPT = """<script>
       P.style.backgroundColor = 'hsl(' + hue + ',38%,20%)';
       P.style.backgroundImage = 'linear-gradient(160deg,hsl(' + hue + ',42%,26%),hsl(' + ((hue + 40) % 360) + ',48%,11%))';
       P.querySelector('.py').textContent = f[0];
+      // the film's own poster where the site holds one, shown once it has loaded: until then, and if it does
+      // not load, the drawn one stands
+      P.classList.remove('real'); var cr = el('fl-q-credit');
+      if (f[6]) { var im = new Image(), src = f[6], n = at; im.onload = function () { if (n !== at || quiz.classList.contains('end')) return; P.style.backgroundImage = 'url("' + src + '")'; P.classList.add('real'); if (cr) cr.hidden = false; }; im.src = src; }
       var pt = P.querySelector('.pt'); pt.textContent = c.title; pt.className = 'pt' + (c.title.length > 22 ? ' long' : '');
       el('fl-q-film').textContent = c.title;
       el('fl-q-meta').textContent = [f[0], f[5]].filter(Boolean).join(' \u00b7 ');
@@ -367,6 +374,15 @@ def section(t: dict) -> str:
             f'<ul class="fl-films">{"".join(rows)}</ul></div>')
 
 
+def poster(site: Path, tracker: str, fid: int) -> str:
+    """A film's poster, where the site holds one: its address with the file's version, else nothing (drawn instead)."""
+    f = site / "img" / "films" / f"{tracker}-{fid}.webp"
+    if not f.is_file():
+        return ""
+    import hashlib
+    return f"/img/films/{f.name}?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}"
+
+
 def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     films_dir = films_dir or ROOT / "content" / "films"
     lists = load(films_dir, site) if films_dir.is_dir() else []
@@ -381,7 +397,8 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
     data = {}
     for i, t in enumerate(lists):
         data[t["id"]] = {str(f["id"]): [f["year"], f["director"], f["stars"][:3], f["genre"], f["synopsis"],
-                                        f"AFI #{f['rank']}" if f["rank"] else "Best Picture winner"]
+                                        f"AFI #{f['rank']}" if f["rank"] else "Best Picture winner",
+                                        poster(site, t["id"], f["id"])]
                          for f in t["films"] if f["rank"] or "winner" in f["tags"]}
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     body = f"""<section class="page-hero">
@@ -402,6 +419,7 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
       <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>
       <a class="fl-q-more" id="fl-q-more" href="#{lists[0]["id"]}" hidden>See both lists</a>
       <div class="fl-q-foot"><span id="fl-q-score">Ten films. No sign-up.</span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
+      <p class="fl-q-credit" id="fl-q-credit" hidden>Posters belong to their studios and are shown to identify each film.</p>
     </div>
   </div>
 </section>
