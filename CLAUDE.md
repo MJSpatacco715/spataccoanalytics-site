@@ -194,12 +194,17 @@ lives and says which pieces are not in this repo yet.
 - The About page is the founder's (the owner's brief, 2026-12-03, copy "final.
   Use it verbatim"): the opening, Who We Are, The Founder (his name, title, the
   bio, his line "When I recommend something, it is because I have built it or
-  run it."), Who We Serve (nine, in his order), What to Expect (six cards, three
+  worked with it.", which he changed the same night from "or run it"), Who We
+  Serve (nine, in his order), What to Expect (six cards, three
   across, stacked on a phone) and the closing band. Its wording is his and is
   not edited here; no "team" language. His picture is a drawing on white
   (`site/img/mike-spatacco-founder.webp`, `-2x.webp`, `.jpg`, each tag with
   `?v=`), shown whole, never cropped to a circle, on a white card inside a cyan
-  line set off from it, beside the bio from 901px and above it on a phone. The
+  line set off from it, in the page's opening from 1000px, at the right of the headline with his name
+  and title under it (the owner, of the opening as a headline alone on the
+  navy: "first screen of bio on desktop is lifeless", then "move my headshot up
+  to occupy space on the right"), where his line stands beside the bio lower
+  down; on a phone it is above the bio. The
   card is white in both versions: it is the picture's paper. The file he sent
   was 1000px wide, so the sharper version is 1000, not 1200. The page's
   structured data names him (a Person inside the AboutPage) with that picture,
