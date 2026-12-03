@@ -528,6 +528,22 @@ lives and says which pieces are not in this repo yet.
   built. Its one line of introduction is his ("Mike's running tally of the
   films he and his family have watched."). The About page's link to it is his
   to add: do not edit `/about/` for it. `tests/films_test.sh`.
+  A visitor can put a list of their own beside his, with no login (the owner,
+  2026-12-03: "Can we make it so people could compare their afi/oscar lists?",
+  and what it is for: "a hook on the back end of my founder bio that gets people
+  thinking 'hey why don't i have cool tools like this working for myself'").
+  "How many have you seen?" (his choice of wording) puts a Seen it button on
+  every film; the page then says how many both have seen, how many only he has
+  and how many only the visitor has, with three more filters, and a line beside
+  it says the tool was built in-house and a firm could have its own (`PITCH` in
+  `scripts/build_films.py`: a draft, his to reword). The ticks are kept in the
+  visitor's browser under the tracker's own key, so the tracker opens on the
+  same list and a list begun there is compared here without a press; a rating
+  or a note written in the tracker is never touched. Nothing is sent anywhere.
+  Still to build, on his word: saving a list by email (a sign-in link, no
+  password) so it follows a visitor to another device and reaches him as a
+  lead. That waits on the mail records, the wording of the email and a line in
+  the privacy policy, which is his. `tests/films_browser.cjs`.
 - The weekly statistic follows `docs/stat-bank.md`: the next item from the
   private stat bank (`/bank/`), traced to its real source, drawn as a card
   (`scripts/stat_card.cjs`) and written as a post. Nothing from the bank is

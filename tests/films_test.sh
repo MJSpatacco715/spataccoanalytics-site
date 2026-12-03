@@ -14,12 +14,20 @@ check "with no list there is no page, and the sitemap does not name one" '[ ! -e
 python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/out" --films "$here/tests/fixtures/films" >/dev/null
 p="$t/out/films/index.html"
 check "the page is built at /films/ and listed for search engines" '[ -s "$p" ] && grep -q "<loc>https://spataccoanalytics.com/films/</loc>" "$t/out/sitemap.xml"'
-check "each list says how many of how many were watched, with a bar" 'grep -q "<b>5 of 100</b> watched" "$p" && grep -q "<b>7 of 167</b> watched" "$p" && [ "$(grep -o "role=\"progressbar\"" "$p" | wc -l)" = 2 ] && grep -q "aria-valuenow=\"5\"" "$p"'
-check "every film of each tracker is listed, watched or to watch, and the ones watched are the ones in the file" '[ "$(grep -o "<li[^>]*><span class=\"fl-n\">" "$p" | wc -l)" = 267 ] && [ "$(grep -o "<li class=\"w\">" "$p" | wc -l)" = 12 ] && grep -q "<li class=\"w\"><span class=\"fl-n\">#1</span><span class=\"fl-t\">Citizen Kane</span>" "$p" && grep -q "<li><span class=\"fl-n\">#4</span>" "$p"'
+check "each list says how many of how many were watched, with a bar" 'grep -q "<b>5 of 100</b> watched" "$p" && grep -q "<b>7 of 167</b> watched" "$p" && [ "$(grep -o "role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"[0-9]*\" aria-valuenow=\"[0-9]*\" aria-label=\"[0-9]" "$p" | wc -l)" = 2 ] && grep -q "aria-valuenow=\"5\"" "$p"'
+check "every film of each tracker is listed, watched or to watch, and the ones watched are the ones in the file" '[ "$(grep -o "<li[^>]*><span class=\"fl-n\">" "$p" | wc -l)" = 267 ] && [ "$(grep -o "<li class=\"w\" data-id=\"[0-9]*\">" "$p" | wc -l)" = 12 ] && grep -q "<li class=\"w\" data-id=\"1\"><span class=\"fl-n\">#1</span><span class=\"fl-t\">Citizen Kane</span>" "$p" && grep -q "<li data-id=\"4\"><span class=\"fl-n\">#4</span>" "$p"'
 check "the filter offers All, Watched and Still to watch" 'grep -q "data-show=\"a\" aria-pressed=\"true\">All<" "$p" && grep -q ">Watched</button>" "$p" && grep -q ">Still to watch</button>" "$p"'
 check "the owner's one line of introduction, and a way to each tracker to start a list of your own" 'grep -q "Mike&#x27;s running tally of the films he and his family have watched." "$p" && grep -q "href=\"/tools/afi-tracker/\">Start your own list" "$p" && grep -q "href=\"/tools/oscar-tracker/\">Start your own list" "$p"'
 check "it is the site own page: its menu, its footer, its scale, with no address of anyone, no form and no em dash" 'grep -q "class=\"sa-scale\"" "$p" && grep -q "Spatacco Analytics LLC" "$p" && ! grep -qi "mailto:\|@[a-z0-9-]*\.[a-z]\|<form\|<input" "$p" && ! grep -q "—" "$p"'
 check "its description is a search description: 80 to 160 characters" 'd=$(grep -o "<meta name=\"description\" content=\"[^\"]*" "$p" | sed "s/.*content=\"//"); [ "${#d}" -ge 80 ] && [ "${#d}" -le 160 ]'
+
+# A visitor's own list beside his, with no login (the owner, 2026-12-03: "Can we make it so people could compare their
+# afi/oscar lists? Add a button on there"). It is kept in the visitor's browser under the tracker's own key.
+check "nothing of the comparison shows, and no form or address is on the page, until it is asked for" 'grep -q "<div class=\"fl-go\" id=\"fl-go\" hidden><button type=\"button\">How many have you seen?</button>" "$p" && [ "$(grep -o "class=\"fl-me\" aria-pressed=\"false\" hidden>Seen it<" "$p" | wc -l)" = 267 ] && grep -q "data-key=\"afi-tracker-local-v1\"" "$p" && grep -q "data-key=\"best-picture-oscar-tracker-v4\"" "$p" && ! grep -q "fetch(\|XMLHttpRequest\|sendBeacon" "$p"'
+if node -e "require('playwright')" 2>/dev/null; then
+  out=$(node "$here/tests/films_browser.cjs" "$t/out" 2>&1); echo "$out" | grep "^FAIL" || true
+  check "in a browser a visitor ticks films, sees both lists compared, and finds the same list in the tracker: $(echo "$out" | tail -1)" 'echo "$out" | tail -1 | grep -q "^all "'
+fi
 
 mkdir -p "$t/one" && cp "$here/tests/fixtures/films/afi-tracker.json" "$t/one/"
 python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/o1" --films "$t/one" >/dev/null
