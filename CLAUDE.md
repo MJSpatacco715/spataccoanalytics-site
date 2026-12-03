@@ -582,9 +582,18 @@ lives and says which pieces are not in this repo yet.
   tracker knows of it (`fl-data`, built from the trackers' own lists: year,
   director, three stars, genre, synopsis): a poster DRAWN from those details,
   coloured off the title, beside who made it, who is in it and what it is
-  about. No studio's poster is used: that artwork is the studios', and a
-  licensed source (TMDB, with a key and its credit line) is the owner's to
-  choose. The poster is paper: the same in both versions.
+  about. The drawn poster is paper: the same in both versions.
+  A film's own poster is shown in its place where the site holds one
+  (`site/img/films/<tracker>-<id>.webp`, 330px wide, named with its version by
+  the build; the drawn one stands until it loads and for a film with none). The
+  owner was told the posters are the studios' artwork, that TMDB's free key
+  does not cover a firm's site, and that this rests on fair use (small, to
+  identify the film, a credit line at the foot of the lists: "Posters belong to their studios and are
+  shown to identify each film."), and chose it, 2026-12-03 ("2"). They were
+  taken from Wikipedia's film articles, once each, naming the site as the
+  requester as its rules ask; a file its servers refuse to a script is left
+  drawn, and so is a poster that is wider than tall. If a studio or anyone
+  else asks for one to come down, delete its file: the drawn poster returns.
   The card is spare (the owner, the same day, of the first cut with the list's
   label, the year, the title and the director on the poster and again beside
   it: "card crowded"): the poster carries the year and the title only; beside

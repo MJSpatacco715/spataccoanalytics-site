@@ -157,8 +157,7 @@ STYLE = """<style>
 .fl-q-syn{font-size:max(0.875rem,var(--tfloor,0px));color:var(--text-light);margin-top:0.75rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fl-q-poster.real{background-size:cover;background-position:center;padding:0}
 .fl-q-poster.real span,.fl-q-poster.real::after{display:none}
-.fl-q-credit{margin-top:0.625rem;font-size:max(0.75rem,var(--tfloor,0px));color:var(--text-light)}
-.fl-quiz.end .fl-q-credit,.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
+.fl-quiz.end .fl-q-poster,.fl-quiz.end .fl-q-who,.fl-quiz.end .fl-q-syn{display:none}
 .fl-look{margin-top:1.75rem;opacity:0;animation:fadeUp .9s .4s forwards}
 .fl-look-tag{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.1875rem;text-transform:uppercase;font-weight:600;color:var(--text-light);margin-bottom:0.625rem}
 .fl-look-row{display:flex;gap:0.75rem;flex-wrap:wrap}
@@ -309,8 +308,8 @@ SCRIPT = """<script>
       P.querySelector('.py').textContent = f[0];
       // the film's own poster where the site holds one, shown once it has loaded: until then, and if it does
       // not load, the drawn one stands
-      P.classList.remove('real'); var cr = el('fl-q-credit');
-      if (f[6]) { var im = new Image(), src = f[6], n = at; im.onload = function () { if (n !== at || quiz.classList.contains('end')) return; P.style.backgroundImage = 'url("' + src + '")'; P.classList.add('real'); if (cr) cr.hidden = false; }; im.src = src; }
+      P.classList.remove('real');
+      if (f[6]) { var im = new Image(), src = f[6], n = at; im.onload = function () { if (n !== at || quiz.classList.contains('end')) return; P.style.backgroundImage = 'url("' + src + '")'; P.classList.add('real'); }; im.src = src; }
       var pt = P.querySelector('.pt'); pt.textContent = c.title; pt.className = 'pt' + (c.title.length > 22 ? ' long' : '');
       el('fl-q-film').textContent = c.title;
       el('fl-q-meta').textContent = [f[0], f[5]].filter(Boolean).join(' \u00b7 ');
@@ -419,7 +418,6 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
       <div class="fl-q-btns" id="fl-q-btns"><button type="button" class="yes" data-a="1">Seen it</button><button type="button" data-a="0">Not yet</button></div>
       <a class="fl-q-more" id="fl-q-more" href="#{lists[0]["id"]}" hidden>See both lists</a>
       <div class="fl-q-foot"><span id="fl-q-score">Ten films. No sign-up.</span><span class="fl-q-dots" id="fl-q-dots" aria-hidden="true"></span></div>
-      <p class="fl-q-credit" id="fl-q-credit" hidden>Posters belong to their studios and are shown to identify each film.</p>
     </div>
   </div>
 </section>
@@ -429,7 +427,7 @@ def build(out: Path, site: Path, films_dir: Path | None = None) -> int:
       <p>Put your own list beside Mike&rsquo;s. No sign-up.</p>
       <p class="fl-pitch" id="fl-pitch" hidden>{PITCH} <a href="/tools/">See what we build &rarr;</a></p></div>
     {''.join(section(t) for t in lists)}
-    <p class="fl-as">As of {build_insights.long_date(asof)}.</p>
+    <p class="fl-as">As of {build_insights.long_date(asof)}.{" Posters belong to their studios and are shown to identify each film." if any(f[6] for l in data.values() for f in l.values()) else ""}</p>
   </div>
 </section>
 <script type="application/json" id="fl-data">{blob}</script>
