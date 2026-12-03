@@ -991,6 +991,20 @@ lives and says which pieces are not in this repo yet.
   red flags the same in every run but one. To measure again, send the page's
   own requests through the relay and compare the answers check by check; no
   test does, and each run spends credits.
+  Measured again on the live scorer, 2026-12-03, pictures and LinkedIn
+  included: five of the six within 3 points of 80, the rating the same in
+  every run for five of six, the name the same in every run. Two things were
+  tightened on the owner's "go": a category stands on its own answers only
+  when at least half of its points could be seen, and otherwise takes the rate
+  of the categories that do (one firm's pictures were mostly covered, and the
+  one check seen had been scaled up to 10 of 10); and the scheduling check and
+  the stale-information and disclosures flags say exactly what counts. Still
+  moving: checks a site leaves truly unclear (a "schedule a consult" button
+  whose destination cannot be told, a slogan in place of a statement of what
+  the firm does), and LinkedIn pages that a signed-out reader is shown in some
+  runs and not others.
+  Every reading in such a measure is counted on the relay's day ceiling
+  (`DAILY_TOTAL`, 150, a day by UTC): ninety readings leave visitors sixty.
   The owner's door scores with the same checks and the same arithmetic
   (`scripts/relay_rubric.py` copies both into the relay); it looks at no
   pictures, so there Visual Design takes the rate of the rest.
