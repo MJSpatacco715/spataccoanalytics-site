@@ -228,6 +228,8 @@ lives and says which pieces are not in this repo yet.
   So the opening is the headline and, under it, the seats (`.ab-seats`: trader, retirement plans, founding partner,
   M&A, registered, each with where; drawn from his bio, the labels a draft of his to reword), The Founder comes next,
   and Who We Are follows it, opening on the paragraph that stood under the headline.
+  The bio's career paragraph came out the same day, since the seats above it say the same (the owner: "cut the
+  career paragraph from the bio").
   `tests/pages_test.sh`.
 - The Tools page opens on its tools (the owner, 2026-11-26: "on the tools page
   the meat is too buried. I need tiles or chips that fit with the overall
