@@ -2009,10 +2009,10 @@ You do not score anything. You answer every check below, and the points are adde
 
 HEADLINE AND CONTACT (from the PDF)
 - h_who (full | partly | no): The headline says who the person helps. full: a client type or situation (retirement income for physicians; business owners planning a sale). partly: a general audience (individuals and families). no: a title and a firm only.
-- h_niche (full | partly | no): A niche or specialty, in the headline or the opening of the About section. full: a specific niche (a profession, a life event, a region, or a planning specialty). partly: a broad specialty (retirement planning, wealth management). no: none.
+- h_niche (full | partly | no): A niche or specialty. Read the headline, then the first two sentences of the About section: either place counts the same, and it need not be in both. full: a specific niche is named in either (a profession or kind of client, a life event, a region, or a planning specialty); naming the clients by profession or kind (physicians, business owners, financial advisors) is specific, even when two are named. partly: only a broad specialty in either (retirement planning, wealth management). no: neither place names one.
 - h_firm (yes | no): The headline or the current role names the firm the person is with now.
 - h_desig (yes | no): A designation (CFP, CFA, ChFC, CPWA, CIMA, CRPC, RICP, CPA, EA, CLU or similar) appears with the name or in the headline.
-- h_contact (full | partly | no): The Contact block. full: a website or a booking link for the person or the firm. partly: only an email address, or only other social profiles. no: nothing beyond the LinkedIn address.
+- h_contact (full | partly | no): The Contact block, and only what it lists: a website named in the About text or anywhere else does not count here. full: the Contact block lists a website or a booking link for the person or the firm. partly: it lists only an email address, or only other social profiles. no: nothing beyond the LinkedIn address.
 
 ABOUT (the Summary section of the PDF; if there is none, a_present is no and every other About check is no)
 - a_present (yes | no): The About section has 100 words or more.
@@ -2054,12 +2054,13 @@ ACTIVITY (from the pasted posts)
 
 COMPLIANCE FLAGS (compliance_flags: a list, empty when none is found). Report only what you saw. Each is a possible red flag for the person's compliance officer to review, never a finding of a violation: word each that way, in one plain sentence that says what was seen and where. kind is one of:
 - testimonials: a recommendation shown on the profile, or a post, in which a client (or someone writing as a client) praises the person's advice, service or investment results, with no disclosure that it is a testimonial, whether the writer is a client, and whether they were paid. Recommendations from colleagues about working with the person are not testimonials.
-- performance: a specific investment return, an outperformance claim, or a results figure for clients or portfolios.
+- performance: a specific investment return, an outperformance claim, or a results figure for clients' accounts, portfolios or investments. The person's own career results (a sales figure, revenue, assets gathered, a promotion, a ranking inside a firm) are not performance claims and are not flagged under any kind.
 - promissory: a guarantee or a certainty about outcomes (guaranteed, risk-free, never lose, always beat the market).
 - affiliation: the person appears registered (a Series license, an adviser or registered representative title, or advisory services) but the profile names no broker-dealer or investment adviser they are with; or a registered representative's profile has no "securities offered through" line.
 - stale: the current role or firm looks out of date, or a registration is shown as current where the profile says it has lapsed.
 - awards: a ranking, award or top-advisor list named without its year or the organization that granted it.
-- other: anything else a compliance officer would want to see.
+- other: something else stated on the profile that an advertising or registration rule would plainly reach and that fits no kind above. Not a past role, a licence described as past, or something the profile merely leaves unsaid.
+A person whose current role is not advisory and who describes licences or registered roles as past carries no affiliation, stale or other flag for that alone.
 
 ROLE
 - role_detected: "ria" (an investment adviser representative: Series 65 or 66 without a Series 7, fee-only, an RIA named, "advisory services offered through"), "bd" (a registered representative: a Series 7 with a 63, "securities offered through", Member FINRA/SIPC), "dual" (both: a Series 7 with a 65 or 66, or both offered-through lines), or "unclear".
