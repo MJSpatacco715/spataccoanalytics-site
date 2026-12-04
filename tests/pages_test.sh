@@ -704,6 +704,10 @@ PY'
 check "each paid audit level says its fee is credited, and the contact form asks what brought you here" '[ "$(grep -c "<span class=\"sv-credit\">Fee credited in full toward a project signed within 30 days.</span>" "$site/services/index.html")" = 2 ] && grep -q "What brought you here? Anything pressing? Any reservations or concerns?" "$site/contact/index.html"'
 
 # --- house rules
+# Individual mode (the owner, 2026-12-03): the scorer scores one person's LinkedIn profile from its PDF
+check "the scorer offers a firm or a person, and a person is scored from the profile PDF, never fetched" 'grep -q "id=\"mode-firm\" value=\"firm\" checked" "$scorer" && grep -q "id=\"mode-person\" value=\"individual\"" "$scorer" && grep -q "id=\"ind-pdf\" accept=\"application/pdf,.pdf\"" "$scorer" && grep -q "are read to score this profile and are not kept" "$scorer"'
+check "the privacy page says what a profile score sends and keeps, and names Anthropic for both reports" 'grep -q "<strong>LinkedIn profile scoring:</strong> the PDF of a LinkedIn profile, and any screenshot or text you add. They are sent to Anthropic to produce the score and are not kept by us. We keep the score, the name and web address on the profile, and the details you enter to unlock the report." "$site/privacy/index.html" && grep -q "<td>Anthropic</td><td>AI processing that generates Website Scorer and LinkedIn profile reports from what you submit</td>" "$site/privacy/index.html"'
+check "the Tools page says Individual mode is there, and its link opens it" 'grep -q "<a href=\"/tools/website-scorer/?mode=individual\"[^>]*>Individual mode scores an advisor&rsquo;s or registered rep&rsquo;s own LinkedIn profile.</a>" "$site/tools/index.html"'
 check "no long dash on the home page or the two new pages" '! grep -lE "&mdash;|"$'"'"'\xe2\x80\x94'"'"' "$home" "$site/approach/index.html" "$site/about/index.html"'
 check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site/approach/index.html" "$site/about/index.html"'
 

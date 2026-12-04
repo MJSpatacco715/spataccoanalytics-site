@@ -165,5 +165,16 @@ check "the token is in none of the pages or scripts of the site" '! grep -rqs "s
 
 check "the token reaches the host from a secret, written beside the web root by the publish, and is nowhere in this repository" 'grep -q "SCORER_FEED_TOKEN: \${{ secrets.SCORER_FEED_TOKEN }}" "$here/.github/workflows/publish.yml" && grep -q "cfg=\"\$(dirname \"\$web\")/sa-scorer.json\"" "$here/.github/workflows/publish.yml" && [ ! -e "$here/site/sa-scorer.json" ] && [ ! -e "$here/sa-scorer.json" ]'
 
+# A person's LinkedIn profile (the scorer's Individual mode): its own scope, flags by kind alone, and what was given
+URL=$url
+forget; rm -f "$t"/home/sa-leads/run-mails-*.txt
+before=$(mails)
+post '{"kind":"score","run":"'$run'","scope":"individual","typed":"Profile.pdf","found":"profile","website":"","linkedin":"https://www.linkedin.com/in/jordan-example/","firm_scored":"Jordan Example","score":61,"score_max":75,"tier":"Strong","flags":[{"kind":"performance"},{"kind":"made_up"},{"kind":"awards","text":""}],"profile":{"location":"Austin, TX","specialties":["RIA advisor","CFP"],"role_stated":"ria","role_detected":"dual","gave_screenshot":false,"gave_posts":true,"role_note":"x"},"scores":{"ind_headline":11,"compliance_red_flags":4},"known":false}'
+check "a profile's score is kept under its own scope, found by its PDF" '[ "$CODE" = 200 ] && last | grep -q "\"scope\":\"individual\"" && last | grep -q "\"found\":\"profile\"" && last | grep -q "\"linkedin\":\"https://www.linkedin.com/in/jordan-example/\""'
+check "its flags are kept by kind alone, a kind it does not know dropped, and none of the profile's words" 'last | grep -q "\"flags\":\[{\"kind\":\"performance\",\"text\":\"\"},{\"kind\":\"awards\",\"text\":\"\"}\]"'
+check "it keeps the capacity chosen, the one the profile reads as, and what was given, and nothing else it was sent" 'last | grep -q "\"role_stated\":\"ria\",\"role_detected\":\"dual\",\"gave_screenshot\":false,\"gave_posts\":true}" && ! last | grep -q "role_note"'
+msg2=$(ls -t "$t/out"/msg.* | head -1)
+check "and the owner is mailed about it, with the capacity and what was given" '[ "$(mails)" = "$((before + 1))" ] && grep -q "Scored:   https://www.linkedin.com/in/jordan-example/ (individual)" "$msg2" && grep -q "^Capacity: chosen ria, reads as dual" "$msg2" && grep -q "^Given:    the PDF, pasted posts" "$msg2" && grep -q "^  performance$" "$msg2" && grep -q "Found by: a person.s LinkedIn profile, from its PDF" "$msg2"'
+
 echo "$((n - fails))/$n run checks passed"
 [ "$fails" = 0 ]

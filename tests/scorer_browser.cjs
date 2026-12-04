@@ -23,6 +23,8 @@ const answersOf = (yes) => Object.fromEntries(SITE_IDS.map((id) => [id, { a: yes
 const SOME = ['m_who', 'm_what', 'm_paid', 'm_process', 'n_menu', 'n_contact', 'n_team', 'c_standing', 'c_years', 't_named', 't_bio', 't_photo', 'a_phone', 'a_form', 'a_email', 'a_map'];
 const SCORED = JSON.stringify({ firm_name: 'Smith Wealth Management, LLC', summary: 'Clear site. Add proof.', pros: ['a'], cons: ['b'], checks: answersOf(SOME) });
 const LOOKED = { ok: true, checks: { v_logo: { a: 'full', seen: 'x' }, v_headline: { a: 'yes', seen: 'x' }, v_phone: { a: 'yes', seen: 'x' }, v_polish: { a: 'partly', seen: 'x' }, v_current: { a: 'full', seen: 'x' }, v_same: { a: 'yes', seen: 'x' } } };
+// a profile's checks that are answered full, partly or no (the rest are yes or no), read from the page
+const IND_THREE = [...require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'tools', 'website-scorer', 'index.html'), 'utf8').match(/const IND_CHECKS = \{[\s\S]*?\n\};/)[0].matchAll(/\["([a-z_]+)",\d+,3,/g)].map((m) => m[1]);
 const LI = 'Evaluate LinkedIn presence for a financial advisory firm.';
 // LinkedIn as a visitor who is not signed in sees it: the page and its followers, and the posts hidden
 const LINKED = JSON.stringify({ firm_name: 'Smith Wealth Management', linkedin_url: 'https://www.linkedin.com/company/smith-wealth', summary: 'A page with a modest following.', pros: ['a'], cons: ['b'],
@@ -721,6 +723,60 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       d.card <= d.vh && d.wide && d.h1 && d.sub && d.points && d.tiles.length === 3 && d.tiles.every((t) => Math.abs(t.top - d.tiles[0].top) < 2) && d.inp.left > d.tiles[2].right && d.btn.top >= d.inp.bottom - 1 && d.oneLine);
     check(w + ' by ' + h + ': the five ratings stand beside the breakdown in place of the bar, and the line about a serious red flag is still said', !d.bar && d.tiersIn && d.tiers.length === 5 && /Excellent/.test(d.tiers[0]) && /Red Flags and Violations/.test(d.tiers[4]) && d.note);
     await a.ctx.close();
+  }
+
+  // --- INDIVIDUAL MODE (the owner, 2026-12-03): one person's LinkedIn profile, scored from the PDF LinkedIn makes of
+  // it. The relay is stood in for; nothing leaves the machine. On a phone the switch must not push the firm's box and
+  // button off the first screen.
+  for (const [w, h] of [[1255, 607], [390, 664]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } }), page = await ctx.newPage(), at = w + ' wide: ', sent = [], runs = [], errs = [];
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await page.route(/\/score\/run\.php/, (r) => { try { runs.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+    await page.route(/\/score\/lead\.php/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+    await page.route(/ria-scorer\.[a-z-]+\.workers\.dev/, async (route) => {
+      const body = JSON.parse(route.request().postData() || '{}'); sent.push(body);
+      const props = body.output_config.format.schema.properties.checks.properties, checks = {};
+      Object.keys(props).forEach((id) => { checks[id] = { a: IND_THREE.includes(id) ? 'full' : 'yes', seen: 'x' }; });
+      return route.fulfill(says(JSON.stringify({ person_name: 'Jordan Example, CFP', headline: 'Retirement income for physicians', location: 'Austin, TX', linkedin_url: 'www.linkedin.com/in/jordan-example (LinkedIn)',
+        role_detected: 'dual', role_evidence: 'Series 7 and 66 are both listed.', designations: ['CFP', 'Series 66'], checks,
+        compliance_flags: [{ kind: 'performance', text: 'A post cites a 14% return, which the compliance officer may want to review. <img src=x onerror="window.__hit=1">' }],
+        summary: 'Jordan Example presents a clear niche.', pros: ['Clear niche.'], cons: ['No booking link.'] })));
+    });
+    await page.goto(base + '/tools/website-scorer/', { waitUntil: 'load' }); await page.waitForTimeout(400);
+    const firm = await page.evaluate(() => ({ btn: document.getElementById('btn-analyze').getBoundingClientRect().bottom, vh: innerHeight, both: !!document.getElementById('mode-firm').checked && document.getElementById('ind-fields').hidden, wide: document.documentElement.scrollWidth <= innerWidth,
+      oneRow: (() => { const l = [...document.querySelectorAll('.mode-toggle label')].map((x) => x.getBoundingClientRect()); return Math.abs(l[0].top - l[1].top) < 1 && Math.abs(l[0].height - l[1].height) < 1; })() }));
+    check(at + 'the page opens on a firm, the switch one row, and the firm\'s box and button still end on the first screen (' + Math.round(firm.btn) + ' of ' + firm.vh + ')', firm.both && firm.oneRow && firm.btn <= firm.vh && firm.wide);
+    await page.click('label[for="mode-person"]');
+    const per = await page.evaluate(() => ({ tag: document.querySelector('.sc-hero .page-hero-tag').textContent, fields: !document.getElementById('ind-fields').hidden, scope: getComputedStyle(document.querySelector('.scope-section')).display, box: getComputedStyle(document.getElementById('field-website')).display,
+      pts: [...document.querySelectorAll('.sc-points button.sc-point b')].map((b) => b.textContent).join(','), wide: document.documentElement.scrollWidth <= innerWidth, hint: document.getElementById('timing-hint').textContent }));
+    check(at + 'A person\'s LinkedIn puts its own fields in place of the firm\'s, and the opening says how its hundred is made up (' + per.pts + ')', per.tag === 'Free LinkedIn Profile Score' && per.fields && per.scope === 'none' && per.box === 'none' && per.pts === '40,35,25' && per.wide && /1 minute/.test(per.hint));
+    await page.click('#btn-analyze');
+    check(at + 'with no PDF chosen it asks for one and sends nothing', /Save to PDF/.test(await page.textContent('#input-error')) && sent.length === 0);
+    await page.setInputFiles('#ind-pdf', { name: 'Profile.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
+    await page.selectOption('#ind-role', 'ria');
+    await page.fill('#ind-posts', '2w: a post on retirement income. No recommendations.');
+    await page.click('#btn-analyze');
+    await page.waitForSelector('#screen-results:not(.hidden)', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    const one = sent[0] || { messages: [{ content: [] }] }, parts = one.messages[0].content;
+    check(at + 'the relay is sent the instructions and the PDF, with no search, at the size it allows', sent.length === 1 && one.max_tokens === 8000 && one.tools === undefined && parts.length === 2 && parts[0].text.startsWith('Score a financial professional\'s LinkedIn profile for Spatacco Analytics.') && parts[0].text.length < 30000 && parts[1].type === 'document' && parts[1].source.data.startsWith('JVBERi0'));
+    const res = await page.evaluate(() => ({ name: document.getElementById('res-firm-name').textContent, num: document.getElementById('score-big-num').textContent, part: document.getElementById('score-part').textContent, held: document.getElementById('score-held').textContent, role: document.getElementById('score-role').textContent,
+      scope: document.getElementById('res-scope-label').textContent, again: document.getElementById('btn-restart').textContent, hit: window.__hit === 1, wide: document.documentElement.scrollWidth <= innerWidth }));
+    // every check a yes with the PDF and the posts given: 87 points to be had less the red flag's six, a serious flag
+    check(at + 'the page adds the points itself: out of what was given, held at Adequate by the serious flag (' + res.num + '; ' + res.part + ')', res.name === 'Jordan Example, CFP' && res.num === '81' && /^Scored out of 87\. Adding a screenshot of the profile's top would score 13 more of the 100\.$/.test(res.part) && /^Held at Adequate\./.test(res.held) && res.scope === 'LinkedIn Profile Assessment' && res.again === 'Score Another Profile');
+    check(at + 'a capacity that reads differently from the one chosen is said, and what the reading wrote is text, never markup', /^Chosen as an investment adviser representative \(RIA\), the profile reads as dual-registered/.test(res.role) && !res.hit && res.wide);
+    const rec = runs.find((r) => r.kind === 'score') || {};
+    check(at + 'the owner\'s record gets the score, the flags by kind alone and what was given, and none of the profile\'s words', rec.scope === 'individual' && rec.score === 81 && rec.score_max === 87 && JSON.stringify(rec.flags) === '[{"kind":"performance"}]' && rec.profile.role_stated === 'ria' && rec.profile.role_detected === 'dual' && rec.profile.gave_screenshot === false && rec.profile.gave_posts === true && !/retirement income|14%/.test(JSON.stringify(rec)));
+    check(at + 'and nothing on the page threw', errs.length === 0);
+    await ctx.close();
+  }
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1255, height: 607 } }), page = await ctx.newPage();
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await page.goto(base + '/tools/website-scorer/?mode=individual', { waitUntil: 'load' }); await page.waitForTimeout(300);
+    check('a link with ?mode=individual opens on a person\'s LinkedIn', await page.evaluate(() => document.getElementById('mode-person').checked && !document.getElementById('ind-fields').hidden));
+    await ctx.close();
   }
 
   await browser.close();

@@ -76,3 +76,7 @@ jobs:
           OUT=$(curl -sS -m 30 -X POST https://ria-scorer.spatacco-analytics.workers.dev -H 'Content-Type: application/json' -d '{"look":{"url":"http://example.org"}}')
           echo "$OUT"
           echo "$OUT" | grep -q "not a look this tool takes" || { echo "::error::The relay answering is not the one just deployed."; exit 1; }
+          # a profile with a file that is not a PDF: only a relay that knows Individual mode says so (nothing is read or counted)
+          OUT=$(curl -sS -m 30 -X POST https://ria-scorer.spatacco-analytics.workers.dev -H 'Content-Type: application/json' -d '{"model":"claude-sonnet-5-5","max_tokens":100,"messages":[{"role":"user","content":[{"type":"text","text":"Score a financial professional'"'"'s LinkedIn profile for Spatacco Analytics."},{"type":"document","source":{"type":"base64","media_type":"application/pdf","data":"AAAA"}}]}]}')
+          echo "$OUT"
+          echo "$OUT" | grep -q "Only the profile.s PDF can be sent" || { echo "::error::The relay answering does not know Individual mode."; exit 1; }

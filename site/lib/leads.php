@@ -52,6 +52,10 @@ function lead_text($v, int $max): string
 // word and one line of text. And the rating the points alone would have earned, when a serious flag held the
 // rating at Adequate: only the two ratings above Adequate can be held.
 const LEAD_FLAG_KINDS = ['testimonials', 'form_crs', 'adv', 'disclosures', 'footer_year', 'stale_info', 'other'];
+// A person's LinkedIn profile (the scorer's Individual mode) has kinds of its own, and its flags come by kind alone:
+// what a profile says is never kept here.
+const LEAD_PROFILE_FLAG_KINDS = ['testimonials', 'performance', 'promissory', 'affiliation', 'stale', 'awards', 'other'];
+const LEAD_ROLES = ['ria', 'bd', 'dual', 'unsure', 'unclear'];
 
 function lead_flags($v): array
 {
@@ -66,6 +70,10 @@ function lead_flags($v): array
         $kind = lead_text($f['kind'] ?? '', 20);
         $text = lead_text($f['text'] ?? '', 300);
         if ($text === '') {
+            // a profile's flag: its kind and nothing else
+            if (in_array($kind, LEAD_PROFILE_FLAG_KINDS, true)) {
+                $out[] = ['kind' => $kind, 'text' => ''];
+            }
             continue;
         }
         $out[] = ['kind' => in_array($kind, LEAD_FLAG_KINDS, true) ? $kind : 'other', 'text' => $text];
@@ -87,11 +95,24 @@ function lead_profile($v): array
             $spec[] = $s;
         }
     }
-    return [
+    $out = [
         'location' => lead_text($v['location'] ?? '', 60),
         'founded' => preg_match('/^(1[6-9]|20)\d\d$/', $year) ? $year : '',
         'specialties' => $spec,
     ];
+    // a person's LinkedIn profile: the capacity chosen, the one the profile reads as, and what was given with the PDF
+    foreach (['role_stated', 'role_detected'] as $k) {
+        $role = lead_text($v[$k] ?? '', 10);
+        if (in_array($role, LEAD_ROLES, true)) {
+            $out[$k] = $role;
+        }
+    }
+    foreach (['gave_screenshot', 'gave_posts'] as $k) {
+        if (array_key_exists($k, $v)) {
+            $out[$k] = $v[$k] === true || $v[$k] === 1 || $v[$k] === '1' || $v[$k] === 'true';
+        }
+    }
+    return $out;
 }
 
 function lead_profile_lines(array $p): array
@@ -103,6 +124,12 @@ function lead_profile_lines(array $p): array
     }
     if (!empty($p['specialties'])) {
         $lines[] = 'Known for: ' . implode('; ', $p['specialties']);
+    }
+    if (isset($p['role_stated']) || isset($p['role_detected'])) {
+        $lines[] = 'Capacity: chosen ' . ($p['role_stated'] ?? 'unsure') . ', reads as ' . ($p['role_detected'] ?? 'unclear');
+    }
+    if (isset($p['gave_screenshot']) || isset($p['gave_posts'])) {
+        $lines[] = 'Given:    the PDF' . (!empty($p['gave_screenshot']) ? ', a screenshot' : '') . (!empty($p['gave_posts']) ? ', pasted posts' : '');
     }
     return $lines;
 }
@@ -132,7 +159,7 @@ function lead_flag_lines(array $flags, array $scores): array
         $lines[] = '  none named';
     }
     foreach ($flags as $f) {
-        $lines[] = '  ' . $f['kind'] . ': ' . $f['text'];
+        $lines[] = '  ' . $f['kind'] . ($f['text'] !== '' ? ': ' . $f['text'] : '');
     }
     return $lines;
 }

@@ -18,6 +18,7 @@
  *   SCORES_PER_DAY      per visitor, website and LinkedIn scores each (default 8)
  *   LOOKUPS_PER_DAY     per visitor, a firm's name looked up for its website (default 8)
  *   RESUMES_PER_DAY     per visitor, resume reads (default 4)
+ *   PROFILES_PER_DAY    per visitor, LinkedIn profiles scored in Individual mode (default 8)
  *   DAILY_TOTAL         all visitors together, every kind (default 300)
  *   TRUSTED_IPS         comma-separated addresses that are not counted
  *   BROWSER             Browser Run binding (Worker > Settings > Bindings). With it the relay
@@ -60,13 +61,18 @@ const KINDS = [
     starts: "The assessment below was meant to be a JSON object but does not parse." },
   { kind: "resume", allowance: "RESUMES_PER_DAY", search: false, maxTokens: 8000, maxText: 250000, images: 12,
     starts: "You are a resume parser for Spatacco Analytics." },
+  // One person's LinkedIn profile (Individual mode, 2026-12-03): the PDF LinkedIn makes of it, with a screenshot of
+  // its top if the visitor gives one. Nothing is searched or fetched, and the relay keeps none of it.
+  { kind: "profile", allowance: "PROFILES_PER_DAY", search: false, maxTokens: 8000, maxText: 30000, format: true, docs: 1, images: 2,
+    starts: "Score a financial professional's LinkedIn profile for Spatacco Analytics." },
 ];
+const MAX_PDF_CHARS = 9 * 1024 * 1024; // a 6 MB PDF, as base64
 // A website score may also open the site's own pages (the owner, 2026-11-30, of a score that said it "could not
 // open the site's pages directly"). The limits are the relay's, whatever the page asks: a few pages, each cut short.
 // (six: home, team, one advisor's own profile, contact, disclosures, writing. With five, a firm whose bios sit on
 // profile pages had its Advisor Profiles read three different ways in five runs, 2026-12-01.)
 const FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6, max_content_tokens: 8000 };
-const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 300, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, LOOKS_PER_DAY: 8, OWNER_PER_DAY: 250, READER_PER_DAY: 60 };
+const DEFAULTS = { SCORES_PER_DAY: 8, LOOKUPS_PER_DAY: 8, RESUMES_PER_DAY: 4, DAILY_TOTAL: 300, SHOTS_PER_DAY: 16, SHOTS_TOTAL: 120, LOOKS_PER_DAY: 8, OWNER_PER_DAY: 250, READER_PER_DAY: 60, PROFILES_PER_DAY: 8 };
 
 // ---- a picture of a scored site's page ---------------------------------------------------------------------
 // The scorer shows the site it scored. The request is { "shot": { "url": ..., "view": "desk" | "phone" } } and
@@ -257,11 +263,22 @@ export function admit(input) {
   // what the first message may hold besides its words
   if (Array.isArray(first)) {
     const rest = first.slice(1);
-    if (!rule.images || rest.length > rule.images) return { error: "The request is not in the expected form." };
-    for (const b of rest) {
+    // a profile: its one PDF first, then its pictures. Every other tool: pictures only.
+    const docs = rest.filter((b) => isObject(b) && b.type === "document");
+    if (docs.length !== (rule.docs || 0) || docs.some((b, i) => rest[i] !== b)) return { error: "The request is not in the expected form." };
+    for (const b of docs) {
+      const s = isObject(b.source) ? b.source : null;
+      if (!onlyKeys(b, ["type", "source"]) || !s || !onlyKeys(s, ["type", "media_type", "data"]) || s.type !== "base64" || s.media_type !== "application/pdf"
+        || typeof s.data !== "string" || !s.data.startsWith("JVBERi0") || s.data.length > MAX_PDF_CHARS) return { error: "Only the profile's PDF can be sent." };
+    }
+    const pics = rest.slice(docs.length);
+    if (pics.length > (rule.images || 0)) return { error: "The request is not in the expected form." };
+    for (const b of pics) {
       const s = isObject(b) && b.type === "image" && isObject(b.source) ? b.source : null;
       if (!s || s.type !== "base64" || !IMAGE_TYPES.includes(s.media_type) || typeof s.data !== "string") return { error: "Only photos of the pages can be sent with a resume." };
     }
+  } else if (rule.docs) {
+    return { error: "The request is not in the expected form." };
   }
   // a search that paused partway is carried on; nothing else continues
   if (messages.length > 1 && !rule.search) return { error: "The request is not in the expected form." };
