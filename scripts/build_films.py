@@ -45,7 +45,10 @@ PITCH = "This is a small tool, built in-house. Your firm could have tools like t
 # each tracker: its page, the name of its list, what a film's number means there, and how the list is ordered
 TRACKERS = [
     {"id": "afi-tracker", "name": "AFI's 100 Greatest American Films", "short": "AFI 100", "lead": "rank", "key": "afi-tracker-local-v1"},
-    {"id": "oscar-tracker", "name": "Best Picture winners and essential films", "short": "Best Picture", "lead": "year", "key": "best-picture-oscar-tracker-v4"},
+    # The tracker also lists contenders and box-office films beside the winners (167 in all). This page counted them all
+    # as "Best Picture" until the owner, 2026-12-04: "there are also not 167 best pictures. maybe nominees, but surely
+    # not best pic. fix". So this page lists and counts the winners only ("only": the tracker's own tag).
+    {"id": "oscar-tracker", "name": "Best Picture winners", "short": "Best Picture", "lead": "year", "key": "best-picture-oscar-tracker-v4", "only": "winner"},
 ]
 FILM = re.compile(r'\{id:(\d+),(?:rank:(\d+),)?(?:year:(\d+),)?title:"((?:[^"\\]|\\.)*)"(?:,year:(\d+))?')
 
@@ -101,6 +104,9 @@ def load(films_dir: Path, site: Path) -> list[dict]:
         watched = {w for w in d["watched"] if isinstance(w, int) and not isinstance(w, bool)}
         if len(watched) != len(d["watched"]) or watched - ids:
             fail(f"{f}: names a film that is not on the tracker's list")
+        if t.get("only"):
+            films = [x for x in films if t["only"] in x["tags"]]
+            watched &= {x["id"] for x in films}
         lists.append({**t, "films": films, "watched": watched, "exported": d["exported"]})
     return lists
 

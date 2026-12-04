@@ -222,6 +222,12 @@ lives and says which pieces are not in this repo yet.
   the tennis court, on the golf course or behind a camera." The gallery and its
   link, "See some of Mike's pictures", wait on his photos. His mountain
   photographs are not on the site, as a background or otherwise, until he says.
+  Its order is hook, the man, then the firm (the owner, 2026-12-04, of the firm's paragraph about CRM and websites
+  standing under the headline: "this feels misplaced and wedged in. set the hook, then show them who i am / built by
+  someone who has been in your seat... show me...the seats i've been in... THEN transition to the products/offerings").
+  So the opening is the headline and, under it, the seats (`.ab-seats`: trader, retirement plans, founding partner,
+  M&A, registered, each with where; drawn from his bio, the labels a draft of his to reword), The Founder comes next,
+  and Who We Are follows it, opening on the paragraph that stood under the headline.
   `tests/pages_test.sh`.
 - The Tools page opens on its tools (the owner, 2026-11-26: "on the tools page
   the meat is too buried. I need tiles or chips that fit with the overall
@@ -542,7 +548,9 @@ lives and says which pieces are not in this repo yet.
   `scripts/build_films.py` builds the page from them and from each tracker's
   own list of films. There is no endpoint, no email and no write path. A
   tracker with no file is left off, and with no file at all the page is not
-  built. Its one line of introduction is his ("Mike's running tally of the
+  built. The Best Picture tracker lists 167 films, the 97 winners and beside them contenders and box-office films;
+  this page lists and counts the winners only (the owner, 2026-12-04, of "20 of 167": "there are also not 167 best
+  pictures. maybe nominees, but surely not best pic. fix"; `only` in `TRACKERS`). Its one line of introduction is his ("Mike's running tally of the
   films he and his family have watched."). His lists went in on 2026-12-03: 44
   of the AFI 100 and 20 of the Best Picture list. He sent the trackers' whole
   backups, which carry his ratings, reviews and the names of people he watched

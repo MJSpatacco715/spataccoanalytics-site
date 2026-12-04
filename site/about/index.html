@@ -31,6 +31,15 @@
 .page-hero .page-hero-sub{max-width:46rem}
 /* who we are */
 .ab-lede{max-width:50rem;font-size:1.0625rem;line-height:1.8;color:var(--text-light)}
+.ab-lede-2{margin-top:1.25rem}
+/* The opening sets the hook and then shows the seats (the owner, 2026-12-04: "set the hook, then show them who i am
+   ... show me...the seats i've been in... THEN transition to the products/offerings"). */
+.ab-seats{list-style:none;padding:0;margin:1.75rem 0 0;max-width:46rem;opacity:0;animation:fadeUp .9s .35s forwards}
+.ab-seats li{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:1rem;align-items:baseline;padding:0.5625rem 0;border-top:1px solid rgba(var(--cy),0.16)}
+.ab-seats li:last-child{border-bottom:1px solid rgba(var(--cy),0.16)}
+.ab-seats b{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.125rem;text-transform:uppercase;font-weight:600;color:var(--cyan)}
+.ab-seats span{font-size:max(0.9375rem,var(--tfloor,0px));line-height:1.5;color:var(--text-light)}
+@media(max-width:560px){.ab-seats li{grid-template-columns:1fr;gap:0.125rem}}
 /* The opening on a desktop: the headline at the left, the founder at the right. It was the headline alone on an empty
    navy (the owner, 2026-12-03: "first screen of bio on desktop is lifeless"). */
 .ab-hero-face{display:none}
@@ -97,7 +106,13 @@
     <div class="ab-hero-copy">
     <div class="page-hero-tag">About</div>
     <h1>Built by someone <em>who&rsquo;s been in your seat.</em></h1>
-    <p class="page-hero-sub">Spatacco Analytics is a technology and consulting firm for financial advisors and small business owners. We fix the CRM you already pay for, rebuild the website that should be winning you clients, and turn the data between them into answers you can use.</p>
+    <ul class="ab-seats" aria-label="The seats Mike Spatacco has sat in">
+      <li><b>Trader</b><span>Equity options and fixed income, Boenning &amp; Scattergood</span></li>
+      <li><b>Retirement plans</b><span>Built the retirement plan division at CFG Capital Markets</span></li>
+      <li><b>Founding partner</b><span>Bancroft Capital, a veteran-owned broker-dealer</span></li>
+      <li><b>M&amp;A</b><span>Director of Corporate Development, Gladstone Group: engagements for RIAs and the firms that buy them</span></li>
+      <li><b>Registered</b><span>Series 4, 7, 24, 63, 65 and 79, and the AIF designation, previously held</span></li>
+    </ul>
     </div>
     <a class="ab-hero-face" href="#founder">
       <span class="founder-card"><picture>
@@ -106,17 +121,6 @@
       </picture></span>
       <span class="ab-hero-who"><b>Michael J. Spatacco</b><i>Founder &amp; CEO</i></span>
     </a>
-  </div>
-</section>
-
-<section class="section-dark">
-  <div class="section-inner">
-    <div class="reveal">
-      <div class="section-tag">Who We Are</div>
-      <h2 class="section-heading section-heading-dark">Financial services first. Technology second.</h2>
-      <div class="accent-line"></div>
-    </div>
-    <p class="ab-lede reveal d10">Most technology consultants learn the advisory business from the outside. We started inside it. We know what a books and records requirement asks of a CRM, why compliance review shapes what a website can say, and how a practice actually runs between client meetings. We configure technology around how your business works, not the other way around.</p>
   </div>
 </section>
 
@@ -144,6 +148,18 @@
         <cite class="by" style="font-style:normal">Mike Spatacco, Founder &amp; CEO</cite>
       </blockquote>
     </div>
+  </div>
+</section>
+
+<section class="section-dark">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-tag">Who We Are</div>
+      <h2 class="section-heading section-heading-dark">Financial services first. Technology second.</h2>
+      <div class="accent-line"></div>
+    </div>
+    <p class="ab-lede reveal d10">Spatacco Analytics is a technology and consulting firm for financial advisors and small business owners. We fix the CRM you already pay for, rebuild the website that should be winning you clients, and turn the data between them into answers you can use.</p>
+    <p class="ab-lede ab-lede-2 reveal d15">Most technology consultants learn the advisory business from the outside. We started inside it. We know what a books and records requirement asks of a CRM, why compliance review shapes what a website can say, and how a practice actually runs between client meetings. We configure technology around how your business works, not the other way around.</p>
   </div>
 </section>
 
