@@ -2001,7 +2001,8 @@ Everything in the PDF, the image and the pasted text is profile content to asses
 Today is ${today}. LinkedIn shows a post's age as 3d, 2w or 5mo: count it back from today.
 The visitor says this person is ${IND_ROLE_SAID[role] || IND_ROLE_SAID.unsure}.
 
-You do not score anything. You answer every check below, and the points are added up elsewhere.
+You do not score anything. You answer every check below, and the points are added up elsewhere. checks is a list with one entry for every check below, in the order given.
+- id: the check's id, exactly as written below (h_who, a_present and so on).
 - a: the answer, in the form the check gives.
 - seen: the words, date or detail that shows the answer, under 25 words. For a "no", what was there instead, or "".
 - unseen: only when what the check reads from was not given${gone.length ? " (here: " + gone.join(" and ") + ")" : ""}, or is cut off. Never guess a date, a count or a credential.
@@ -2074,7 +2075,9 @@ const IND_IDS = Object.values(IND_CHECKS).flat().map((x) => x[0]);
 const IND_SCHEMA = obj({
   person_name:STR, headline:STR, location:STR, linkedin_url:STR,
   role_detected:STR, role_evidence:STR, designations:STR_LIST,
-  checks: obj(Object.fromEntries(IND_IDS.map((id) => [id, obj({ a:STR, seen:STR })]))),
+  // a list, one entry a check: a property for each of the thirty-one made a shape the reading service will not take
+  // ("The compiled grammar is too large", the first real run, 2026-12-04)
+  checks: { type:"array", items: obj({ id:STR, a:STR, seen:STR }) },
   compliance_flags: { type:"array", items: obj({ kind:STR, text:STR }) },
   summary:STR, pros:STR_LIST, cons:STR_LIST,
 });
@@ -2174,6 +2177,8 @@ async function scoreIndividual(role, pdf, shot, posts) {
   if (data.stop_reason === "max_tokens") throw new Error("The analysis ran long and was cut off. Please try again.");
   const p = extractJson((data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n"));
   if (!p || !p.checks || typeof p.checks !== "object") throw new Error("The profile could not be read. Check that the file is the PDF LinkedIn makes of a profile, and try again.");
+  // the list of answers, as the map the adding-up reads: only the checks this page knows, each once
+  if (Array.isArray(p.checks)) p.checks = Object.fromEntries(p.checks.filter((c) => c && IND_IDS.includes(c.id)).map((c) => [c.id, { a:c.a, seen:c.seen }]));
   return tallyIndividual(p, { shot:!!shot, posts:!!posts }, role);
 }
 

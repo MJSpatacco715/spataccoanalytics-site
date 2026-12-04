@@ -1209,8 +1209,13 @@ lives and says which pieces are not in this repo yet.
   `site/lib/leads.php`; scope `individual`). The privacy page says so, in his words. On a phone the switch is one
   slim row and what it added above the box came out of the gaps: the firm's box and button still end on the first
   screen at 390 by 664. In the light version the browser's own list of capacities is dark on white, written out.
-  `tests/scorer_browser.cjs` (the relay stood in for), `tests/worker_test.mjs`, `tests/run_test.sh`. Not yet measured
-  on real profiles: no run has been made through the live relay.
+  `tests/scorer_browser.cjs` (the relay stood in for), `tests/worker_test.mjs`, `tests/run_test.sh`.
+  The answers come back as a LIST, one entry a check (`IND_SCHEMA`), and the page turns it into the map it adds up.
+  The first cut asked for a property a check, and the first real run through the live relay was refused by the
+  reading service ("The compiled grammar is too large"): no stubbed test could have seen it. After any change to
+  what the reading is asked for, send one made-up profile through the real relay. One was, 2026-12-04: read in 15
+  seconds, all thirty-one checks answered, a planted return figure flagged. It has not been measured for steadiness
+  on real profiles, run against run, as the firm scores were.
 - The owner's CRM reads resumes through the relay with a token. The owner,
   2026-11-30: keep "the CRM resume reader on the relay, with a token". The
   CRM's server sends the `READER_TOKEN` secret in `X-Reader-Token`

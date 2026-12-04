@@ -25,6 +25,7 @@ const SCORED = JSON.stringify({ firm_name: 'Smith Wealth Management, LLC', summa
 const LOOKED = { ok: true, checks: { v_logo: { a: 'full', seen: 'x' }, v_headline: { a: 'yes', seen: 'x' }, v_phone: { a: 'yes', seen: 'x' }, v_polish: { a: 'partly', seen: 'x' }, v_current: { a: 'full', seen: 'x' }, v_same: { a: 'yes', seen: 'x' } } };
 // a profile's checks that are answered full, partly or no (the rest are yes or no), read from the page
 const IND_THREE = [...require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'tools', 'website-scorer', 'index.html'), 'utf8').match(/const IND_CHECKS = \{[\s\S]*?\n\};/)[0].matchAll(/\["([a-z_]+)",\d+,3,/g)].map((m) => m[1]);
+const IND_ALL = [...require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'tools', 'website-scorer', 'index.html'), 'utf8').match(/const IND_CHECKS = \{[\s\S]*?\n\};/)[0].matchAll(/\["([a-z_]+)",\d+,\d,/g)].map((m) => m[1]);
 const LI = 'Evaluate LinkedIn presence for a financial advisory firm.';
 // LinkedIn as a visitor who is not signed in sees it: the page and its followers, and the posts hidden
 const LINKED = JSON.stringify({ firm_name: 'Smith Wealth Management', linkedin_url: 'https://www.linkedin.com/company/smith-wealth', summary: 'A page with a modest following.', pros: ['a'], cons: ['b'],
@@ -736,8 +737,8 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     await page.route(/\/score\/lead\.php/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
     await page.route(/ria-scorer\.[a-z-]+\.workers\.dev/, async (route) => {
       const body = JSON.parse(route.request().postData() || '{}'); sent.push(body);
-      const props = body.output_config.format.schema.properties.checks.properties, checks = {};
-      Object.keys(props).forEach((id) => { checks[id] = { a: IND_THREE.includes(id) ? 'full' : 'yes', seen: 'x' }; });
+      // the answers come as a list, one a check (a shape with a property a check was refused by the reading service)
+      const checks = [...IND_ALL.map((id) => ({ id, a: IND_THREE.includes(id) ? 'full' : 'yes', seen: 'x' })), { id: 'made_up', a: 'yes', seen: 'x' }];
       return route.fulfill(says(JSON.stringify({ person_name: 'Jordan Example, CFP', headline: 'Retirement income for physicians', location: 'Austin, TX', linkedin_url: 'www.linkedin.com/in/jordan-example (LinkedIn)',
         role_detected: 'dual', role_evidence: 'Series 7 and 66 are both listed.', designations: ['CFP', 'Series 66'], checks,
         compliance_flags: [{ kind: 'performance', text: 'A post cites a 14% return, which the compliance officer may want to review. <img src=x onerror="window.__hit=1">' }],
@@ -760,7 +761,7 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     await page.waitForSelector('#screen-results:not(.hidden)', { timeout: 20000 });
     await page.waitForTimeout(600);
     const one = sent[0] || { messages: [{ content: [] }] }, parts = one.messages[0].content;
-    check(at + 'the relay is sent the instructions and the PDF, with no search, at the size it allows', sent.length === 1 && one.max_tokens === 8000 && one.tools === undefined && parts.length === 2 && parts[0].text.startsWith('Score a financial professional\'s LinkedIn profile for Spatacco Analytics.') && parts[0].text.length < 30000 && parts[1].type === 'document' && parts[1].source.data.startsWith('JVBERi0'));
+    check(at + 'the relay is sent the instructions and the PDF, with no search, at the size it allows', sent.length === 1 && one.max_tokens === 8000 && one.tools === undefined && parts.length === 2 && parts[0].text.startsWith('Score a financial professional\'s LinkedIn profile for Spatacco Analytics.') && parts[0].text.length < 30000 && parts[1].type === 'document' && parts[1].source.data.startsWith('JVBERi0') && one.output_config.format.schema.properties.checks.type === 'array' && JSON.stringify(one.output_config.format.schema).length < 1500);
     const res = await page.evaluate(() => ({ name: document.getElementById('res-firm-name').textContent, num: document.getElementById('score-big-num').textContent, part: document.getElementById('score-part').textContent, held: document.getElementById('score-held').textContent, role: document.getElementById('score-role').textContent,
       scope: document.getElementById('res-scope-label').textContent, again: document.getElementById('btn-restart').textContent, hit: window.__hit === 1, wide: document.documentElement.scrollWidth <= innerWidth }));
     // every check a yes with the PDF and the posts given: 87 points to be had less the red flag's six, a serious flag
