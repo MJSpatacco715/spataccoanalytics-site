@@ -196,7 +196,11 @@ lives and says which pieces are not in this repo yet.
   bio, his line "When I recommend something, it is because I have built it or
   worked with it.", which he changed the same night from "or run it"), Who We
   Serve (nine, in his order), What to Expect (six cards, three
-  across, stacked on a phone) and the closing band. Its wording is his and is
+  across, stacked on a phone) and the closing band. The bio's career
+  paragraph is the short one: he found the section "a bit verbose. more than a
+  page/scroll" (2026-12-04) and, of four ways to shorten it, chose the
+  condensed paragraph (Boenning & Scattergood, CFG, Bancroft, Gladstone; the
+  step-by-step and two firms left out). Its wording is his and is
   not edited here; no "team" language. His picture is a drawing on white
   (`site/img/mike-spatacco-founder.webp`, `-2x.webp`, `.jpg`, each tag with
   `?v=`), shown whole, never cropped to a circle, on a white card inside a cyan
