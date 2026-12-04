@@ -234,7 +234,9 @@ def load_updates(out: Path) -> list[dict]:
 
 
 def update(u: dict) -> str:
-    paras = "".join(f"<p>{esc(x.strip())}</p>" for x in re.split(r"\n\s*\n", u["body"]) if x.strip())
+    # a paragraph's own line breaks are kept (a short list, one item a line)
+    paras = "".join("<p>" + "<br>".join(esc(l.strip()) for l in x.strip().split("\n")) + "</p>"
+                    for x in re.split(r"\n\s*\n", u["body"]) if x.strip())
     img = f'<img class="in-up-img" src="{esc(u["image"])}" alt="" loading="lazy">' if u["image"] else ""
     link = (f'<p><a class="in-link" href="{esc(u["linkedin_url"])}" target="_blank" rel="noopener">View on LinkedIn &rarr;</a></p>'
             if u["linkedin_url"] else "")
