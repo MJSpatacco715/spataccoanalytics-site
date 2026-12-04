@@ -1191,6 +1191,26 @@ lives and says which pieces are not in this repo yet.
   pictures, so there Visual Design takes the rate of the rest.
   Still to build: his private master document of each score in TaccoBox (each
   check's answer, where it was seen, the pictures, what is queued for him).
+- The scorer scores a person too (Individual mode, the owner, 2026-12-03 and 12-04: "lets get the linkedin
+  individual scorer up and running", with the page and the relay change written out). The form opens on a switch, A
+  firm or A person's LinkedIn; `?mode=individual` opens it on the person (the Tools page's card links so). LinkedIn
+  shows a profile only to a reader who is signed in, so nothing is fetched: the visitor gives the PDF LinkedIn makes
+  of the profile (Save to PDF), and may add a screenshot of its top and paste its recent posts and recommendations.
+  It is scored as a firm is: fixed checks the reading only answers (`IND_CHECKS`, his, approved 2026-12-03; their
+  wording is in `indPrompt`: change one and change the other), added up by the page (`tallyIndividual`). Profile 40,
+  Credibility 35, Presence 25. What was not given comes off the maximum and is said ("Scored out of 87. Adding ...
+  would score 13 more of the 100."), never scaled up. A profile has three serious red flags (testimonials,
+  performance claims, promissory language): one holds the rating at Adequate, as for a firm, and none is called a
+  violation. The capacity chosen (RIA, broker-dealer, dual) is set beside the one the profile reads as when they
+  differ; it changes no points. The relay takes it as a sixth request (`profile` in `worker/ria-scorer.js`: one PDF,
+  first, up to two pictures, no search, the answer in the page's own shape), counted on `PROFILES_PER_DAY` (8), and
+  keeps none of it. The owner's record and the lead keep the score, the name and address on the profile, the
+  capacity, what was given, and the flags BY KIND ALONE: never the profile's words (`lead_flags`, `lead_profile` in
+  `site/lib/leads.php`; scope `individual`). The privacy page says so, in his words. On a phone the switch is one
+  slim row and what it added above the box came out of the gaps: the firm's box and button still end on the first
+  screen at 390 by 664. In the light version the browser's own list of capacities is dark on white, written out.
+  `tests/scorer_browser.cjs` (the relay stood in for), `tests/worker_test.mjs`, `tests/run_test.sh`. Not yet measured
+  on real profiles: no run has been made through the live relay.
 - The owner's CRM reads resumes through the relay with a token. The owner,
   2026-11-30: keep "the CRM resume reader on the relay, with a token". The
   CRM's server sends the `READER_TOKEN` secret in `X-Reader-Token`

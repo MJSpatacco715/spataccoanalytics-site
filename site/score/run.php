@@ -58,7 +58,7 @@ $event = [
     'kind' => $kind,
     'run' => $run,
     'typed' => lead_text($in['typed'] ?? '', 200),
-    'scope' => in_array($scope, ['both', 'website', 'linkedin'], true) ? $scope : '',
+    'scope' => in_array($scope, ['both', 'website', 'linkedin', 'individual'], true) ? $scope : '',
 ];
 
 if ($kind === 'lookup') {
@@ -99,7 +99,8 @@ if ($kind === 'lookup') {
     }
     $event['website'] = lead_url($in['website'] ?? '');
     $event['linkedin'] = lead_url($in['linkedin'] ?? '');
-    $event['found'] = lead_text($in['found'] ?? '', 8) === 'lookup' ? 'lookup' : 'typed';
+    $found = lead_text($in['found'] ?? '', 8);
+    $event['found'] = in_array($found, ['lookup', 'profile'], true) ? $found : 'typed';
     $event['firm_scored'] = lead_text($in['firm_scored'] ?? '', 160);
     $event['score'] = $whole($in['score'] ?? null);
     $event['score_max'] = $whole($in['score_max'] ?? null);
@@ -151,7 +152,7 @@ if ($kind === 'score' && !$event['known']) {
                 'Firm:     ' . ($event['firm_scored'] !== '' ? $event['firm_scored'] : '(not named)'),
                 ...lead_profile_lines($event['profile']),
                 'Typed:    ' . ($event['typed'] !== '' ? $event['typed'] : '(the address itself)'),
-                'Found by: ' . ($event['found'] === 'lookup' ? 'firm-name lookup, then chosen from the matches' : 'the address as typed'),
+                'Found by: ' . ($event['found'] === 'lookup' ? 'firm-name lookup, then chosen from the matches' : ($event['found'] === 'profile' ? "a person's LinkedIn profile, from its PDF" : 'the address as typed')),
                 'Score:    ' . $scoreLine,
                 'Arrived:  ' . ($via !== '' ? $via : 'direct'),
                 'When:     ' . $event['at'],

@@ -35,6 +35,21 @@ for (const [name, req, kind] of [['website score', score, 'score'], ['LinkedIn s
   const a = admit(req);
   check(name + ' is passed on', !a.error && a.rule.kind === kind);
 }
+// --- one person's LinkedIn profile (Individual mode): its PDF, and a picture or two of its top
+const profileStart = lift(scorer, /return `(Score a financial professional's LinkedIn profile for Spatacco Analytics\.)/);
+const profileWords = profileStart + '\n\n' + lift(scorer, /(You are reading one person's LinkedIn profile:[\s\S]*?)\$\{clean \? "\\n\\n<pasted>/) + '\n\n<pasted>\n' + 'p'.repeat(15000) + '\n</pasted>';
+const pdf = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBERi0xLjcK' } };
+const profile = { model: 'claude-sonnet-5-5', max_tokens: 8000, output_config: { effort: 'medium', format: { type: 'json_schema', schema: { type: 'object' } } }, messages: user([{ type: 'text', text: profileWords }, pdf]) };
+const withPics = (...rest) => ({ ...profile, messages: user([{ type: 'text', text: profileWords }, ...rest]) });
+check('a profile with its PDF is passed on, at the length and size the page asks for', !admit(profile).error && admit(profile).rule.kind === 'profile' && admit(profile).rule.allowance === 'PROFILES_PER_DAY' && /max_tokens: 8000,\s*\n\s*output_config: \{ effort:"medium", format:\{ type:"json_schema", schema:IND_SCHEMA \} \}/.test(scorer));
+check('a profile with its PDF and a screenshot is passed on, the file and the format with it', (() => { const a = admit(withPics(pdf, photo)); return !a.error && a.body.messages[0].content[1].type === 'document' && a.body.output_config.format.type === 'json_schema' && a.body.tools === undefined; })());
+check('a profile may carry two pictures', !admit(withPics(pdf, photo, photo)).error);
+for (const [why, req] of [['no PDF', withPics()], ['words alone', { ...profile, messages: user(profileWords) }], ['a picture and no PDF', withPics(photo)], ['two PDFs', withPics(pdf, pdf)], ['its PDF after a picture', withPics(photo, pdf)], ['three pictures', withPics(pdf, photo, photo, photo)],
+  ['a file that is not a PDF', withPics({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'AAAA' } })], ['a file from an address', withPics({ type: 'document', source: { type: 'url', url: 'https://example.com/a.pdf' } })],
+  ['a search', { ...profile, tools: SEARCH }], ['more output than it needs', { ...profile, max_tokens: 8001 }], ['far more words than it sends', withPics(pdf).messages && { ...profile, messages: user([{ type: 'text', text: profileWords + 'x'.repeat(20000) }, pdf]) }],
+  ['a second message', { ...profile, messages: [...profile.messages, { role: 'assistant', content: 'x' }, { role: 'user', content: 'more' }] }]]) {
+  check('a profile with ' + why + ' is refused', !!admit(req).error);
+}
 check('a carried-on search is not counted twice', admit(paused).counted === false && admit(score).counted === true);
 check('the body sent on holds only checked parts', JSON.stringify(Object.keys(admit({ ...score }).body).sort()) === '["max_tokens","messages","model","output_config","tools"]');
 

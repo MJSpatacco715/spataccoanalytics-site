@@ -151,6 +151,7 @@ Workers & Pages > `ria-scorer` > Settings > Variables and Secrets.
 | `SCORES_PER_DAY` | Per visitor: website scores, and LinkedIn scores, each. | 8 |
 | `LOOKUPS_PER_DAY` | Per visitor: a firm's name looked up for its website (the scorer's "Is this the right one?"). | 8 |
 | `RESUMES_PER_DAY` | Per visitor: resume reads. | 4 |
+| `PROFILES_PER_DAY` | Per visitor: LinkedIn profiles scored in the scorer's Individual mode (one PDF, up to two pictures, no search). | 8 |
 | `READER_TOKEN` | Secret. Opens the CRM's resume reader door. | door shut |
 | `READER_PER_DAY` | Resumes read through the CRM's door in a day. | 60 |
 | `DAILY_TOTAL` | All visitors together, every kind. Also set in `worker/wrangler.jsonc`, which wins over a value typed into Cloudflare. | 300 |
