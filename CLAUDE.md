@@ -230,6 +230,8 @@ lives and says which pieces are not in this repo yet.
   and Who We Are follows it, opening on the paragraph that stood under the headline.
   The bio's career paragraph came out the same day, since the seats above it say the same (the owner: "cut the
   career paragraph from the bio").
+  What to Expect is headed "How an engagement works." (it read "How every engagement works."; the owner, 2026-12-04:
+  "remove every").
   `tests/pages_test.sh`.
 - The Tools page opens on its tools (the owner, 2026-11-26: "on the tools page
   the meat is too buried. I need tiles or chips that fit with the overall
