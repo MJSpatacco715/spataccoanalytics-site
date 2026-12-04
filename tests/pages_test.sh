@@ -106,6 +106,9 @@ check "the approach page has the argument and the four steps in full" 'f="$site/
 # The owner's brief, 2026-12-03: new copy word for word, the founder and his picture, and nothing of the old page
 # ("Remove all old About copy, including the DeVoe deal-count stat and any \"team\" language").
 check "the about page has the founder, who we serve and what to expect, and none of the old page" 'f="$site/about/index.html"; grep -q "<h1>Built by someone <em>who&rsquo;s been in your seat.</em></h1>" "$f" && grep -q "<h2 class=\"founder-name\">Michael J. Spatacco</h2>" "$f" && [ "$(grep -o "<li class=\"client-tag\">" "$f" | wc -l)" = 9 ] && [ "$(sed -n "/<ol class=\"expect/,/<\/ol>/p" "$f" | grep -c "<li><h3>")" = 6 ] && grep -q "When I recommend something, it is because I have built it or worked with it." "$f" && grep -q "<a href=\"/films/\">See what&rsquo;s on Mike&rsquo;s list</a>" "$f" && [ -s "$dist/films/index.html" ] && ! grep -qiE "DeVoe|hero-stat|Microsoft 365|our team|mailto:" "$f"'
+# The owner, 2026-12-04: "set the hook, then show them who i am ... the seats i've been in... THEN transition to the
+# products/offerings".
+check "the about page runs hook, the seats, the founder, then the firm and what it offers" 'f="$site/about/index.html"; [ "$(grep -n -o "<h1>Built by\|class=\"ab-seats\"\|id=\"founder\"\|>Who We Are<\|We fix the CRM you already pay for\|>Who We Serve<" "$f" | cut -d: -f2 | tr "\n" "|")" = "<h1>Built by|class=\"ab-seats\"|id=\"founder\"|>Who We Are<|We fix the CRM you already pay for|>Who We Serve<|" ] && [ "$(sed -n "/<ul class=\"ab-seats\"/,/<\/ul>/p" "$f" | grep -c "<li><b>")" = 5 ]'
 if node -e "require('playwright')" 2>/dev/null; then
   seen=$(node -e '
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path"); const root = process.argv[1];
