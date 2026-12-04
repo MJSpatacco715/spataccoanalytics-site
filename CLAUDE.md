@@ -1214,8 +1214,12 @@ lives and says which pieces are not in this repo yet.
   The first cut asked for a property a check, and the first real run through the live relay was refused by the
   reading service ("The compiled grammar is too large"): no stubbed test could have seen it. After any change to
   what the reading is asked for, send one made-up profile through the real relay. One was, 2026-12-04: read in 15
-  seconds, all thirty-one checks answered, a planted return figure flagged. It has not been measured for steadiness
-  on real profiles, run against run, as the firm scores were.
+  seconds, all thirty-one checks answered, a planted return figure flagged. Measured on the owner's own profile PDF the
+  same day (no screenshot, no posts, so out of 68): five runs gave 34 to 40 and two ratings. What moved: h_niche, h_contact (a
+  website in the About text), a 2003 sales figure flagged as a performance claim, and other flags invented from past
+  licences. Their wording was tightened (only the Contact block counts; the headline or the About's first two sentences;
+  a person's own career results are no performance claim; a past role or licence is no flag) and nine more runs gave 42
+  to 43, the last four identical. One profile only: the screenshot and posts checks are still unmeasured on a real one.
 - The owner's CRM reads resumes through the relay with a token. The owner,
   2026-11-30: keep "the CRM resume reader on the relay, with a token". The
   CRM's server sends the `READER_TOKEN` secret in `X-Reader-Token`
