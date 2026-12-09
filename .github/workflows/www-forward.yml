@@ -1,0 +1,64 @@
+# Forwards every www address to the bare domain at Cloudflare, before the host sees it (worker/www-forward). It
+# first tries a Cloudflare redirect rule, which needs no Worker; where the token may not edit rules it deploys the
+# small Worker on the www route instead. Needs the CLOUDFLARE_API_TOKEN secret and does nothing without it.
+name: www-forward
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - worker/www-forward/**
+      - .github/workflows/www-forward.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: www-forward
+  cancel-in-progress: false
+
+jobs:
+  forward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: A redirect rule, where the token may write one
+        id: rule
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No CLOUDFLARE_API_TOKEN secret: nothing done."; echo "done=skip" >> "$GITHUB_OUTPUT"; exit 0; fi
+          api=https://api.cloudflare.com/client/v4
+          cf() { curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          zone=$(cf "$api/zones?name=spataccoanalytics.com" | jq -r '.result[0].id // empty')
+          if [ -z "$zone" ]; then echo "The token cannot read the zone: trying the Worker."; exit 0; fi
+          echo "::add-mask::$zone"
+          rule='{"action":"redirect","description":"www to bare","expression":"(http.host eq \"www.spataccoanalytics.com\")","action_parameters":{"from_value":{"status_code":301,"preserve_query_string":true,"target_url":{"expression":"concat(\"https://spataccoanalytics.com\", http.request.uri.path)"}}}}'
+          have=$(cf "$api/zones/$zone/rulesets/phases/http_request_dynamic_redirect/entrypoint")
+          if echo "$have" | jq -e '.success and ([.result.rules[]? | select(.description == "www to bare")] | length > 0)' >/dev/null; then echo "The rule is already there."; echo "done=rule" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if echo "$have" | jq -e '.success' >/dev/null; then
+            id=$(echo "$have" | jq -r '.result.id'); out=$(cf -X POST "$api/zones/$zone/rulesets/$id/rules" -d "$rule")
+          else
+            out=$(cf -X PUT "$api/zones/$zone/rulesets/phases/http_request_dynamic_redirect/entrypoint" -d "{\"rules\":[$rule]}")
+          fi
+          if echo "$out" | jq -e '.success' >/dev/null; then echo "Redirect rule written."; echo "done=rule" >> "$GITHUB_OUTPUT"; else echo "No redirect rule: $(echo "$out" | jq -c '[.errors[]?.message]')"; echo "Trying the Worker."; fi
+      - uses: actions/setup-node@v4
+        if: steps.rule.outputs.done == ''
+        with:
+          node-version: 22
+      - name: The Worker on the www route
+        if: steps.rule.outputs.done == ''
+        working-directory: worker/www-forward
+        run: npx --yes wrangler@4 deploy
+      - name: Ask www
+        if: steps.rule.outputs.done != 'skip'
+        run: |
+          sleep 20; bad=0
+          for p in / /index.html /sitemap.xml /robots.txt /services/; do
+            got=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "https://www.spataccoanalytics.com$p")
+            echo "$p -> $got"; [ "$got" = "301 https://spataccoanalytics.com$p" ] || bad=1
+          done
+          exit $bad

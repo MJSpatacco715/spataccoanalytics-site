@@ -461,6 +461,12 @@ lives and says which pieces are not in this repo yet.
   loads first and the pages last (`scripts/remote_deploy.sh`,
   `tests/remote_deploy_test.sh`), so no page names an address before its file
   is there. Keep that order.
+- Every www address is forwarded at Cloudflare, before the host sees it (`worker/www-forward`,
+  `.github/workflows/www-forward.yml`: a redirect rule where the deploy token may write one, else a small Worker on
+  the www route). The site's own rule forwards pages, but the host hands out a file asked for by name itself, so on www
+  `/index.html`, `/sitemap.xml` and `/robots.txt` still answered as live pages, and a week after the forward Google
+  still chose www as the home page's canonical (the owner's Search Console, 2026-12-08; asked to add the rule
+  himself: "can you do this / any of this for me?"). The workflow ends by asking five www addresses for a 301.
 - An NFL tool's page opens on the tool. The owner, 2026-11-28, of the Lines
   Tracker's page, which put a tall headline, the Sports Desk tabs and a bar
   with "Open full screen" above a frame that began below the first screen:
