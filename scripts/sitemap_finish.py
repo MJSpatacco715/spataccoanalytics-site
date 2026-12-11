@@ -60,6 +60,10 @@ def sources(u: str, site: Path, posts: Path) -> list[Path]:
     m = re.fullmatch(r"/insights/([^/]+)/", u)
     if m:
         return [p for p in posts.glob("*.json") if p.stem.endswith(m.group(1))]
+    import json as _json
+    for a in sorted((site.parent / "content" / "answers").glob("*.json")):   # an answer page is built from its own file
+        if _json.loads(a.read_text(encoding="utf-8")).get("path") == u:
+            return [a]
     f = site / u.strip("/") / "index.html"
     return [f] if f.is_file() else [g for g in [site / u.strip("/") / "index.php"] if g.is_file()]
 

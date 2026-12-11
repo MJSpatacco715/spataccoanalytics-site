@@ -473,6 +473,10 @@ def main() -> None:
     import build_insights
     posts = build_insights.build(out, Path(a.posts))
     print(f"built {out}: {posts} insights post(s)")
+    import build_answers
+    answers = build_answers.build(out, ROOT / "content" / "answers", linkedin=json.loads((ROOT / "content" / "site.json").read_text()).get("linkedin_url") or "")
+    if answers:
+        print(f"built {out}: {answers} answer page(s)")
     import build_films
     lists = build_films.build(out, Path(a.site), Path(a.films))
     if lists:

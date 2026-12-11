@@ -81,6 +81,8 @@ jobs:
 
       - name: The owner's film list builds into a read-only page
         run: bash tests/films_test.sh
+      - name: Answer pages
+        run: bash tests/answers_test.sh
 
       - name: No project price is in the site's files
         run: |

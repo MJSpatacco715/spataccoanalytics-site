@@ -1,0 +1,86 @@
+{
+ "path": "/services/ai-visibility-audit/",
+ "title": "AI Visibility Audit for RIAs and Financial Advisors",
+ "question": "What is an AI visibility audit for an RIA?",
+ "tag": "Website & AI Audit",
+ "summary": "What an AI visibility audit checks, what an RIA gets back, and why Spatacco Analytics ran it on its own firm before offering it to anyone else.",
+ "answer": "An AI visibility audit checks whether assistants such as ChatGPT, Perplexity, Copilot and Google's AI Mode can find your firm, describe it correctly, and name it when a prospect asks for an advisor like you. It puts a fixed set of questions to each assistant, reads your website the way their crawlers do, and ends with a prioritized list of fixes. At Spatacco Analytics it is part of the Website & AI Audit.",
+ "updated": "2026-12-11",
+ "draft": true,
+ "blocks": [
+  {
+   "type": "h",
+   "text": "Why it is a different question from search"
+  },
+  {
+   "type": "p",
+   "text": "A search page shows ten links and lets the reader choose. An assistant writes one answer and names a handful of firms. A firm is either in that answer or it is not, and the assistant may also state facts about the firm, right or wrong, with the same confidence."
+  },
+  {
+   "type": "h",
+   "text": "What the audit checks"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Named or not. A fixed set of questions, some using your firm's name and some describing only what you do and where, put to each assistant, with every answer recorded.",
+    "The facts. What each assistant says about the firm and its people, set against what is true: names, titles, credentials, location, past employers.",
+    "Access. Whether the assistants' crawlers are allowed onto the site, and whether the pages are plain text they can read without running a script.",
+    "Structure. Whether the site tells machines who the firm is, who its people are and what it offers, with one clear address for each service and honest dates on each page.",
+    "Sources. Which outside websites the assistants lean on when they describe you, and which of those are wrong or out of date.",
+    "Who is named instead. The firms that appear in your place, and what they have that you do not."
+   ]
+  },
+  {
+   "type": "h",
+   "text": "We ran it on ourselves first"
+  },
+  {
+   "type": "p",
+   "text": "Before offering this to anyone, we ran it on our own firm in December 2026: twelve questions, four assistants. Spatacco Analytics was named in four of the 48 answers, and every one of the four was a question that used the firm's name or its founder's. For every question that described only the work and the place, other firms were named. We publish that because an audit should start from a number, and because the fixes that follow are being made here, in the open, before we make them for a client."
+  },
+  {
+   "type": "h",
+   "text": "What you get"
+  },
+  {
+   "type": "p",
+   "text": "The Audit Report is a written review of your site, your search presence and your AI visibility, about five pages, with the fixes in priority order. It takes about a week. The fee is credited in full toward a project signed within 30 days."
+  },
+  {
+   "type": "h",
+   "text": "What it is not"
+  },
+  {
+   "type": "p",
+   "text": "Nobody can promise that an assistant will name a firm, and the same question can get different answers on different days. The audit measures where you stand, fixes what is within your control, and measures again. Any change to what your website says goes to your compliance officer, who has final approval."
+  },
+  {
+   "type": "link",
+   "text": "See the Website & AI Audit levels",
+   "url": "/services/"
+  }
+ ],
+ "faq": [
+  {
+   "q": "How is an AI visibility audit different from SEO?",
+   "a": "Search ranks pages. An assistant writes an answer and names a few firms. The groundwork overlaps: a site that can be crawled, accurate facts, clear pages. But an assistant also leans on what other websites say about you, and it can repeat a wrong fact with confidence. The audit checks both."
+  },
+  {
+   "q": "Can you guarantee that ChatGPT will recommend my firm?",
+   "a": "No, and nobody honestly can. Answers vary from one run to the next. What can be done is to measure where you stand, fix what is in your control, and measure again."
+  },
+  {
+   "q": "How long does it take?",
+   "a": "The Audit Report takes about a week."
+  },
+  {
+   "q": "Do we need a new website first?",
+   "a": "Usually not. Most fixes are to what the existing site says about the firm and how it says it, and to what other websites say."
+  },
+  {
+   "q": "Does our compliance officer need to be involved?",
+   "a": "Yes, for anything that changes what your website says. We work to your compliance team's requirements, and your CCO has final approval."
+  }
+ ]
+}
