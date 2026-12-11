@@ -771,9 +771,13 @@ lives and says which pieces are not in this repo yet.
   seat in the About page's words, never in structured data.
   No plain email address in structured data or in `llms.txt` (his ruling: "Keep telephone and point to /contact/"):
   the firm's record has the phone and a `contactPoint` to the Contact page.
-  Decided and not built yet: answer pages, one address each, opening on a two or three sentence answer with a
-  visible updated date, three to start (AI visibility audit for RIAs; CRM data before selling an RIA; Philadelphia
-  and the Main Line), the template first and the copy sent to him before anything is published. A page for a CRM
+  Answer pages are `content/answers/*.json`, built by `scripts/build_answers.py` on the Insights shell: one address
+  each, the question as the headline, a two or three sentence answer first, "Updated <date> · By Michael J.
+  Spatacco", the body, its questions (on the page and as FAQPage data), and a close on the Contact page. Three are
+  written and are DRAFTS (`"draft": true`): AI visibility audit for RIAs, CRM data before selling an RIA, and
+  Philadelphia and the Main Line. A draft is not built, linked or listed; nothing is published until he approves
+  its words ("send me the copy for approval before publishing"), and a published page still needs a way in from
+  Services or the footer, since the home page and the menu do not change unasked. `tests/answers_test.sh`. A page for a CRM
   only where he has done paid work on it. The SEC Marketing Rule page waits and must keep the scorer's line: flags
   for the firm's compliance officer, never a violation. The scorer's own page is parked until his lead capture is
   finished (the hold of 2026-12-04 stands). The whitepaper's findings go up as a page, the PDF may stay gated.
@@ -1314,5 +1318,6 @@ bash tests/pricing_test.sh
 node tests/worker_test.mjs
 bash tests/insights_test.sh
 bash tests/films_test.sh
+bash tests/answers_test.sh
 for f in site/score/lead.php site/score/run.php site/score/feed.php site/contact/submit.php site/lib/leads.php site/services/pricing.php site/C/index.php site/C/log.php site/C/vcard.php site/lib/qr.php site/bank/api.php site/lib/bank.php site/market/feed.php site/lib/market.php; do php -l "$f"; done
 ```

@@ -1,0 +1,77 @@
+{
+ "path": "/philadelphia-main-line/",
+ "title": "CRM and Website Consultant for Financial Advisors: Philadelphia and the Main Line",
+ "question": "Who helps financial advisors near Philadelphia with their CRM and website?",
+ "tag": "Philadelphia & the Main Line",
+ "summary": "Spatacco Analytics, in Bala Cynwyd, PA, fixes CRMs, builds websites and runs website and AI audits for advisors and RIAs around Philadelphia.",
+ "answer": "Spatacco Analytics is a technology and consulting firm in Bala Cynwyd, Pennsylvania, on the Main Line just outside Philadelphia. It fixes CRMs, builds websites and runs website and AI visibility audits for independent financial advisors and RIAs, in the Philadelphia area and across the United States. Its founder, Michael J. Spatacco, spent nearly 20 years in financial services before starting the firm in 2026.",
+ "updated": "2026-12-11",
+ "draft": true,
+ "blocks": [
+  {
+   "type": "h",
+   "text": "What we do"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Website & AI Audit: how your firm shows up on its own site, in search and in AI answers, and what to fix first.",
+    "Website Design: a site built to pass compliance review.",
+    "CRM Diagnostic & Repair: any CRM that can export its data. Salesforce for financial services is our specialty.",
+    "Managed Hosting: hosting, updates and security on flat monthly plans."
+   ]
+  },
+  {
+   "type": "link",
+   "text": "See all four services",
+   "url": "/services/"
+  },
+  {
+   "type": "h",
+   "text": "Who we work with"
+  },
+  {
+   "type": "p",
+   "text": "Independent and hybrid RIAs, owner-operated advisory practices, multi-advisor firms, broker-dealers, insurance advisors, trust companies, PE-backed practices and small business owners."
+  },
+  {
+   "type": "h",
+   "text": "Financial services first"
+  },
+  {
+   "type": "p",
+   "text": "Most technology consultants learn the advisory business from the outside. We started inside it. We know what a books and records requirement asks of a CRM, why compliance review shapes what a website can say, and how a practice actually runs between client meetings."
+  },
+  {
+   "type": "h",
+   "text": "Where we work"
+  },
+  {
+   "type": "p",
+   "text": "We are based in Bala Cynwyd and work with firms along the Main Line, in Center City Philadelphia and in the surrounding counties. Most of the work is done remotely, so a firm anywhere in the United States gets the same service."
+  },
+  {
+   "type": "link",
+   "text": "How an engagement works",
+   "url": "/approach/"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Where is Spatacco Analytics located?",
+   "a": "Bala Cynwyd, Pennsylvania, on the Main Line just outside Philadelphia."
+  },
+  {
+   "q": "Do you only work with firms near Philadelphia?",
+   "a": "No. Most of the work is done remotely, and we work with advisory firms across the United States."
+  },
+  {
+   "q": "Do you work with Salesforce?",
+   "a": "Yes. Salesforce for financial services is our specialty, and we work with any CRM that can export its data."
+  },
+  {
+   "q": "How do we start?",
+   "a": "Send a note through the Contact page, or call or text 484 278 1697. A first conversation costs nothing."
+  }
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "path": "/services/crm-data-before-selling-an-ria/",
+ "title": "Preparing CRM Data Before Selling an RIA",
+ "question": "How should an RIA prepare its CRM data before a sale?",
+ "tag": "CRM Diagnostic & Repair",
+ "summary": "What a buyer asks an RIA's CRM in diligence, where the data usually falls short, and the order to fix it in, well before the firm goes to market.",
+ "answer": "Start well before you go to market. A buyer will ask your CRM who your clients are, what each household pays, how long they have stayed and who at the firm holds each relationship. Clear out the duplicates, fill the gaps, and make the CRM agree with your custodian and billing records, so those questions can be answered on request.",
+ "updated": "2026-12-11",
+ "draft": true,
+ "blocks": [
+  {
+   "type": "h",
+   "text": "What a buyer asks the CRM"
+  },
+  {
+   "type": "list",
+   "items": [
+    "How many clients and households there are, and how they are grouped.",
+    "Revenue by household, and the fee schedule behind it.",
+    "Client ages and how long each has been with the firm.",
+    "Concentration: how much of the revenue sits with the largest relationships.",
+    "Which advisor holds each relationship, and who else at the firm the client knows.",
+    "The next generation: spouses, children and heirs already on record.",
+    "Service history: when each client was last met, and what was done.",
+    "Where clients came from."
+   ]
+  },
+  {
+   "type": "h",
+   "text": "Where the data usually falls short"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Duplicate contacts, and households split across several records.",
+    "Fields left empty, or used differently by each person in the office.",
+    "Fees and assets kept in the custodian's or the billing system only, and not matching the CRM.",
+    "Relationships that live in an advisor's head and not in the record.",
+    "Notes kept in email and spreadsheets, outside the CRM.",
+    "Features the firm pays for and has never switched on."
+   ]
+  },
+  {
+   "type": "h",
+   "text": "The order to fix it in"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Export everything, so you can see what you actually have.",
+    "Reconcile clients, households, assets and fees against the custodian and billing records.",
+    "Merge the duplicates and rebuild the households.",
+    "Fill the fields a buyer will ask about first.",
+    "Record who holds each relationship, and who would hold it next.",
+    "Build the reports a buyer will ask for, and run them before anyone asks.",
+    "Keep it up. A CRM cleaned once and then left drifts back."
+   ]
+  },
+  {
+   "type": "h",
+   "text": "Where we come in"
+  },
+  {
+   "type": "p",
+   "text": "Our CRM Diagnostic finds the data gaps, duplicates, broken components and unused paid features, and ends with a fixed repair quote. It takes one to two weeks. Repair follows from it and takes two to six weeks. We work with any CRM that can export its data, and Salesforce for financial services is our specialty."
+  },
+  {
+   "type": "p",
+   "text": "The firm's founder worked in M&A advisory for wealth management firms, on engagements for RIAs and the firms that buy them, before starting Spatacco Analytics. This page comes from that side of the table."
+  },
+  {
+   "type": "p",
+   "text": "We do not value, broker or advise on the sale of a firm. We get the data ready for the people who do."
+  },
+  {
+   "type": "link",
+   "text": "See the CRM Diagnostic & Repair levels",
+   "url": "/services/"
+  }
+ ],
+ "faq": [
+  {
+   "q": "We are not selling yet. Is this still worth doing?",
+   "a": "Yes. The data a buyer asks for is the same data that runs the practice: who your clients are, what they pay and who looks after them. A CRM that can answer a buyer can answer you."
+  },
+  {
+   "q": "How long does the cleanup take?",
+   "a": "A Diagnostic takes one to two weeks and ends with a fixed repair quote. Repair typically takes two to six weeks. Every project is scoped to the firm before it starts."
+  },
+  {
+   "q": "Which CRMs do you work with?",
+   "a": "If your system can export to a spreadsheet, we can work with it. Our specialty is Salesforce for financial services."
+  },
+  {
+   "q": "Do you advise on the sale itself?",
+   "a": "No. We do not value or broker firms and we do not give legal or M&A advice. We prepare the data."
+  }
+ ]
+}
