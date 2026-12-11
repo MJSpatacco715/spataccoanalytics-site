@@ -461,15 +461,16 @@ lives and says which pieces are not in this repo yet.
   loads first and the pages last (`scripts/remote_deploy.sh`,
   `tests/remote_deploy_test.sh`), so no page names an address before its file
   is there. Keep that order.
-- Every www address is to be forwarded at Cloudflare, before the host sees it, and is NOT yet (2026-12-09). The
-  site's own rule forwards pages, but the host hands out a file asked for by name itself, so on www `/index.html`,
-  `/sitemap.xml` and `/robots.txt` still answer as live pages, and a week after the forward Google still chose www
-  as the home page's canonical (the owner's Search Console, 2026-12-08). Asked to add the Cloudflare rule himself,
-  the owner: "can you do this / any of this for me?" `.github/workflows/www-forward.yml` tries it with the deploy
-  token: a redirect rule, else the small Worker in `worker/www-forward` on the www route. Its first run was refused
-  both ways (the token is Cloudflare's "Edit Cloudflare Workers" one, and may not edit the zone's rules or routes).
-  Until the owner adds the redirect rule in Cloudflare, or gives the token "Workers Routes: Edit" for the zone and
-  the workflow is run again, nothing forwards those three. The workflow ends by asking five www addresses for a 301.
+- Every www address is forwarded at Cloudflare, before the host sees it (the owner's redirect rule "www to bare",
+  2026-12-10: wildcard `http*://www.spataccoanalytics.com/*` to `https://spataccoanalytics.com/${2}`, 301, query
+  kept). The site's own rule forwards pages, but the host hands out a file asked for by name itself, so until then
+  www `/index.html`, `/sitemap.xml` and `/robots.txt` answered as live pages, and Google chose www as the home
+  page's canonical (the owner's Search Console, 2026-12-08). Checked the day it went in: all three, a page with a
+  query and plain http each answer 301 to the bare address. Do not remove the rule. `.github/workflows/www-forward.yml`
+  and `worker/www-forward` were the first try with the deploy token and were refused (that token may not edit the
+  zone's rules or routes): they are not what forwards, and a Worker named `www-forward` sits in the account bound to
+  no route. To check from a session, ask as plain curl or a real browser: the host answers 520 to a script that
+  claims to be a browser.
 - An NFL tool's page opens on the tool. The owner, 2026-11-28, of the Lines
   Tracker's page, which put a tall headline, the Sports Desk tabs and a bar
   with "Open full screen" above a frame that began below the first screen:
