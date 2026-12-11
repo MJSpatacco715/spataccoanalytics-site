@@ -11,7 +11,7 @@ $source = qr_source($_GET['s'] ?? null);
 qr_keep('scan', $source);
 $src = htmlspecialchars($source, ENT_QUOTES, 'UTF-8');
 // A booking page, when the owner has one (Microsoft Bookings): then the third button opens to Book a Call and Email Me.
-const QR_BOOKING_URL = '';
+const QR_BOOKING_URL = 'https://bookings.cloud.microsoft/book/SpataccoAnalytics1%40spataccoanalytics.com/';
 ?><!DOCTYPE html>
 <html lang="en">
 <head>

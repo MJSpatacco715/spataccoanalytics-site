@@ -820,9 +820,15 @@ lives and says which pieces are not in this repo yet.
   the owner chose files like the scorer's and to see the counts inside
   TaccoBox, so `score/feed.php` hands the lines to the CRM with its token
   (`qr` in its answer) and there is no stats page on this site.
-  "Book a Call" is not on the page yet: set `QR_BOOKING_URL` in `C/index.php`
-  to the owner's Microsoft Bookings address and the third button opens to Book
-  a Call and Email Me. The email address is put together by script; no plain
+  The third button opens to Book a Call and Email Me: `QR_BOOKING_URL` in
+  `C/index.php` is the owner's Microsoft Bookings page, its `@` written `%40`
+  so no address is written in the page (the owner, 2026-12-10,
+  asked where it goes: "Card page and Contact page"), and the Contact page's
+  note under the form reads Call or text, or book a call, to the same address.
+  The booking page is his to make public in Bookings before this goes live:
+  while it is open only to his organization a visitor meets a Microsoft
+  sign-in. An empty `QR_BOOKING_URL` puts Email Me back on its own; change the
+  Contact page with it. The email address is put together by script; no plain
   `mailto:` and no tracker of anyone else is on the page. `tests/qr_test.sh`.
 - Printed material points at `/score/`, never at the scorer's own address.
   If the scorer moves, change `site/score/index.html`, not the print.
