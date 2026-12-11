@@ -478,6 +478,9 @@ def main() -> None:
     if lists:
         print(f"built {out}: Mike's movie list, {lists} list(s)")
     print(f"built {out}: breadcrumbs on {breadcrumbs(out)} page(s)")
+    import sitemap_finish
+    kept, dated = sitemap_finish.finish(out, Path(a.site), Path(a.posts))
+    print(f"built {out}: sitemap lists {kept} page(s), {dated} with the date it last changed")
     print(f"built {out}: {len(tools)} cards on tools/index.html, {len(tools)} tool pages, {len(apps)} running live")
 
 

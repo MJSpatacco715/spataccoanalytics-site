@@ -44,6 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0   # the sitemap dates each page from its history (scripts/sitemap_finish.py)
 
       - name: Decide whether to run
         id: gate
@@ -128,6 +129,8 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         run: |
           python scripts/build_site.py --site site --out dist --live build/live
+          # Every page on the sitemap says the day it last changed, or the publish stops.
+          [ "$(grep -c "<lastmod>" dist/sitemap.xml)" = "$(grep -c "<loc>" dist/sitemap.xml)" ] || { echo "::error::a sitemap page has no date"; exit 1; }
           python scripts/validate_showcase.py --html dist/tools/football
           if grep -rlE 'sgcaptcha|/cdn-cgi/' dist --include=*.html; then
             echo "::error::A page holds a bot-check or CDN artifact; refusing to deploy it."; exit 1

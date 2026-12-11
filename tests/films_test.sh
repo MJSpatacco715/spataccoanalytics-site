@@ -13,7 +13,7 @@ check "with no list there is no page, and the sitemap does not name one" '[ ! -e
 
 python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/out" --films "$here/tests/fixtures/films" >/dev/null
 p="$t/out/films/index.html"
-check "the page is built at /films/ and listed for search engines" '[ -s "$p" ] && grep -q "<loc>https://spataccoanalytics.com/films/</loc>" "$t/out/sitemap.xml"'
+check "the page is built at /films/, indexable, and off the sitemap that puts the firm forward (the owner, 2026-12-11)" '[ -s "$p" ] && ! grep -q "/films/" "$t/out/sitemap.xml" && ! grep -q "content=\"noindex" "$p"'
 check "each list says how many of how many were watched, with a bar" 'grep -q "<b>5 of 100</b> watched" "$p" && grep -q "<b>2 of 97</b> watched" "$p" && [ "$(grep -o "role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"[0-9]*\" aria-valuenow=\"[0-9]*\" aria-label=\"[0-9]" "$p" | wc -l)" = 2 ] && grep -q "aria-valuenow=\"5\"" "$p"'
 check "every film of each tracker is listed, watched or to watch, and the ones watched are the ones in the file" '[ "$(grep -o "<li[^>]*><span class=\"fl-n\">" "$p" | wc -l)" = 197 ] && [ "$(grep -o "<li class=\"w\" data-id=\"[0-9]*\">" "$p" | wc -l)" = 7 ] && grep -q "<li class=\"w\" data-id=\"1\"><span class=\"fl-n\">#1</span><span class=\"fl-t\">Citizen Kane</span>" "$p" && grep -q "<li data-id=\"4\"><span class=\"fl-n\">#4</span>" "$p"'
 check "the filter offers All, Watched and Still to watch" 'grep -q "data-show=\"a\" aria-pressed=\"true\">All<" "$p" && grep -q ">Watched</button>" "$p" && grep -q ">Still to watch</button>" "$p"'

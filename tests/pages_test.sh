@@ -714,4 +714,36 @@ check "the Tools page says Individual mode is there, and its link opens it" 'gre
 check "no long dash on the home page or the two new pages" '! grep -lE "&mdash;|"$'"'"'\xe2\x80\x94'"'"' "$home" "$site/approach/index.html" "$site/about/index.html"'
 check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site/approach/index.html" "$site/about/index.html"'
 
+# What search engines and AI assistants are given (the owner, 2026-12-11): the firm's pages only, each with the day
+# it last changed; the film lists and the sports tools are built, linked and indexable, and not on the list.
+sm="$dist/sitemap.xml"
+check "the sitemap given to search engines lists the firm's twelve pages and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = 12 ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
+check "a hobby page off the list is still built, still has its breadcrumb and is not marked noindex" 'for f in films tools/afi-tracker tools/oscar-tracker tools/card-evaluator tools/cricket-explainer tools/curling-explainer; do [ -s "$dist/$f/index.html" ] && grep -q BreadcrumbList "$dist/$f/index.html" && ! grep -q "name=\"robots\" content=\"noindex" "$dist/$f/index.html" || exit 1; done'
+if [ "$(git -C "$here" rev-parse --is-shallow-repository 2>/dev/null)" = false ]; then
+  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = 12 ]'
+else
+  check "with no history at hand no date is written: none beats a wrong one" '! grep -q "<lastmod>" "$sm"'
+fi
+check "a change to a shared file version alone does not move a page date" 'python3 - "$here" <<'"'"'PY'"'"'
+import sys; sys.path.insert(0, sys.argv[1] + "/scripts")
+import sitemap_finish as s
+a = "<link href=\"/css/shared.css?v=11111111\">"; b = "<link href=\"/css/shared.css?v=22222222\">"
+sys.exit(0 if s.VERSION.sub("", a) == s.VERSION.sub("", b) and s.VERSION.sub("", a) != s.VERSION.sub("", a + "x") else 1)
+PY'
+check "the firm names its founder, the About page names him as that person, and neither gives a plain email" 'python3 - "$dist" <<'"'"'PY'"'"'
+import json, re, sys
+d = sys.argv[1]
+def lds(f): return [json.loads(x) for x in re.findall(r"<script type=\"application/ld\+json\">(.*?)</script>", open(d + f).read(), re.S)]
+org = [o for j in lds("/index.html") for o in j.get("@graph", []) if o.get("@type") == "ProfessionalService"][0]
+me = [j for j in lds("/about/index.html") if j.get("@type") == "AboutPage"][0]["mainEntity"]
+art = [j for j in lds("/insights/most-firms-dont-need-more-software/index.html") if j.get("@type") == "Article"][0]
+fid = "https://spataccoanalytics.com/about/#founder"
+ok = org["founder"]["@id"] == fid and org["founder"]["name"] == "Michael J. Spatacco" and me["@id"] == fid and me["name"] == "Michael J. Spatacco"
+ok = ok and art["author"]["@id"] == fid and art["author"]["@type"] == "Person" and "email" not in org and org["contactPoint"]["url"].endswith("/contact/") and org["telephone"]
+blob = json.dumps([org, me, art]) + open(d + "/llms.txt").read()
+ok = ok and "Jr" not in blob and "Gladstone" not in blob and "@spataccoanalytics.com" not in blob
+sys.exit(0 if ok else 1)
+PY'
+check "the About page is titled with who it is about" 'grep -q "<title>About Michael J. Spatacco, Founder &amp; CEO | Spatacco Analytics</title>" "$site/about/index.html"'
+
 if [ "$fails" -eq 0 ]; then echo "$n/$n page checks passed"; else echo "$fails of $n page checks failed"; exit 1; fi

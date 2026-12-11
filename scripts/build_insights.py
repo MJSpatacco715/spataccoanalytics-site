@@ -296,7 +296,7 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
         home = out / "index.html"
         s = home.read_text(encoding="utf-8")
         mark = '"@type":"ProfessionalService",'
-        if mark in s and '"sameAs"' not in s:
+        if mark in s and mark + '"sameAs"' not in s:   # the founder inside it has a sameAs of his own
             home.write_text(s.replace(mark, mark + '"sameAs":[' + json.dumps(linkedin) + '],', 1), encoding="utf-8")
     if not posts:
         return 0
@@ -309,12 +309,14 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
         where = f"{p['date']}-{p['slug']}"
         ld = json.dumps({"@context": "https://schema.org", "@type": "Article", "headline": p["title"], "description": p["summary"],
                          "datePublished": p["date"], "mainEntityOfPage": BASE + p["url"],
-                         "author": {"@id": BASE + "/#organization"}, "publisher": {"@id": BASE + "/#organization"}}, separators=(",", ":"))
+                         "author": {"@type": "Person", "@id": BASE + "/about/#founder", "name": "Michael J. Spatacco",
+                                    "jobTitle": "Founder & CEO", "url": BASE + "/about/"},
+                         "publisher": {"@id": BASE + "/#organization"}}, separators=(",", ":"))
         body = f"""<section class="page-hero">
   <div class="page-hero-inner">
     <div class="page-hero-tag"><a href="/insights/">Insights</a> &middot; {esc(CATEGORIES[p['category']])}</div>
     <h1>{esc(p['title'])}</h1>
-    <p class="page-hero-sub">{long_date(p['date'])}</p>
+    <p class="page-hero-sub">{long_date(p['date'])} &middot; By <a href="/about/" style="color:inherit">Michael J. Spatacco</a></p>
   </div>
 </section>
 <section class="section-light">
