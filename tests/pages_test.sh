@@ -746,4 +746,6 @@ sys.exit(0 if ok else 1)
 PY'
 check "the About page is titled with who it is about" 'grep -q "<title>About Michael J. Spatacco, Founder &amp; CEO | Spatacco Analytics</title>" "$site/about/index.html"'
 
+check "no page, script or text file a visitor is sent spells out the firm email address" '! grep -rlE "[A-Za-z0-9._-]+@spataccoanalytics\.com" "$dist" --include=*.html --include=*.js --include=*.txt --include=*.xml --include=*.css'
+
 if [ "$fails" -eq 0 ]; then echo "$n/$n page checks passed"; else echo "$fails of $n page checks failed"; exit 1; fi

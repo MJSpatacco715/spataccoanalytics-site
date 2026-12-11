@@ -771,6 +771,9 @@ lives and says which pieces are not in this repo yet.
   seat in the About page's words, never in structured data.
   No plain email address in structured data or in `llms.txt` (his ruling: "Keep telephone and point to /contact/"):
   the firm's record has the phone and a `contactPoint` to the Contact page.
+  The same day he had it taken out of the Services page's error message too ("or call or text 484 278 1697" now):
+  no page, script or text file a visitor is sent spells the address out. `site/lib/leads.php` keeps it, on the
+  server, as where notices go.
   Answer pages are `content/answers/*.json`, built by `scripts/build_answers.py` on the Insights shell: one address
   each, the question as the headline, a two or three sentence answer first, "Updated <date> · By Michael J.
   Spatacco", the body, its questions (on the page and as FAQPage data), and a close on the Contact page. Three are
@@ -778,7 +781,8 @@ lives and says which pieces are not in this repo yet.
   Philadelphia and the Main Line. A draft is not built, linked or listed; nothing is published until he approves
   its words ("send me the copy for approval before publishing"), and a published page still needs a way in from
   Services or the footer, since the home page and the menu do not change unasked. `tests/answers_test.sh`. A page for a CRM
-  only where he has done paid work on it. The SEC Marketing Rule page waits and must keep the scorer's line: flags
+  only where he has done paid work on it, which is Salesforce alone (his answer, 2026-12-11: "only salesforce for
+  paid work"): no Wealthbox or Redtail page. The SEC Marketing Rule page waits and must keep the scorer's line: flags
   for the firm's compliance officer, never a violation. The scorer's own page is parked until his lead capture is
   finished (the hold of 2026-12-04 stands). The whitepaper's findings go up as a page, the PDF may stay gated.
 - The FAQ is `site/faq/index.html` (the owner, 2026-12-03: "finish the FAQ page

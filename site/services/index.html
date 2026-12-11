@@ -776,7 +776,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
       else { pending = true; unlocked('pending'); $('sv-ask-form').hidden = true; $('sv-ask-done').hidden = false; }
     }).catch(function (e) {
       btn.disabled = false; btn.textContent = 'Show pricing';
-      fail(e && e.message && e.message.indexOf('Failed') !== 0 ? e.message : 'We could not reach the server. Please try again, or email mike@spataccoanalytics.com.');
+      fail(e && e.message && e.message.indexOf('Failed') !== 0 ? e.message : 'We could not reach the server. Please try again, or call or text 484 278 1697.');
     });
   });
   ['sv-name', 'sv-email', 'sv-firm'].forEach(function (id) {
