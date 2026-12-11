@@ -776,7 +776,7 @@ lives and says which pieces are not in this repo yet.
   server, as where notices go.
   Answer pages are `content/answers/*.json`, built by `scripts/build_answers.py` on the Insights shell: one address
   each, the question as the headline, a two or three sentence answer first, "Updated <date> · By Michael J.
-  Spatacco", the body, its questions (on the page and as FAQPage data), and a close on the Contact page. Three are
+  Spatacco", the body, its questions (on the page and as FAQPage data), and a close on the Contact page. Four are
   written and are DRAFTS (`"draft": true`): AI visibility audit for RIAs, CRM data before selling an RIA, and
   Philadelphia and the Main Line. A draft is not built, linked or listed; nothing is published until he approves
   its words ("send me the copy for approval before publishing"), and a published page still needs a way in from
@@ -784,7 +784,14 @@ lives and says which pieces are not in this repo yet.
   only where he has done paid work on it, which is Salesforce alone (his answer, 2026-12-11: "only salesforce for
   paid work"): no Wealthbox or Redtail page. The SEC Marketing Rule page waits and must keep the scorer's line: flags
   for the firm's compliance officer, never a violation. The scorer's own page is parked until his lead capture is
-  finished (the hold of 2026-12-04 stands). The whitepaper's findings go up as a page, the PDF may stay gated.
+  finished (the hold of 2026-12-04 stands). The whitepaper's findings go up as a page, the PDF may stay gated:
+  "Who Does AI Recommend? The evidence. Whitepaper Volume 1" (his, December 2026, 16 pages, 51 sources) came on
+  2026-12-11, and its findings are a fourth draft, `content/answers/who-does-ai-recommend.json`, in his paper's own
+  words with each figure in a `stat` block and its source card. The PDF itself is NOT in this repository (it is
+  public; the paper is to stay on request) and there is no download gate on the site: the draft offers it through
+  the Contact page. Open before it is published: the BCG citation (a search found its 23% under BCG's retail
+  banking report of December 2026, not under the title the paper gives), and his years in the business, which the
+  paper puts at "more than 17" and the About page at "nearly 20".
 - The FAQ is `site/faq/index.html` (the owner, 2026-12-03: "finish the FAQ page
   and breadcrumbs"): eleven questions, each with its answer in view (nothing to
   press), and the same as FAQPage data. Its answers are his: he marked up a

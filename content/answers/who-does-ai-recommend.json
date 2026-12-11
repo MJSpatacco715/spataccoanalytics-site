@@ -1,0 +1,169 @@
+{
+ "path": "/insights/who-does-ai-recommend/",
+ "title": "Who Does AI Recommend? What Decides Which Advisory Firms Get Named",
+ "question": "Who does AI recommend when someone asks for a financial advisor?",
+ "tag": "Whitepaper · Volume 1",
+ "summary": "Findings from Whitepaper Volume 1: how advisory firms get found, named and described by AI assistants, and what the research says to do first.",
+ "answer": "AI assistants name the firms they can read, match to a specific question, check against evidence, find described by others, and describe accurately. Those five things decide who gets named: eligibility, specificity, evidence, third-party presence and accuracy. The research reviewed for this paper, 51 sources in all, says the inexpensive fundamentals come first.",
+ "updated": "2026-12-11",
+ "draft": true,
+ "blocks": [
+  {
+   "type": "h",
+   "text": "AI is now a first stop for research"
+  },
+  {
+   "type": "stat",
+   "value": "60.8%",
+   "label": "of working-age Americans use generative AI",
+   "source": {
+    "name": "Federal Reserve Bank of St. Louis",
+    "year": "2026",
+    "finding": "60.8% of U.S. adults aged 18 to 64 used generative AI for any purpose in the third quarter of 2026.",
+    "sample": "Generative AI Adoption Tracker, from the Real-Time Population Survey of U.S. adults 18 to 64, quarterly.",
+    "url": "https://fred.stlouisfed.org/data/RPSGENAIUSAGESHAREALL"
+   }
+  },
+  {
+   "type": "stat",
+   "value": "60%",
+   "label": "of U.S. adults read AI summaries in their search results",
+   "source": {
+    "name": "Pew Research Center",
+    "year": "2026",
+    "finding": "60% of U.S. adults say they have read AI summaries at the top of a search result.",
+    "sample": "Americans and AI 2026. Survey of 5,119 U.S. adults, February 17 to 23, 2026.",
+    "url": "https://www.pewresearch.org/internet/2026/06/17/americans-and-ai-2026-chatbots-smart-devices-and-views-on-impact/"
+   }
+  },
+  {
+   "type": "p",
+   "text": "AI has been added in front of search, not swapped in for it. A firm has to be findable in both."
+  },
+  {
+   "type": "h",
+   "text": "For money decisions it is a research layer, not a replacement"
+  },
+  {
+   "type": "stat",
+   "value": "79%",
+   "label": "of Americans have confidence in financial advisors. Fewer than 3 in 10 say the same of AI tools.",
+   "source": {
+    "name": "Gallup with Edward Jones",
+    "year": "2026",
+    "finding": "79% of U.S. adults have at least some confidence in financial advisors' expertise. Fewer than 3 in 10 say that of AI tools.",
+    "sample": "Survey of 5,075 U.S. adults aged 21 and older, March 20 to April 6, 2026.",
+    "url": "https://news.gallup.com/poll/712952/americans-canadians-turn-financial-guidance.aspx"
+   }
+  },
+  {
+   "type": "p",
+   "text": "The prospect who reaches you has often already asked an AI about the decision, and may have asked it about you. The human advisor keeps the trust advantage. The task is to be found and to be described correctly on the way there."
+  },
+  {
+   "type": "h",
+   "text": "In neighboring financial services, AI already changes who gets chosen"
+  },
+  {
+   "type": "stat",
+   "value": "23%",
+   "label": "of European consumers who used AI to research a bank or insurer changed their final provider because of it",
+   "source": {
+    "name": "Boston Consulting Group",
+    "year": "2026",
+    "finding": "Among consumers who used AI to research a bank or insurer, 72% had specific providers named, 47% changed their shortlist and 23% changed their final provider.",
+    "sample": "Survey of 1,414 consumers in six European markets, second quarter of 2026. Banks and insurers, not advisory firms.",
+    "url": "https://www.bcg.com/assets/2026/the-algorithm-makes-the-shortlist.pdf"
+   }
+  },
+  {
+   "type": "p",
+   "text": "No recognized research firm has yet measured how AI answers affect the choice of a financial advisor. This is a neighbor's experience, not a forecast for advisory firms."
+  },
+  {
+   "type": "h",
+   "text": "Five things decide who gets named"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Eligibility: can the machines read you? The practical risk is blocking a crawler by accident, through a security setting or an old robots.txt file.",
+    "Specificity: who, exactly, do you serve? A firm that describes itself as serving everyone gives an assistant nothing to match.",
+    "Evidence: can a claim be checked? Volume produced by a machine is not a substitute for expertise shown by a person.",
+    "Third-party presence: what do others say about you? AI answers lean on what others publish about a firm more than on what the firm publishes about itself.",
+    "Accuracy: is what AI says about you true? Fees, minimums, custodians, services and credentials are exactly the facts an old directory listing can get wrong."
+   ]
+  },
+  {
+   "type": "h",
+   "text": "The fundamentals are the cheapest proven route"
+  },
+  {
+   "type": "stat",
+   "value": "$0.28 to $0.45",
+   "label": "is what directory listings, referrals and search optimization cost advisors per dollar of new revenue. Dedicated AI optimization currently costs $3.45.",
+   "source": {
+    "name": "Kitces Research",
+    "year": "2026",
+    "finding": "Cost to win $1 of new annual revenue: online advisor directories $0.28, client referrals $0.34, search engine optimization $0.45, answer engine optimization $3.45.",
+    "sample": "Kitces Research study on advisor marketing. 506 advisors, fielded March 6 to April 13, 2026. Some of the groups behind these figures are small.",
+    "url": "https://www.kitces.com/wp-content/uploads/2026/08/Kitces-Research-Study-Advisor-Marketing-2026.pdf"
+   }
+  },
+  {
+   "type": "p",
+   "text": "Fix the inexpensive fundamentals before paying for anything sold as AI optimization. The fundamentals are what the AI tools read."
+  },
+  {
+   "type": "h",
+   "text": "A practical sequence"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Confirm access. Check that search and AI crawlers can reach the site.",
+    "Make the firm's facts consistent across the website, Form ADV, directories and business profiles.",
+    "Complete the directory and business listings.",
+    "Say who the firm serves. One clear page for each client type, service and location.",
+    "Add substance that can be checked: named authors, credentials, cited sources and dated updates.",
+    "Build a compliant review program and display reviews with the required disclosures.",
+    "Earn independent mentions.",
+    "Audit monthly and track the source of every inquiry."
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Advisory firms do not market on the same terms as other businesses. Every step has to pass through the firm's compliance review. This page is general information for business owners. It is not legal, compliance, tax or investment advice."
+  },
+  {
+   "type": "h",
+   "text": "The full paper"
+  },
+  {
+   "type": "p",
+   "text": "Whitepaper Volume 1 runs 16 pages with all 51 sources, the economics in full, what to be skeptical of, the compliance boundary and an audit you can run on your own firm. Ask for it through the Contact page."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Is search over?",
+   "a": "No. Most consumers still continue past the AI answer, and Google's AI features run on its ordinary search index. A firm has to be findable in both."
+  },
+  {
+   "q": "Do we need an llms.txt file or AI-specific markup?",
+   "a": "Google says its search does not need them and names them among the things a site owner can ignore."
+  },
+  {
+   "q": "Can anyone guarantee a place in AI answers?",
+   "a": "No platform offers placement, and answers vary from one run to the next."
+  },
+  {
+   "q": "Does AI visibility work have to go through compliance?",
+   "a": "Yes. A statistic or a best claim written to attract an AI citation is still an advertisement, and the firm must be able to support it on demand. Involve your chief compliance officer from the first step."
+  },
+  {
+   "q": "How do I get the full paper?",
+   "a": "Ask through the Contact page and we will send Whitepaper Volume 1."
+  }
+ ]
+}
