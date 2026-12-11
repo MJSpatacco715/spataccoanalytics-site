@@ -788,8 +788,23 @@ lives and says which pieces are not in this repo yet.
   "Who Does AI Recommend? The evidence. Whitepaper Volume 1" (his, December 2026, 16 pages, 51 sources) came on
   2026-12-11, and its findings are a fourth draft, `content/answers/who-does-ai-recommend.json`, in his paper's own
   words with each figure in a `stat` block and its source card. The PDF itself is NOT in this repository (it is
-  public; the paper is to stay on request) and there is no download gate on the site: the draft offers it through
-  the Contact page. Open before it is published: the BCG citation (a search found its 23% under BCG's retail
+  public; the paper is to stay on request). It is handed out by a gate (the owner, 2026-12-11: "build gate (remember
+  this all has to be mind blowingly tech-forward while still feeling and operating the same way(s) they are
+  accustomed to"). What a visitor meets is the form they know (name, work email, firm, on the findings page: a `paper`
+  block, `paper()` in `scripts/build_answers.py`); what is new is round it. The paper's cover stands beside the form
+  and is made out to them as they type ("Prepared for", their name, firm and the date); the copy arrives on the page
+  at once, not by email, and carries the same line on its cover, written in the visitor's browser by the vendored
+  pdf-lib (`site/js/paper.js`, `stamp`; the library is fetched when first needed, and if the line cannot be written
+  the paper is handed over as it is); a reader who comes back is known and not asked twice. On a computer it
+  downloads by itself and the page stays; a phone is not sent a file unasked, so one button hands the ready copy to
+  its share sheet. `site/papers/get.php` keeps the lead in `sa-leads/papers.jsonl`, mails the owner the notice, marks
+  the browser with a cookie signed by a key it makes for itself (`sa-leads/paper-key`; the cookie holds the name and
+  firm, never the email), and gives the PDF only to a marked browser, from `sa-papers/<id>.pdf` one level above the
+  web root. With no PDF there the request is still kept, the notice tells the owner to send it, and the page says it
+  is on its way. The stamp's places (`AT` in `paper.js`) and the cover's (`.an-for`) are measured off that cover:
+  a new edition's cover needs both checked. The cover picture is `site/img/papers/<id>.webp`. A new paper is a line
+  in `PAPERS` in `get.php`, its cover and its PDF on the host. `tests/paper_test.sh`; no test opens a browser on it:
+  after a change, fill the form in a real one and look at the copy's cover. Open before it is published: the BCG citation (a search found its 23% under BCG's retail
   banking report of December 2026, not under the title the paper gives), and his years in the business, which the
   paper puts at "more than 17" and the About page at "nearly 20".
 - The FAQ is `site/faq/index.html` (the owner, 2026-12-03: "finish the FAQ page
@@ -1330,5 +1345,6 @@ node tests/worker_test.mjs
 bash tests/insights_test.sh
 bash tests/films_test.sh
 bash tests/answers_test.sh
-for f in site/score/lead.php site/score/run.php site/score/feed.php site/contact/submit.php site/lib/leads.php site/services/pricing.php site/C/index.php site/C/log.php site/C/vcard.php site/lib/qr.php site/bank/api.php site/lib/bank.php site/market/feed.php site/lib/market.php; do php -l "$f"; done
+bash tests/paper_test.sh
+for f in site/score/lead.php site/score/run.php site/score/feed.php site/contact/submit.php site/papers/get.php site/lib/leads.php site/services/pricing.php site/C/index.php site/C/log.php site/C/vcard.php site/lib/qr.php site/bank/api.php site/lib/bank.php site/market/feed.php site/lib/market.php; do php -l "$f"; done
 ```
