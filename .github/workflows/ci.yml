@@ -83,6 +83,8 @@ jobs:
         run: bash tests/films_test.sh
       - name: Answer pages
         run: bash tests/answers_test.sh
+      - name: Whitepaper gate
+        run: bash tests/paper_test.sh
 
       - name: No project price is in the site's files
         run: |
@@ -99,6 +101,7 @@ jobs:
           php -l site/score/run.php
           php -l site/score/feed.php
           php -l site/contact/submit.php
+          php -l site/papers/get.php
           php -l site/bank/api.php
           php -l site/lib/bank.php
           php -l site/lib/leads.php

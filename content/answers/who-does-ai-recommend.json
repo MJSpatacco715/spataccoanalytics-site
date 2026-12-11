@@ -141,7 +141,15 @@
   },
   {
    "type": "p",
-   "text": "Whitepaper Volume 1 runs 16 pages with all 51 sources, the economics in full, what to be skeptical of, the compliance boundary and an audit you can run on your own firm. Ask for it through the Contact page."
+   "text": "Whitepaper Volume 1 runs 16 pages with all 51 sources, the economics in full, what to be skeptical of, the compliance boundary and an audit you can run on your own firm."
+  },
+  {
+   "type": "paper",
+   "id": "who-does-ai-recommend-v1",
+   "file": "Who-Does-AI-Recommend-Spatacco-Analytics.pdf",
+   "heading": "Get the full paper",
+   "text": "Tell us who it is for. Your copy is made out to you and arrives on this page in a few seconds. There is nothing to wait for in your inbox.",
+   "button": "Get my copy"
   }
  ],
  "faq": [
@@ -163,7 +171,7 @@
   },
   {
    "q": "How do I get the full paper?",
-   "a": "Ask through the Contact page and we will send Whitepaper Volume 1."
+   "a": "Use the form on this page. Your copy of Whitepaper Volume 1 is made out to you and downloads at once."
   }
  ]
 }
