@@ -744,7 +744,7 @@ lives and says which pieces are not in this repo yet.
   delay; About, Tools, Contact, Approach and Insights have titles that say what
   the page does; the Contact page, the scorer and the resume parser carry
   structured data; every tool page with a page of its own has a title, a
-  description, its own canonical address and share tags, and is in the sitemap.
+  description, its own canonical address and share tags (the hobby tools left the sitemap on 2026-12-11, below).
   The phone number, 484 278 1697, is on the Contact page, in the home page's
   structured data and in `llms.txt` (the owner: "add phone number").
   Structured data is not put in the Tools page's head: each NFL tool's page is
@@ -753,6 +753,30 @@ lives and says which pieces are not in this repo yet.
   (he wants one; wording is his to approve), breadcrumbs, and dates in the
   sitemap. Cloudflare keeps `robots.txt`, `sitemap.xml` and `llms.txt` for
   months unless the owner's cache rule bypasses them.
+- Being named by AI assistants is a goal of its own (the owner, 2026-12-11, with a baseline: twelve questions put to
+  ChatGPT, Perplexity, Copilot and Google AI Mode on Dec 9 and 10 named the firm in 4 of 48 answers, all four asked
+  by its name or his; none for a category question; ChatGPT could not find the firm; Google called him "Jr." and
+  still at Gladstone, citing gstoneinc.com, Spokeo, Radaris and Bizapedia, not this site). He means to prove it here
+  before selling it to clients. What is in place:
+  The sitemap is finished by `scripts/sitemap_finish.py`, last in the build: the firm's twelve pages, each with
+  `<lastmod>` from the last commit that changed its own source by more than a `?v=`. The film lists, the sports
+  tools, the two explainers and the card evaluator (`UNLISTED`) are off it and nothing else: still built, linked,
+  with breadcrumbs, and NOT noindex (his ruling: "sitemap removal only. Do not noindex"). IndexNow names only what
+  the sitemap lists, so they are no longer sent to Bing either. A shallow checkout writes no dates; the publish
+  fetches the whole history and stops if a listed page has none, so a page built from a new kind of source needs
+  its source named in `sources()` there.
+  He is one person on every page that names him: `https://spataccoanalytics.com/about/#founder`, "Michael J.
+  Spatacco", Founder & CEO. The firm's record names him as `founder`, the About page's Person carries that id, and
+  an Insights article is his (its `author`, and a byline under its date). No "Jr.", and Gladstone only as a past
+  seat in the About page's words, never in structured data.
+  No plain email address in structured data or in `llms.txt` (his ruling: "Keep telephone and point to /contact/"):
+  the firm's record has the phone and a `contactPoint` to the Contact page.
+  Decided and not built yet: answer pages, one address each, opening on a two or three sentence answer with a
+  visible updated date, three to start (AI visibility audit for RIAs; CRM data before selling an RIA; Philadelphia
+  and the Main Line), the template first and the copy sent to him before anything is published. A page for a CRM
+  only where he has done paid work on it. The SEC Marketing Rule page waits and must keep the scorer's line: flags
+  for the firm's compliance officer, never a violation. The scorer's own page is parked until his lead capture is
+  finished (the hold of 2026-12-04 stands). The whitepaper's findings go up as a page, the PDF may stay gated.
 - The FAQ is `site/faq/index.html` (the owner, 2026-12-03: "finish the FAQ page
   and breadcrumbs"): eleven questions, each with its answer in view (nothing to
   press), and the same as FAQPage data. Its answers are his: he marked up a
