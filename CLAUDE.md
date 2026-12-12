@@ -771,14 +771,22 @@ lives and says which pieces are not in this repo yet.
   seat in the About page's words, never in structured data.
   No plain email address in structured data or in `llms.txt` (his ruling: "Keep telephone and point to /contact/"):
   the firm's record has the phone and a `contactPoint` to the Contact page.
+  The home page says who founded the firm, in view (his brief, 2026-12-12): "Spatacco Analytics was founded in
+  2026 by Michael J. Spatacco, Founder & CEO, after nearly 20 years in financial services.", his name linked to
+  `/about/`, as a second paragraph of Let's Talk (`.contact-founded`). The band's padding came down to pay for
+  part of it; it is still 16px taller at 1255 wide and about 85px on a phone.
   The same day he had it taken out of the Services page's error message too ("or call or text 484 278 1697" now):
   no page, script or text file a visitor is sent spells the address out. `site/lib/leads.php` keeps it, on the
   server, as where notices go.
   Answer pages are `content/answers/*.json`, built by `scripts/build_answers.py` on the Insights shell: one address
   each, the question as the headline, a two or three sentence answer first, "Updated <date> · By Michael J.
-  Spatacco", the body, its questions (on the page and as FAQPage data), and a close on the Contact page. Four are
-  written and are DRAFTS (`"draft": true`): AI visibility audit for RIAs, CRM data before selling an RIA, and
-  Philadelphia and the Main Line. A draft is not built, linked or listed; nothing is published until he approves
+  Spatacco", the body, its questions (on the page and as FAQPage data), and a close on the Contact page. Two are
+  PUBLISHED (the owner, 2026-12-12, answering the questions put with the copy): CRM data before selling an RIA,
+  linked from the CRM card on Services, and Philadelphia and the Main Line, linked as "Philadelphia" in every
+  footer. The first names his seat ("can name Gladstone now"): Director of Corporate Development at Gladstone
+  Group, the About page's own words, in the page's text only. Two are still DRAFTS (`"draft": true`): the AI
+  visibility audit (it prints the 4 of 48 baseline; he has not yet said whether that is published) and the
+  whitepaper's findings. The sitemap lists fourteen pages now. A draft is not built, linked or listed; nothing is published until he approves
   its words ("send me the copy for approval before publishing"), and a published page still needs a way in from
   Services or the footer, since the home page and the menu do not change unasked. `tests/answers_test.sh`. A page for a CRM
   only where he has done paid work on it, which is Salesforce alone (his answer, 2026-12-11: "only salesforce for

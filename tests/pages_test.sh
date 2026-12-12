@@ -717,10 +717,10 @@ check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site
 # What search engines and AI assistants are given (the owner, 2026-12-11): the firm's pages only, each with the day
 # it last changed; the film lists and the sports tools are built, linked and indexable, and not on the list.
 sm="$dist/sitemap.xml"
-check "the sitemap given to search engines lists the firm's twelve pages and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = 12 ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
+check "the sitemap given to search engines lists the firm's fourteen pages and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = 14 ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
 check "a hobby page off the list is still built, still has its breadcrumb and is not marked noindex" 'for f in films tools/afi-tracker tools/oscar-tracker tools/card-evaluator tools/cricket-explainer tools/curling-explainer; do [ -s "$dist/$f/index.html" ] && grep -q BreadcrumbList "$dist/$f/index.html" && ! grep -q "name=\"robots\" content=\"noindex" "$dist/$f/index.html" || exit 1; done'
 if [ "$(git -C "$here" rev-parse --is-shallow-repository 2>/dev/null)" = false ]; then
-  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = 12 ]'
+  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = 14 ]'
 else
   check "with no history at hand no date is written: none beats a wrong one" '! grep -q "<lastmod>" "$sm"'
 fi
