@@ -5,8 +5,7 @@
  "tag": "Website & AI Audit",
  "summary": "What an AI visibility audit checks, what an RIA gets back, and why Spatacco Analytics ran it on its own firm before offering it to anyone else.",
  "answer": "An AI visibility audit checks whether assistants such as ChatGPT, Perplexity, Copilot and Google's AI Mode can find your firm, describe it correctly, and name it when a prospect asks for an advisor like you. It puts a fixed set of questions to each assistant, reads your website the way their crawlers do, and ends with a prioritized list of fixes. At Spatacco Analytics it is part of the Website & AI Audit.",
- "updated": "2026-12-11",
- "draft": true,
+ "updated": "2026-12-12",
  "blocks": [
   {
    "type": "h",
@@ -37,7 +36,7 @@
   },
   {
    "type": "p",
-   "text": "Before offering this to anyone, we ran it on our own firm in December 2026: twelve questions, four assistants. Spatacco Analytics was named in four of the 48 answers, and every one of the four was a question that used the firm's name or its founder's. For every question that described only the work and the place, other firms were named. We publish that because an audit should start from a number, and because the fixes that follow are being made here, in the open, before we make them for a client."
+   "text": "Before offering this to anyone, we ran it on our own firm in December 2026: twelve questions, four assistants. The assistants named Spatacco Analytics when a question used the firm's name or its founder's. For questions that described only the work and the place, other firms were named. We say so because an audit should start from a measurement, and because the fixes that follow are being made here, in the open, before we make them for a client."
   },
   {
    "type": "h",
