@@ -784,9 +784,11 @@ lives and says which pieces are not in this repo yet.
   PUBLISHED (the owner, 2026-12-12, answering the questions put with the copy): CRM data before selling an RIA,
   linked from the CRM card on Services, and Philadelphia and the Main Line, linked as "Philadelphia" in every
   footer. The first names his seat ("can name Gladstone now"): Director of Corporate Development at Gladstone
-  Group, the About page's own words, in the page's text only. Two are still DRAFTS (`"draft": true`): the AI
-  visibility audit (it prints the 4 of 48 baseline; he has not yet said whether that is published) and the
-  whitepaper's findings. The sitemap lists fourteen pages now. A draft is not built, linked or listed; nothing is published until he approves
+  Group, the About page's own words, in the page's text only. The AI visibility audit page is published too, linked
+  from the audit card on Services. It says the firm ran the audit on itself first and what kind of question named
+  it, WITHOUT the 4 of 48 (his choice of three, 2026-12-12: keep the story, drop the number; it can be published
+  later beside a better one). The baseline's figures stay off the site until he says. One is still a DRAFT
+  (`"draft": true`): the whitepaper's findings. The sitemap lists fifteen pages now. A draft is not built, linked or listed; nothing is published until he approves
   its words ("send me the copy for approval before publishing"), and a published page still needs a way in from
   Services or the footer, since the home page and the menu do not change unasked. `tests/answers_test.sh`. A page for a CRM
   only where he has done paid work on it, which is Salesforce alone (his answer, 2026-12-11: "only salesforce for
