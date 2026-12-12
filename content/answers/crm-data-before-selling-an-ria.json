@@ -5,8 +5,7 @@
  "tag": "CRM Diagnostic & Repair",
  "summary": "What a buyer asks an RIA's CRM in diligence, where the data usually falls short, and the order to fix it in, well before the firm goes to market.",
  "answer": "Start well before you go to market. A buyer will ask your CRM who your clients are, what each household pays, how long they have stayed and who at the firm holds each relationship. Clear out the duplicates, fill the gaps, and make the CRM agree with your custodian and billing records, so those questions can be answered on request.",
- "updated": "2026-12-11",
- "draft": true,
+ "updated": "2026-12-12",
  "blocks": [
   {
    "type": "h",
@@ -66,7 +65,7 @@
   },
   {
    "type": "p",
-   "text": "The firm's founder worked in M&A advisory for wealth management firms, on engagements for RIAs and the firms that buy them, before starting Spatacco Analytics. This page comes from that side of the table."
+   "text": "The firm's founder was Director of Corporate Development at Gladstone Group, on engagements for RIAs and the firms that buy them, before starting Spatacco Analytics. This page comes from that side of the table."
   },
   {
    "type": "p",
