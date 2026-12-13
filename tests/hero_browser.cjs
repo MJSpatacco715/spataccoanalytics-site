@@ -127,7 +127,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     await ctx.close();
   }
 
-  // --- the free Website Score on the Services page: a tap opens the scorer, one button bundles it
+  // --- the free Advisor Presence Index on the Services page: a tap opens the scorer, one button bundles it
   // The owner, in three asks: "This should (obviously) link to the web scorer"; "Add it to the
   // builder. Essentially will be auto-checked on all paid engagements"; "Maybe an option to
   // add/bundle with other services or other option to go to the scorer" (two buttons, the
@@ -149,8 +149,8 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
       const u = new URL(page.url());
       if (u.pathname === '/tools/website-scorer/' && u.searchParams.get('scope') === 'website' && u.searchParams.get('utm_source') === 'services') went.push(part);
     }
-    check('/services/ at ' + w + ' by ' + h + ': the free Website Score opens the scorer wherever it is pressed but on its bundle button (' + went.length + ' of 5)', went.length === 5);
-    check('and the scorer is what opens', /Website Score/.test(await page.title()) && (await page.locator('input').count()) > 0);
+    check('/services/ at ' + w + ' by ' + h + ': the free Advisor Presence Index opens the scorer wherever it is pressed but on its bundle button (' + went.length + ' of 5)', went.length === 5);
+    check('and the scorer is what opens', /Advisor Presence Index/.test(await page.title()) && (await page.locator('input').count()) > 0);
 
     const plan = () => page.evaluate(() => {
       const o = document.querySelector('.sv-opt-go'), a = document.getElementById('sv-score-add'), t = getComputedStyle(o.querySelector('.sv-tick'));
@@ -163,7 +163,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     check('/services/ at ' + w + ' by ' + h + ': to begin with it is not in the plan, and its button offers to bundle it', !start.ticked && !start.said && start.btn === 'Bundle with other services' && !start.pressed && !start.off && start.empty);
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const bundled = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': its button bundles it: ticked, in the plan free, and the page stays put', bundled.ticked && bundled.said && bundled.pressed && bundled.btn === 'In your plan: remove' && bundled.lines.join('|') === 'Website Score=Free' && bundled.path === '/services/');
+    check('/services/ at ' + w + ' by ' + h + ': its button bundles it: ticked, in the plan free, and the page stays put', bundled.ticked && bundled.said && bundled.pressed && bundled.btn === 'In your plan: remove' && bundled.lines.join('|') === 'Advisor Presence Index=Free' && bundled.path === '/services/');
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const out = await plan();
     check('/services/ at ' + w + ' by ' + h + ': and takes it out again', !out.ticked && !out.pressed && out.btn === 'Bundle with other services' && out.empty);
@@ -171,10 +171,10 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     await press('#audit .sv-opt.rec .sv-desc'); await page.waitForTimeout(200);
     const paid = await plan();
     check('/services/ at ' + w + ' by ' + h + ': the audit levels beside it still tick into the plan and stay on the page', paid.picked === 'professional' && paid.lines.some((l) => /Audit Report/.test(l)) && paid.path === '/services/');
-    check('/services/ at ' + w + ' by ' + h + ': with a project level picked the Website Score is in the plan by itself, first and free, and its button only says so', paid.ticked && paid.said && paid.lines[0] === 'Website Score (included)=Free' && paid.btn === 'Included in your plan' && paid.off);
+    check('/services/ at ' + w + ' by ' + h + ': with a project level picked the Advisor Presence Index is in the plan by itself, first and free, and its button only says so', paid.ticked && paid.said && paid.lines[0] === 'Advisor Presence Index (included)=Free' && paid.btn === 'Included in your plan' && paid.off);
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const still = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': pressing its button then changes nothing and goes nowhere', still.ticked && still.lines[0] === 'Website Score (included)=Free' && still.path === '/services/');
+    check('/services/ at ' + w + ' by ' + h + ': pressing its button then changes nothing and goes nowhere', still.ticked && still.lines[0] === 'Advisor Presence Index (included)=Free' && still.path === '/services/');
     await press('[data-clear="audit"]'); await page.waitForTimeout(200);
     const none = await plan();
     check('/services/ at ' + w + ' by ' + h + ': with the project level removed it is out of the plan again', !none.ticked && !none.said && none.empty && none.btn === 'Bundle with other services' && !none.off);
@@ -182,10 +182,10 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     // A hosting plan alone does not bring it in (the owner, asked: "Project work only"): the plan
     // is the hosting, and its button still offers to bundle it.
     const host = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': hosting alone does not put the Website Score in the plan, and its button still offers to bundle it', !host.ticked && !host.said && !host.off && host.btn === 'Bundle with other services' && host.lines.length >= 1 && host.lines.every((l) => !/Website Score/.test(l)) && host.lines.some((l) => /^Managed Hosting/.test(l)));
+    check('/services/ at ' + w + ' by ' + h + ': hosting alone does not put the Advisor Presence Index in the plan, and its button still offers to bundle it', !host.ticked && !host.said && !host.off && host.btn === 'Bundle with other services' && host.lines.length >= 1 && host.lines.every((l) => !/Advisor Presence Index/.test(l)) && host.lines.some((l) => /^Managed Hosting/.test(l)));
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const both = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': bundled with a hosting plan it leads the plan, free, and can be taken out again', both.ticked && both.lines[0] === 'Website Score=Free' && both.lines.some((l) => /^Managed Hosting/.test(l)) && both.btn === 'In your plan: remove' && !both.off);
+    check('/services/ at ' + w + ' by ' + h + ': bundled with a hosting plan it leads the plan, free, and can be taken out again', both.ticked && both.lines[0] === 'Advisor Presence Index=Free' && both.lines.some((l) => /^Managed Hosting/.test(l)) && both.btn === 'In your plan: remove' && !both.off);
     // ticked, the card still opens the scorer
     await Promise.all([page.waitForURL(/\/tools\/website-scorer\//, { timeout: 8000 }).catch(() => {}), press('.sv-opt-go .sv-desc')]);
     check('/services/ at ' + w + ' by ' + h + ': ticked, a tap on it still opens the scorer', new URL(page.url()).pathname === '/tools/website-scorer/');
@@ -351,7 +351,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
       b[0].group.live && b[1].group.live && !b[2].group.live && b[2].group.said.startsWith('BUILT TO ORDER') && b[2].dashed && !b[0].dashed && (!mobile || b[2].group.px >= 13)
       && b[2].group.top > b[0].group.top && b[2].top >= Math.max(b[0].bottom, b[1].bottom) && b[2].caret && !b[0].caret && b[2].height <= b[0].height * 0.75 && b[2].tag === ''
       && (mobile || (b[0].group.said.startsWith('INTERACTIVE') && Math.abs(b[2].group.left - b[0].group.left) < 2)));
-    check('/tools/ at ' + w + ' by ' + h + ': the scorecard is named as the rest of the site names it, the free website score, and says which scorecard it is (' + b[0].name + ')', b[0].name === 'Free Website Score' && /RIA Digital Presence Scorecard/.test(b[0].text));
+    check('/tools/ at ' + w + ' by ' + h + ': the scorer is named as the rest of the site names it, the Advisor Presence Index, with no second name under it (' + b[0].name + ')', b[0].name === 'Advisor Presence Index' && !/Digital Presence Scorecard/.test(b[0].text));
     check('/tools/ at ' + w + ' by ' + h + ': each icon is drawn, square and in its badge, with the name beside it and not cut', b.every((x) => x.drawn && x.square && x.ico >= 24 && x.nameIn && !/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/u.test(x.text)));
     if (mobile) await page.tap('.tl-chip[data-kind="sports"]'); else await page.click('.tl-chip[data-kind="sports"]');
     await page.waitForTimeout(250);

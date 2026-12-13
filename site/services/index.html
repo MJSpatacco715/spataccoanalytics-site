@@ -235,7 +235,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
 
     <div class="sv-start reveal">
       <div>
-        <h2>Start with a free website score.</h2>
+        <h2>Start with a free Advisor Presence Index.</h2>
         <p>Enter your site and see how it measures up. No call, no commitment.</p>
       </div>
       <a class="btn-primary" href="/tools/website-scorer/?scope=website&amp;utm_source=services">Score my website</a>
@@ -273,7 +273,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
              puts the score in the plan. The script below ticks it by itself once any project
              level is picked. -->
         <div class="sv-opt sv-opt-go">
-          <span class="sv-name"><span class="sv-tick" aria-hidden="true"></span>Website Score<span class="sv-hp sv-in" hidden>, in your plan</span><span class="sv-tier-tag">Essential</span></span>
+          <span class="sv-name"><span class="sv-tick" aria-hidden="true"></span>Advisor Presence Index<span class="sv-hp sv-in" hidden>, in your plan</span><span class="sv-tier-tag">Essential</span></span>
           <span class="sv-desc">Instant overall score for your site. Included with every project.</span>
           <button type="button" class="sv-add" id="sv-score-add" aria-pressed="false">Bundle with other services</button>
           <span class="sv-foot"><span class="sv-price">Free</span><a class="sv-go" href="/tools/website-scorer/?scope=website&amp;utm_source=services">Score my site</a><span class="sv-time">Instant</span></span>
@@ -490,7 +490,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
   // this copy lets the page show the price again without asking. A soft limit.
   var look = null;
   var busy = false;
-  var bundled = false;    // the free Website Score, put in the plan by its own button
+  var bundled = false;    // the free Advisor Presence Index, put in the plan by its own button
 
   var $ = function (id) { return document.getElementById(id); };
   var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
@@ -566,7 +566,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
     ['audit', 'design', 'crm', 'hosting'].forEach(function (n) {
       var b = document.querySelector('[data-clear="' + n + '"]'); if (b) b.hidden = !picked(n);
     });
-    // The free Website Score. It comes with every project, so once a project
+    // The free Advisor Presence Index. It comes with every project, so once a project
     // level is picked (an audit, a design or a CRM level) it is in the plan by
     // itself and its button only says so. A hosting plan alone does not bring
     // it in: the owner, asked, "Project work only". With no project level
@@ -583,8 +583,8 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
       p.textContent = 'Nothing picked yet. Choose a level in any service above and it shows up here.';
       box.appendChild(p); $('sv-note').textContent = ''; return;
     }
-    if (inPlan) box.appendChild(line(work ? 'Website Score (included)' : 'Website Score', 'Free', 'inc'));
-    if (!work && !host) { $('sv-note').textContent = 'The Website Score is free. Choose a level in any service above to bundle it with.'; return; }
+    if (inPlan) box.appendChild(line(work ? 'Advisor Presence Index (included)' : 'Advisor Presence Index', 'Free', 'inc'));
+    if (!work && !host) { $('sv-note').textContent = 'The Advisor Presence Index is free. Choose a level in any service above to bundle it with.'; return; }
     var oneTime = 0, anyFrom = false, missing = false;
     function cost(service, tier) {
       if (service === 'audit' && tier === 'essential') return 0;
