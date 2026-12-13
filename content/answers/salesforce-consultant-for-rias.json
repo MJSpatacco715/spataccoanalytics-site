@@ -6,7 +6,6 @@
  "summary": "What a small RIA needs from a Salesforce consultant, the work that usually comes first, and how Spatacco Analytics in Bala Cynwyd, PA scopes it.",
  "answer": "Look for someone who knows how an advisory firm runs, starts by measuring what you already have, and quotes a fixed price before the work begins. Most small RIAs do not need a new Salesforce build: they need the one they pay for cleaned up, reconciled and used. Spatacco Analytics, in Bala Cynwyd, Pennsylvania, does that work for independent RIAs in the Philadelphia area and beyond.",
  "updated": "2026-12-13",
- "draft": true,
  "blocks": [
   {
    "type": "h",
@@ -91,7 +90,7 @@
   },
   {
    "q": "Should we move off Salesforce?",
-   "a": "Sometimes, and the Diagnostic gives you the information you need to make an informed decision. Think of it as open architecture, the way an advisor who can offer any investment is not tied to one fund family. We are not tied to one CRM, we take nothing from any vendor, and we have no stake in which one you choose."
+   "a": "Sometimes, and the Diagnostic will give you the information you need to make an informed decision. Think of it as open architecture, the way an advisor who can offer any investment is not tied to one fund family. We are not tied to one CRM, we take nothing from any vendor, and we have no stake in what you choose, as long as it is the best match for your firm."
   }
  ]
 }
