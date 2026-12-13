@@ -49,6 +49,8 @@ jobs:
 
       - name: The scorer's own record is kept for the owner, and only the CRM can read it
         run: bash tests/run_test.sh
+      - name: Arrivals at the scorer and the press address
+        run: bash tests/arrive_test.sh
       - name: The business card's QR page
         run: bash tests/qr_test.sh
 
@@ -120,6 +122,8 @@ jobs:
           node --check site/js/ticker.js
           node --check tests/ticker_browser.cjs
           node --check site/js/theme.js
+          node --check site/js/source.js
+          node --check tests/source_browser.cjs
           node --check tests/theme_browser.cjs
           bash -n scripts/remote_deploy.sh scripts/ssh_key.sh
 

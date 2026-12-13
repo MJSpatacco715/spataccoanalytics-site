@@ -303,7 +303,7 @@ lives and says which pieces are not in this repo yet.
   `scripts/build_insights.py`) must change with it. `scripts/asset_versions.py`
   writes the current version into every tag for the shared files
   (`shared.css`, `cite.css`, `insights.css`, `ticker.css`, `ticker.js`, and
-  `theme.js`): run it after changing one. `tests/pages_test.sh` runs its
+  `theme.js` and `source.js`): run it after changing one. `tests/pages_test.sh` runs its
   `--check`.
   Off the site the wordmark leads too (LinkedIn, Google search): the share
   picture every page names (`site/img/social-card.png`, with a `?v=`), and the
@@ -983,6 +983,34 @@ lives and says which pieces are not in this repo yet.
   next, so nobody waits thinking a score has started on a guess.
   `tests/scorer_browser.cjs` opens it with the relay stood in for: no test runs
   a real lookup or a real score.
+- How a visitor arrived is kept with what they do. The press address is
+  `/presence-index`: it is in print and for good, and forwards (302, marked
+  `no-store`, in `site/.htaccess`; `site/presence-index/index.html` forwards
+  the same way if the rule is not applied) to
+  `/tools/website-scorer/?utm_source=press&utm_medium=release&utm_campaign=presence-index-launch`.
+  It is `noindex`, in no sitemap and no menu, and no page links to it. Tag
+  values are lower-case letters, digits and hyphens only. The scorer's own
+  address does not change.
+  `site/js/source.js` (loaded beside `theme.js`, versioned with it) keeps the
+  first outside source of a browser session in `sessionStorage`: the tags, the
+  referring site's host and the first page. `window.saSource()` answers what a
+  form sends: `utm_source`, `utm_medium`, `utm_campaign` (this address's own
+  outside tags, else the session's first), `via` (the `utm_source` of a link
+  inside this site, never in the tags' place), `referrer` (host only, blank for
+  this site) and `landing`. Tags are outside unless the page was reached from
+  this site; `/score/` and `/presence-index/` count as outside. The scorer, the
+  contact form, the pricing form and the paper form send it (`lead_source` in
+  `site/lib/leads.php`), and each notice's "Arrived" line says it.
+  Every load of the scorer's page is told once to `site/score/run.php` as kind
+  `arrive`, with the run id the first lookup, choice, score and lead of that
+  load share, the source, and `ua_type` as `site/lib/qr.php` judges it. It
+  mails nobody. Arrivals are kept apart from runs, in
+  `sa-leads/scorer-arrivals.jsonl`, with their own count and ceiling
+  (`ARRIVE_PER_HOUR`, `ARRIVE_MAX_BYTES`), so page loads cannot use up a
+  visitor's run allowance or fill the run record. `site/score/feed.php` hands
+  them over as `arrivals`, each line as kept. A second score in one load has a
+  new run id that no arrival carries. `tests/arrive_test.sh` and
+  `tests/source_browser.cjs` hold all of it.
 - The scorer keeps the owner a record of what goes into it, private to the
   owner, which feeds the CRM (the main place for leads); the owner is also
   emailed. The page tells `site/score/run.php` each step (a firm's name looked
@@ -1170,6 +1198,7 @@ bash tests/remote_deploy_test.sh
 bash tests/feed_test.sh
 bash tests/lead_test.sh
 bash tests/run_test.sh
+bash tests/arrive_test.sh
 bash tests/qr_test.sh
 bash tests/contact_test.sh
 bash tests/notice_test.sh

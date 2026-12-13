@@ -75,6 +75,8 @@
 <!-- the light / dark choice, before anything is drawn (scripts/theme_css.py, js/theme.js) -->
 <script>try{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script src="/js/theme.js?v=5ba29e60" defer></script>
+<!-- where the visitor came from, kept for the session (js/source.js) -->
+<script src="/js/source.js?v=44b7e638" defer></script>
 
 <nav id="main-nav">
   <a href="/" class="brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="logo" width="520" height="163"></a>
@@ -281,11 +283,13 @@ function submitForm() {
     phone: document.getElementById('contactPhone').value.trim(),
     notes: document.getElementById('contactNotes').value.trim(),
     about: q.get('about') || '',
-    utm_source: q.get('utm_source') || '',
-    utm_medium: q.get('utm_medium') || '',
-    utm_campaign: q.get('utm_campaign') || '',
     company: document.getElementById('contactCompany').value
   };
+
+  // how the visitor arrived: the session's outside source (js/source.js), or this address's own tags without it
+  var src = typeof window.saSource === 'function' ? window.saSource()
+    : { utm_source: q.get('utm_source') || '', utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || '' };
+  for (var k in src) { data[k] = src[k]; }
 
   var btn = document.getElementById('form-send');
   sending = true;

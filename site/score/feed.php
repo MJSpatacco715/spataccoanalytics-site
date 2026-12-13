@@ -12,6 +12,9 @@
  * With no such file this address answers 404, as if it were not here. The
  * token is never in this repository, a page or a commit.
  *
+ * Loads of the scorer's page (the "arrive" lines of score/run.php, kept in scorer-arrivals.jsonl) are handed over
+ * as "arrivals", each as it was kept.
+ *
  * GET only, and it changes nothing (the CRM asks over HTTPS). It answers with what was kept
  * at or after ?since= (an ISO time; everything when left out), oldest first,
  * FEED_MAX at most of each kind, each with an id of its own. A reader asks
@@ -99,13 +102,14 @@ $read = static function (string $file) use ($dir, $from): array {
 
 $runs = $read('scorer-runs.jsonl');
 $leads = $read('scorer.jsonl');
+$arrivals = $read('scorer-arrivals.jsonl');
 // Where to ask from next: the latest time handed over, so nothing kept in the
 // same second is missed (a reader drops the ids it has seen). When a kind was
-// cut at FEED_MAX, the earlier of the two last times, so its rest is not skipped.
+// cut at FEED_MAX, the earliest of their last times, so its rest is not skipped.
 $last = static fn(array $rows): string => $rows ? (string)$rows[count($rows) - 1]['at'] : '';
-$ends = array_filter([$last($runs), $last($leads)]);
-$cut = array_filter([count($runs) === FEED_MAX ? $last($runs) : '', count($leads) === FEED_MAX ? $last($leads) : '']);
+$ends = array_filter([$last($runs), $last($leads), $last($arrivals)]);
+$cut = array_filter([count($runs) === FEED_MAX ? $last($runs) : '', count($leads) === FEED_MAX ? $last($leads) : '', count($arrivals) === FEED_MAX ? $last($arrivals) : '']);
 $next = $cut ? min($cut) : ($ends ? max($ends) : ($since !== '' ? $since : ''));
 
 // The business card's scans and presses ride along (lib/qr.php): every line at or after ?since=, for the CRM to count.
-feed_out(200, ['ok' => true, 'runs' => $runs, 'leads' => $leads, 'qr' => $read('qr-events.jsonl'), 'next' => $next, 'more' => (bool)$cut]);
+feed_out(200, ['ok' => true, 'runs' => $runs, 'leads' => $leads, 'arrivals' => $arrivals, 'qr' => $read('qr-events.jsonl'), 'next' => $next, 'more' => (bool)$cut]);

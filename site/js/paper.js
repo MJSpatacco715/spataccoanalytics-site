@@ -152,9 +152,12 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { say(said, "Please check the email address.", true); form.elements.email.focus(); return; }
     go.disabled = true; say(said, "Making your copy…");
     var q = new URLSearchParams(location.search), body = {
-      paper: ID, name: name, email: email, firm: firm, company: form.elements.company.value,
-      utm_source: q.get("utm_source") || "", utm_medium: q.get("utm_medium") || "", utm_campaign: q.get("utm_campaign") || ""
+      paper: ID, name: name, email: email, firm: firm, company: form.elements.company.value
     };
+    // how the reader arrived: the session's outside source (js/source.js), or this address's own tags without it
+    var src = typeof window.saSource === "function" ? window.saSource()
+      : { utm_source: q.get("utm_source") || "", utm_medium: q.get("utm_medium") || "", utm_campaign: q.get("utm_campaign") || "" };
+    for (var k in src) { body[k] = src[k]; }
     try {
       var r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
       var d = await r.json().catch(function () { return {}; });

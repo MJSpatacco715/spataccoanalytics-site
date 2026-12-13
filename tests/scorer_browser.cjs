@@ -73,11 +73,13 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     });
     // The owner's record (score/run.php) and the lead (score/lead.php) are stood in for: what the page
     // would have kept is held here, and nothing is written or mailed. `recorder` answers for the record.
-    const runs = [], leads = [];
-    await page.route(/\/score\/run\.php/, (r) => { try { runs.push(JSON.parse(r.request().postData() || '{}')); } catch (e) { runs.push({ kind: 'unreadable' }); } return r.fulfill(open.recorder ? open.recorder() : { status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+    // A load of the page is told as an arrival (kind "arrive"), kept apart here as on the site, so `runs` is what a
+    // visitor did with the form. tests/arrive_test.sh holds what an arrival carries.
+    const runs = [], leads = [], arrivals = [];
+    await page.route(/\/score\/run\.php/, (r) => { try { const e = JSON.parse(r.request().postData() || '{}'); (e.kind === 'arrive' ? arrivals : runs).push(e); } catch (e) { runs.push({ kind: 'unreadable' }); } return r.fulfill(open.recorder ? open.recorder() : { status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await page.route(/\/score\/lead\.php/, (r) => { try { leads.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await page.goto(base + '/tools/website-scorer/?scope=website&utm_source=test', { waitUntil: 'load' });
-    return { ctx, page, sent, errors, runs, leads, shotAsks, lookAsks };
+    return { ctx, page, sent, errors, runs, leads, arrivals, shotAsks, lookAsks };
   };
   // The scorer wears the site's look (the owner, 2026-11-27: "scorer has a bland SA logo and all white
   // screen ... feels imported, rather than in house. match the visual style of the scorer to the overall
@@ -407,11 +409,13 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
   {
     // (here the record cannot be kept at all: the visitor is not held up and sees nothing of it)
     open.recorder = () => ({ status: 500, contentType: 'text/plain', body: 'no' });
-    const { ctx, page, sent, runs, errors } = await open({ viewport: { width: 1255, height: 607 } }, () => says(FOUND));
+    const { ctx, page, sent, runs, arrivals, errors } = await open({ viewport: { width: 1255, height: 607 } }, () => says(FOUND));
     open.recorder = null;
     await type(page, 'www.Example-Advisors.com');
+
     await page.waitForSelector('#screen-results:not(.hidden)', { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(300);
+    check('the load itself was told once, as an arrival, with the run the score then carries and how the visitor arrived (' + arrivals.length + ')', arrivals.length === 1 && arrivals[0].kind === 'arrive' && runs[0] && arrivals[0].run === runs[0].run && arrivals[0].utm_source === 'test' && arrivals[0].via === '' && arrivals[0].landing === '/tools/website-scorer/');
     check('an address that is scored is recorded as typed, with no lookup before it', runs.length === 1 && runs[0].kind === 'score' && runs[0].found === 'typed' && runs[0].typed === 'www.Example-Advisors.com' && runs[0].website === 'https://www.example-advisors.com');
     check('a record that cannot be kept changes nothing for the visitor: the score still shows, with no error', await page.evaluate(() => !document.getElementById('screen-results').classList.contains('hidden') && getComputedStyle(document.getElementById('input-error')).display === 'none') && errors.length === 0);
     check('an address typed any way goes straight to the score, with no lookup', sent.length >= 1 && sent[0].text.startsWith(SCORE) && sent[0].text.includes('Website: https://www.example-advisors.com\n') && sent.every((s) => !s.text.startsWith(FIND)));
