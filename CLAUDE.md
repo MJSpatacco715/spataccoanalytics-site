@@ -792,7 +792,8 @@ lives and says which pieces are not in this repo yet.
   is published too (2026-12-13, his answers line by line), linked beside the first from the CRM card: no licences sold
   and no vendor pay, a new firm said plainly, a retainer for a firm that wants one ("if they want to pay me a retainer
   to hang around and fix little things I am willing"), and "open architecture" for having no stake in which CRM a firm
-  chooses, his term. It names no certification: he holds none yet. One is still a DRAFT (`"draft": true`): the
+  chooses, his term. It names no certification: he holds none yet. The retainer is on the Services page too, as a line of its terms (his word, 2026-12-13:
+  "add retainer on services"), with no price. One is still a DRAFT (`"draft": true`): the
   whitepaper's findings. The sitemap lists sixteen pages now. A draft is not built, linked or listed; nothing is published until he approves
   its words ("send me the copy for approval before publishing"), and a published page still needs a way in from
   Services or the footer, since the home page and the menu do not change unasked. `tests/answers_test.sh`. A page for a CRM
