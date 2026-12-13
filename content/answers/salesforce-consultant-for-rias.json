@@ -48,7 +48,7 @@
   },
   {
    "type": "p",
-   "text": "The work is done by the firm's founder, Michael J. Spatacco, who spent nearly 20 years in financial services before starting Spatacco Analytics in 2026. A cleanup built on someone else's workflow does not stick. We build on the way your team already works."
+   "text": "The work is done by the firm's founder, Michael J. Spatacco, who spent nearly 20 years in financial services before starting Spatacco Analytics in 2026. A cleanup built on someone else's template workflow does not stick. We build on top of the way your team already works."
   },
   {
    "type": "h",
@@ -56,7 +56,15 @@
   },
   {
    "type": "p",
-   "text": "We do not sell Salesforce licenses and we are not paid by any software vendor. We are a new firm and say so: the Diagnostic is priced so that a firm can see the work before it commits to a project."
+   "text": "We do not sell Salesforce licenses and we are not paid by any software vendor."
+  },
+  {
+   "type": "h",
+   "text": "We are a new firm"
+  },
+  {
+   "type": "p",
+   "text": "Spatacco Analytics opened in 2026, so we cannot yet hand you a long list of past clients. What we can do is let you judge the work before you commit. The Diagnostic is a fixed-price first step that shows you how we work, and its fee is credited in full toward a project signed within 30 days."
   },
   {
    "type": "link",
@@ -75,7 +83,7 @@
   },
   {
    "q": "Can you look after our Salesforce after the project?",
-   "a": "The aim of a Repair is a system your own staff can keep up. Where a firm wants continued help, we scope it after the project, once both sides know what it takes."
+   "a": "Yes. We build a Repair so your own staff can keep it up, and you should not need us afterward. If you would rather have someone on call for the small fixes, new reports and questions that come up, we offer a retainer for exactly that."
   },
   {
    "q": "We are not on Salesforce. Can you still help?",
@@ -83,7 +91,7 @@
   },
   {
    "q": "Should we move off Salesforce?",
-   "a": "Sometimes, and the Diagnostic will say so. A small firm paying for features it will never use may be better served by a simpler system. We have no stake in which one you choose."
+   "a": "Sometimes, and the Diagnostic gives you the information you need to make an informed decision. Think of it as open architecture, the way an advisor who can offer any investment is not tied to one fund family. We are not tied to one CRM, we take nothing from any vendor, and we have no stake in which one you choose."
   }
  ]
 }
