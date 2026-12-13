@@ -227,9 +227,15 @@ lives and says which pieces are not in this repo yet.
   the tools to use lead without a heading and one named line parts them from
   the platforms, which share a row; the same height came out of the gaps. A
   kind with no platform (Movies) shows no second group.
-  The scorecard's tile and its card are named as the rest of the site names it,
-  Free Website Score, with "The RIA Digital Presence Scorecard" under the name,
-  so it is clear this is the same free tool offered elsewhere on the site.
+  The scorer is named Advisor Presence Index wherever a visitor reads its name:
+  its own page (hero tag, structured data), its tile and card on the Tools page
+  (no second name under it), the free audit level and the plan lines on the
+  Services page, the FAQ, the privacy policy, `/score/` and `llms.txt`. Its
+  search title keeps the words people type: "Advisor Presence Index: Free
+  Website Score for Financial Advisors". "Digital Presence Scorecard" is the
+  name of the PDF it produces, and stays on the PDF. The tool's address, its
+  file names and the owner's notices ("Website Scorer run", "Website Scorer
+  lead") are unchanged. `tests/pages_test.sh` holds the name.
   Icons are drawn, not emoji: thirteen symbols at the top of
   `site/tools/index.html`, one a tool, used by its tile and by its card lower
   down. A card the build adds takes its icon from `CARD_ICONS` in
@@ -915,7 +921,7 @@ lives and says which pieces are not in this repo yet.
   are on the first screen at 390 by 664. A change that adds height above the box
   has to take as much out.
   The order on a phone is fixed: the headline, on ONE line with both its colours
-  (sized to the window so it fits from 320px); "Free Website Score" under it; then one row, the
+  (sized to the window so it fits from 320px); "Advisor Presence Index" under it; then one row, the
   breakdown on the left on the desktop's vertical drawing (`.sc-trace.v`) and
   the five ratings (`.sc-tiers`, one a line, centred vertically in the row) to
   its right; then the three tiles; the box; the button. The breakdown is not

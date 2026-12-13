@@ -332,7 +332,7 @@ ok = ok and go["crm"] == "From " + times("crm")[0].split()[0] + " week"
 ok = ok and go["hosting"] == "From $%d/mo" % min(int(x) for x in re.findall(r"data-monthly=\"(\d+)\"", s))
 sys.exit(0 if ok else 1)
 PY'
-# The free Website Score on the Services page, in three asks of the owner's, 2026-11-26:
+# The free Advisor Presence Index on the Services page, in three asks of the owner's, 2026-11-26:
 #  - it was a level to tick like the others, and a tap only ticked it: "This should
 #    (obviously) link to the web scorer";
 #  - it then left the plan: "Add it to the builder. Essentially will be auto-checked on
@@ -341,7 +341,7 @@ PY'
 #  - "Maybe an option to add/bundle with other services or other option to go to the
 #    scorer", and of three ways to do that the owner chose two buttons, a tap anywhere
 #    else opening the scorer.
-check "the free Website Score on the Services page has its two ways: a link to the scorer laid over the whole card, and a button that bundles it into the plan" 'python3 - "$svc" "$dist" <<'"'"'PY'"'"'
+check "the free Advisor Presence Index on the Services page has its two ways: a link to the scorer laid over the whole card, and a button that bundles it into the plan" 'python3 - "$svc" "$dist" <<'"'"'PY'"'"'
 import os, re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 card = re.search(r"<fieldset class=\"sv-card reveal\" id=\"audit\".*?</fieldset>", s, re.S).group(0)
@@ -350,7 +350,7 @@ if not opt: sys.exit(1)
 o = opt.group(1)
 go = re.findall(r"<a class=\"sv-go\" href=\"(/tools/website-scorer/)\?scope=website&amp;utm_source=services\">Score my site</a>", o)
 ok = len(go) == 1 and o.count("<a ") == 1 and os.path.isfile(sys.argv[2] + go[0] + "index.html")     # one link, to a page that is in the built site
-ok = ok and "Website Score" in o and "<span class=\"sv-price\">Free</span>" in o and "Included with every project." in o
+ok = ok and "Advisor Presence Index" in o and "<span class=\"sv-price\">Free</span>" in o and "Included with every project." in o
 # the link is laid over the card, and the one button sits above it
 ok = ok and ".sv-go::after{content:\"\";position:absolute;inset:0}".replace(chr(34), chr(39)) in s and re.search(r"\.sv-opt\{position:relative;", s)
 ok = ok and re.findall(r"<button type=\"button\" class=\"sv-add\" id=\"sv-score-add\" aria-pressed=\"false\">([^<]+)</button>", o) == ["Bundle with other services"] and o.count("<button") == 1
@@ -431,7 +431,8 @@ ok = ok and len(see) == 3 and all(x.count("<b class=\"tl-caret\"></b>") == 1 for
 ok = ok and h.count("<div class=\"tl-more\" id=\"tl-more\" hidden></div>") == 1 and "card.querySelector(\x27.build-head ~ p\x27)" in h
 sys.exit(0 if ok else 1)
 PY'
-check "the scorecard is named on the Tools page as the rest of the site names it: the free website score" 'f="$site/tools/index.html"; grep -q "<span class=\"tl-name\">Free Website Score <small>The RIA Digital Presence Scorecard</small></span>" "$f" && grep -q "<h3>Free Website Score</h3>" "$f" && grep -q "The RIA Digital Presence Scorecard: the same free score offered on our home page and under Services." "$f" && ! grep -q "<h3>RIA Digital Presence Scorecard</h3>" "$f"'
+check "the scorer is named on the Tools page as the rest of the site names it: the Advisor Presence Index, with no second name" 'f="$site/tools/index.html"; grep -q "<span class=\"tl-name\">Advisor Presence Index</span>" "$f" && grep -q "<h3>Advisor Presence Index</h3>" "$f" && grep -q "The same free website score offered on our home page and under Services." "$f" && ! grep -q "Free Website Score\|RIA Digital Presence Scorecard" "$f"'
+check "one name for the scorer on every page a visitor reads: the old ones are gone, and the search title keeps the words people type" '! grep -rl "Free Website Score\|Website Scorer\|>Website Score<" "$site/services/index.html" "$site/faq/index.html" "$site/privacy/index.html" "$site/tools/index.html" "$site/score/index.html" "$site/llms.txt" | grep -q . && grep -q "<title>Advisor Presence Index: Free Website Score for Financial Advisors | Spatacco Analytics</title>" "$site/tools/website-scorer/index.html" && grep -q "\"name\":\"Advisor Presence Index\",\"alternateName\":\"Free Website Score for Financial Advisors\"" "$site/tools/website-scorer/index.html" && grep -q "Is the Advisor Presence Index really free?" "$site/faq/index.html"'
 # The owner, the same day, of the three platforms: "these cards are too verbose and vertically long".
 check "a platform card is its name, a short paragraph, three figures and the way to ask: what it does opens on a press" 'python3 - "$site/tools/index.html" <<'"'"'PY'"'"'
 import re, sys
@@ -709,7 +710,7 @@ check "each paid audit level says its fee is credited, and the contact form asks
 # --- house rules
 # Individual mode (the owner, 2026-12-03): the scorer scores one person's LinkedIn profile from its PDF
 check "the scorer offers a firm or a person, and a person is scored from the profile PDF, never fetched" 'grep -q "id=\"mode-firm\" value=\"firm\" checked" "$scorer" && grep -q "id=\"mode-person\" value=\"individual\"" "$scorer" && grep -q "id=\"ind-pdf\" accept=\"application/pdf,.pdf\"" "$scorer" && grep -q "are read to score this profile and are not kept" "$scorer"'
-check "the privacy page says what a profile score sends and keeps, and names Anthropic for both reports" 'grep -q "<strong>LinkedIn profile scoring:</strong> the PDF of a LinkedIn profile, and any screenshot or text you add. They are sent to Anthropic to produce the score and are not kept by us. We keep the score, the name and web address on the profile, and the details you enter to unlock the report." "$site/privacy/index.html" && grep -q "<td>Anthropic</td><td>AI processing that generates Website Scorer and LinkedIn profile reports from what you submit</td>" "$site/privacy/index.html"'
+check "the privacy page says what a profile score sends and keeps, and names Anthropic for both reports" 'grep -q "<strong>LinkedIn profile scoring:</strong> the PDF of a LinkedIn profile, and any screenshot or text you add. They are sent to Anthropic to produce the score and are not kept by us. We keep the score, the name and web address on the profile, and the details you enter to unlock the report." "$site/privacy/index.html" && grep -q "<td>Anthropic</td><td>AI processing that generates Advisor Presence Index and LinkedIn profile reports from what you submit</td>" "$site/privacy/index.html"'
 check "the Tools page says Individual mode is there, and its link opens it" 'grep -q "<a href=\"/tools/website-scorer/?mode=individual\"[^>]*>Individual mode scores an advisor&rsquo;s or registered rep&rsquo;s own LinkedIn profile.</a>" "$site/tools/index.html"'
 check "no long dash on the home page or the two new pages" '! grep -lE "&mdash;|"$'"'"'\xe2\x80\x94'"'"' "$home" "$site/approach/index.html" "$site/about/index.html"'
 check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site/approach/index.html" "$site/about/index.html"'
