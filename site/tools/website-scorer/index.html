@@ -586,6 +586,8 @@
 <!-- the light / dark choice, before anything is drawn (scripts/theme_css.py, js/theme.js) -->
 <script>try{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script src="/js/theme.js?v=5ba29e60" defer></script>
+<!-- where the visitor came from, kept for the session (js/source.js) -->
+<script src="/js/source.js?v=44b7e638" defer></script>
 
 <nav id="main-nav">
   <a href="/" class="brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="logo" width="520" height="163"></a>
@@ -1159,12 +1161,19 @@ function rememberLead(name, email, firm) {
   try { localStorage.setItem(KNOWN_KEY, JSON.stringify({ name, email, firm, at:Date.now() })); } catch {}
 }
 
-// How the visitor arrived: /score/ (the printed QR code) adds these.
+// How the visitor arrived: /score/ (the printed QR code) and /presence-index (the press address) add these.
 const ARRIVED = (() => {
   const q = new URLSearchParams(location.search);
   const pick = k => (q.get(k) || "").slice(0, 60);
   return { source: pick("utm_source"), medium: pick("utm_medium"), campaign: pick("utm_campaign"), scope: pick("scope") };
 })();
+// What is sent with every record and lead: the outside source of this browser session (js/source.js: the tags, a
+// link inside this site as "via", the referring site's host, the first page). Without that script, this address's
+// own tags, as before. Asked for when something is sent, never earlier: the script is deferred.
+function arrivedBy() {
+  try { if (typeof window.saSource === "function") return window.saSource(); } catch (e) {}
+  return { utm_source: ARRIVED.source, utm_medium: ARRIVED.medium, utm_campaign: ARRIVED.campaign, via: "", referrer: "", landing: "" };
+}
 
 // ── SCOPE LOGIC ──────────────────────────────────────────────────
 function getScope() {
@@ -2699,11 +2708,23 @@ let runTyped = "";        // what was typed that began this run: a firm's name, 
 let runFound = "typed";   // "lookup" once a firm is chosen from the matches
 function track(kind, data) {
   try {
-    const body = JSON.stringify({ kind, run: runId, scope: getScope(), typed: runTyped,
-      utm_source: ARRIVED.source, utm_medium: ARRIVED.medium, utm_campaign: ARRIVED.campaign, ...data });
+    const body = JSON.stringify({ kind, run: runId, scope: getScope(), typed: runTyped, ...arrivedBy(), ...data });
     fetch(RUN_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body, keepalive:true }).catch(() => {});
   } catch (e) { /* the record is the owner's convenience, never the visitor's problem */ }
 }
+// Every load of this page is one arrival, told once, with the run id the first lookup, choice, score and lead of
+// the visit share. It waits for the page to be read whole, so the deferred js/source.js has run. A page brought
+// back from the browser's own history is not a new load and is not told again.
+let arrivalTold = false;
+function tellArrival() {
+  if (arrivalTold) return;
+  arrivalTold = true;
+  try {
+    const body = JSON.stringify({ kind:"arrive", run: runId, ...arrivedBy() });
+    fetch(RUN_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body, keepalive:true }).catch(() => {});
+  } catch (e) {}
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tellArrival); else setTimeout(tellArrival, 0);
 
 // ── LEAD CAPTURE ─────────────────────────────────────────────────
 // Records the lead on this site (score/lead.php). The visitor is never held
@@ -2717,7 +2738,7 @@ async function sendLead(name,email,firm) {
     score: appState.total, score_max: appState.totalMax, tier: appState.tier, held_from: appState.held || "",
     flags: (r.flags || []).map(f => appState.scope === "individual" ? { kind:f.kind } : { kind:f.kind, text:f.text }), profile: r.profile || {},
     scores: r.scores || {},
-    utm_source: ARRIVED.source, utm_medium: ARRIVED.medium, utm_campaign: ARRIVED.campaign,
+    ...arrivedBy(),
     company: $("gate-website2").value,
   };
   try {

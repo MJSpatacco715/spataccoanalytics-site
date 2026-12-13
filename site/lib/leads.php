@@ -211,7 +211,7 @@ function lead_request(): array
     return $in;
 }
 
-// Who is asking: name, email, firm and how they arrived. Answers and stops
+// Who is asking: name, email, firm and how they arrived (lead_source). Answers and stops
 // on a missing name or a bad email.
 function lead_person(array $in): array
 {
@@ -228,10 +228,58 @@ function lead_person(array $in): array
         'name' => $name,
         'email' => $email,
         'firm' => lead_text($in['firm'] ?? '', 160),
+    ] + lead_source($in);
+}
+
+// How a visitor arrived, as the page sends it (js/source.js): the outside tags, the link inside this site that led
+// to the form ("via", never in the tags' place), the host of the site that linked here and the first page opened.
+// The host is a host and nothing more: a whole address is cut down to it, and this site's own is left blank.
+function lead_source(array $in): array
+{
+    $via = strtolower(lead_text($in['via'] ?? '', 40));
+    $landing = lead_text($in['landing'] ?? '', 120);
+    return [
         'utm_source' => lead_text($in['utm_source'] ?? '', 60),
         'utm_medium' => lead_text($in['utm_medium'] ?? '', 60),
         'utm_campaign' => lead_text($in['utm_campaign'] ?? '', 60),
+        'via' => preg_match('/^[a-z0-9_-]{1,40}$/', $via) ? $via : '',
+        'referrer' => lead_host($in['referrer'] ?? ''),
+        'landing' => preg_match('#^/[A-Za-z0-9/_.-]{0,119}$#', $landing) ? $landing : '',
     ];
+}
+
+function lead_host($v): string
+{
+    $s = strtolower(lead_text($v, 300));
+    if ($s === '') {
+        return '';
+    }
+    if (strpos($s, '//') !== false) {
+        $s = (string)(parse_url($s, PHP_URL_HOST) ?? '');
+    }
+    $s = (string)preg_replace('/^www\./', '', (string)preg_replace('#[/?\#].*$#', '', $s));
+    if (!preg_match('/^[a-z0-9.-]{1,80}(:\d{1,5})?$/', $s)) {
+        return '';
+    }
+    $own = (string)preg_replace('/^www\./', '', strtolower((string)($_SERVER['HTTP_HOST'] ?? '')));
+    return $s === $own || $s === 'spataccoanalytics.com' ? '' : $s;
+}
+
+// The notice's "Arrived" line: the tags, then the link inside the site, the site that linked and the first page.
+function lead_arrived(array $s): string
+{
+    $tags = trim(($s['utm_source'] ?? '') . ' ' . ($s['utm_medium'] ?? '') . ' ' . ($s['utm_campaign'] ?? ''));
+    $bits = [$tags !== '' ? $tags : 'direct'];
+    if (($s['via'] ?? '') !== '') {
+        $bits[] = 'via ' . $s['via'];
+    }
+    if (($s['referrer'] ?? '') !== '') {
+        $bits[] = 'from ' . $s['referrer'];
+    }
+    if (($s['landing'] ?? '') !== '') {
+        $bits[] = 'landed on ' . $s['landing'];
+    }
+    return implode(', ', $bits);
 }
 
 // Appends the lead to sa-leads/$file. Answers and stops when the address has

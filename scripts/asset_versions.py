@@ -33,6 +33,7 @@ ASSETS = {
     "/css/ticker.css": "site/css/ticker.css",
     "/js/ticker.js": "site/js/ticker.js",
     "/js/theme.js": "site/js/theme.js",
+    "/js/source.js": "site/js/source.js",
 }
 
 

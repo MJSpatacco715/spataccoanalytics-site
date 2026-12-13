@@ -197,6 +197,8 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
 <!-- the light / dark choice, before anything is drawn (scripts/theme_css.py, js/theme.js) -->
 <script>try{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script src="/js/theme.js?v=5ba29e60" defer></script>
+<!-- where the visitor came from, kept for the session (js/source.js) -->
+<script src="/js/source.js?v=44b7e638" defer></script>
 
 <nav id="main-nav">
   <a href="/" class="brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="logo" width="520" height="163"></a>
@@ -653,13 +655,16 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
   }
 
   function ask(person, items, knownFrom) {
+    var src = typeof window.saSource === 'function' ? window.saSource()
+      : { utm_source: arrived('utm_source'), utm_medium: arrived('utm_medium'), utm_campaign: arrived('utm_campaign') };
     return post({
       name: person.name, email: person.email, firm: person.firm || '',
       items: items || [],
       unveiled: look && look.item ? look.item : '',
       picks: { audit: picked('audit'), design: picked('design'), crm: picked('crm'), hosting: picked('hosting') },
       known_from: knownFrom || '',
-      utm_source: arrived('utm_source'), utm_medium: arrived('utm_medium'), utm_campaign: arrived('utm_campaign'),
+      utm_source: src.utm_source, utm_medium: src.utm_medium, utm_campaign: src.utm_campaign,
+      via: src.via || '', referrer: src.referrer || '', landing: src.landing || '',
       company: $('sv-company').value
     });
   }

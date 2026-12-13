@@ -13,6 +13,7 @@
  *   choose   one of those was chosen, or none of them
  *   score    a score finished: what was scored, how it was found, and the score
  *   failed   a score did not finish, and why
+ *   arrive   the page was opened: once a load, before anything is typed (below)
  * Each is one line of JSON in sa-leads/scorer-runs.jsonl, one level above the
  * web root where the web cannot read it. Lines that share a "run" are one visit
  * to the form. The name and email a visitor leaves afterwards are a lead
@@ -28,16 +29,30 @@
  * that nothing which finds this address can fill the owner's inbox; the record
  * is still kept. The record itself stops growing at RUN_MAX_BYTES.
  *
+ * An arrival is every load of the tool's page, whether or not anything follows: the run id the later lookup,
+ * choice, score and lead of that visit share, how the visitor arrived (lead_source in lib/leads.php), and the kind
+ * of device as lib/qr.php judges it, so a preview or a crawler can be told from a person. It mails nobody.
+ * Arrivals are kept apart, in sa-leads/scorer-arrivals.jsonl, with a count and a ceiling of their own
+ * (ARRIVE_PER_HOUR, ARRIVE_MAX_BYTES): page loads are many and cheap to make, and kept with the runs they could
+ * use up the allowance a visitor's own lookups and scores are counted on, or fill the record that holds them.
+ *
+ * Every line also says how the visitor arrived: the outside tags, "via" (a link inside this site), the referring
+ * site's host and the first page of the session.
+ *
  * The record is read by score/feed.php, which only the owner's CRM can open.
  */
 declare(strict_types=1);
 
 require __DIR__ . '/../lib/leads.php';
+require __DIR__ . '/../lib/qr.php';
 
 const RUN_PER_HOUR = 40;         // one address: lookups, choices and scores together
 const RUN_MAILS_PER_DAY = 60;    // score notices, everyone together
 const RUN_MAX_BYTES = 20 * 1024 * 1024;   // the record itself: past this it keeps no more, and says nothing of it
-const RUN_KINDS = ['lookup', 'choose', 'score', 'failed'];
+const RUN_KINDS = ['lookup', 'choose', 'score', 'failed', 'arrive'];
+const ARRIVE_FILE = 'scorer-arrivals.jsonl';
+const ARRIVE_PER_HOUR = 60;      // one address: loads of the page, counted apart from RUN_PER_HOUR
+const ARRIVE_MAX_BYTES = 10 * 1024 * 1024;
 
 $in = lead_request();
 
@@ -49,6 +64,24 @@ $run = strtolower(lead_text($in['run'] ?? '', 40));
 if (!preg_match('/^[a-f0-9]{16,32}$/', $run)) {
     lead_out(422, ['ok' => false, 'error' => 'run']);
 }
+
+if ($kind === 'arrive') {
+    $arrival = [
+        'id' => bin2hex(random_bytes(8)),
+        'at' => gmdate('c'),
+        'kind' => 'arrive',
+        'run' => $run,
+    ] + lead_source($in) + [
+        'ua_type' => qr_ua_type((string)($_SERVER['HTTP_USER_AGENT'] ?? '')),
+    ];
+    $held = dirname((string)($_SERVER['DOCUMENT_ROOT'] ?? __DIR__)) . '/sa-leads/' . ARRIVE_FILE;
+    if ((int)@filesize($held) > ARRIVE_MAX_BYTES) {
+        lead_out(200, ['ok' => true]);
+    }
+    lead_keep(ARRIVE_FILE, $arrival, 'arrive', ARRIVE_PER_HOUR);
+    lead_out(200, ['ok' => true]);
+}
+
 $whole = static fn($v): ?int => is_numeric($v) ? max(0, min(100, (int)$v)) : null;
 $scope = lead_text($in['scope'] ?? '', 12);
 
@@ -114,9 +147,7 @@ if ($kind === 'lookup') {
     $event['website'] = lead_url($in['website'] ?? '');
     $event['why'] = lead_text($in['why'] ?? '', 200);
 }
-$event['utm_source'] = lead_text($in['utm_source'] ?? '', 60);
-$event['utm_medium'] = lead_text($in['utm_medium'] ?? '', 60);
-$event['utm_campaign'] = lead_text($in['utm_campaign'] ?? '', 60);
+$event += lead_source($in);
 
 // Nothing that finds this address can fill the host's disk: a record this
 // large has stopped being read by a person, and the visitor is told all is well.
@@ -141,7 +172,6 @@ if ($kind === 'score' && !$event['known']) {
         $score = $event['score'] === null ? 'no score' : $event['score'] . '/' . ($event['score_max'] ?? '?') . ' ' . $event['tier'];
         $scoreLine = lead_score_line($event['score'], $event['score_max'], $event['tier'], $event['held_from']);
         $what = $event['website'] !== '' ? $event['website'] : $event['linkedin'];
-        $via = trim($event['utm_source'] . ' ' . $event['utm_medium']);
         lead_notice(
             'Website Scorer run: ' . ($event['firm_scored'] !== '' ? $event['firm_scored'] : $what) . ' (' . $score . ')',
             [
@@ -154,7 +184,7 @@ if ($kind === 'score' && !$event['known']) {
                 'Typed:    ' . ($event['typed'] !== '' ? $event['typed'] : '(the address itself)'),
                 'Found by: ' . ($event['found'] === 'lookup' ? 'firm-name lookup, then chosen from the matches' : ($event['found'] === 'profile' ? "a person's LinkedIn profile, from its PDF" : 'the address as typed')),
                 'Score:    ' . $scoreLine,
-                'Arrived:  ' . ($via !== '' ? $via : 'direct'),
+                'Arrived:  ' . lead_arrived($event),
                 'When:     ' . $event['at'],
                 'Run:      ' . $event['run'],
                 '',

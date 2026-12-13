@@ -187,7 +187,6 @@ $lead = $who + [
 lead_keep('pricing.jsonl', $lead);
 
 $named = static fn(string $item): string => ITEM_NAMES[$item];
-$via = trim($lead['utm_source'] . ' ' . $lead['utm_medium']);
 lead_notice(
     'Pricing request: ' . ($lead['firm'] !== '' ? $lead['firm'] : $lead['name']),
     array_merge(
@@ -201,7 +200,7 @@ lead_notice(
         [
             'Saw first: ' . ($unveiled !== '' ? $named($unveiled) . ' (the free look)' : 'nothing'),
             'Plan:     ' . ($picks ? implode(', ', array_map(static fn(string $k, string $v): string => $k . ' ' . $v, array_keys($picks), $picks)) : 'nothing yet'),
-            'Arrived:  ' . ($via !== '' ? $via : 'direct') . ($lead['known_from'] !== '' ? ' (already known from the scorer)' : ''),
+            'Arrived:  ' . lead_arrived($lead) . ($lead['known_from'] !== '' ? ' (already known from the scorer)' : ''),
             'When:     ' . $lead['at'],
             '',
             'Every pricing request is also kept on the host in sa-leads/pricing.jsonl.',

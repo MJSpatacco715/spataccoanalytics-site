@@ -159,10 +159,12 @@ $lead = [
     'utm_source' => $who['utm_source'],
     'utm_medium' => $who['utm_medium'],
     'utm_campaign' => $who['utm_campaign'],
+    'via' => $who['via'],
+    'referrer' => $who['referrer'],
+    'landing' => $who['landing'],
 ];
 lead_keep('papers.jsonl', $lead);
 
-$via = trim($lead['utm_source'] . ' ' . $lead['utm_medium']);
 lead_notice(
     'Whitepaper: ' . ($lead['firm'] !== '' ? $lead['firm'] : $lead['name']),
     [
@@ -170,7 +172,7 @@ lead_notice(
         'Name:    ' . $lead['name'],
         'Email:   ' . $lead['email'],
         'Firm:    ' . ($lead['firm'] !== '' ? $lead['firm'] : '(not given)'),
-        'Arrived: ' . ($via !== '' ? $via : 'direct'),
+        'Arrived: ' . lead_arrived($lead),
         'When:    ' . $lead['at'],
         '',
         $file !== ''

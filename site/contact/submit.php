@@ -33,11 +33,13 @@ $lead = [
     'utm_source' => $who['utm_source'],
     'utm_medium' => $who['utm_medium'],
     'utm_campaign' => $who['utm_campaign'],
+    'via' => $who['via'],
+    'referrer' => $who['referrer'],
+    'landing' => $who['landing'],
 ];
 lead_keep('contact.jsonl', $lead);
 
 $given = static fn(string $v): string => $v !== '' ? $v : '(not given)';
-$via = trim($lead['utm_source'] . ' ' . $lead['utm_medium']);
 lead_notice(
     'Contact form: ' . ($lead['firm'] !== '' ? $lead['firm'] : $lead['name']),
     [
@@ -51,7 +53,7 @@ lead_notice(
         'CRM:       ' . $given($lead['crm']),
         'Pain:      ' . $given($lead['pain_points']),
         'Asked for: ' . ($lead['about'] !== '' ? 'a walkthrough (' . $lead['about'] . ')' : 'a conversation'),
-        'Arrived:   ' . ($via !== '' ? $via : 'direct'),
+        'Arrived:   ' . lead_arrived($lead),
         'When:      ' . $lead['at'],
         '',
         'Notes:',
