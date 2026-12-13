@@ -505,6 +505,13 @@ lives and says which pieces are not in this repo yet.
   fixed to the window there, since a row that scrolls cuts off what hangs out
   of it.
 - No em dashes in anything written to the site, the docs or commit messages.
+- Pull request titles, pull request descriptions and commit messages describe
+  the change in neutral technical terms only. The repository is public and its
+  pull requests appear in search results for the firm's name. Do not quote or
+  paraphrase the owner's requests there, and do not include a "What the owner
+  asked for" section, personal notes, client names or business plans. Say what
+  changed in which files and how it was checked. Existing pull requests and
+  history are left as they are: do not edit or delete them.
 - Private names stay private: the denylist in `config/hosting.json` applies
   to every built file.
 - Project prices never go in this repository: not in a page, a test, a
