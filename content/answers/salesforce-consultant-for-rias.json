@@ -14,7 +14,7 @@
   {
    "type": "list",
    "items": [
-    "Households that match the custodian: one record a family, not three.",
+    "Households that match the custodian: one record per family, not three.",
     "Duplicates merged and empty fields filled, starting with the ones the firm reports on.",
     "Fees and assets in Salesforce that agree with the billing system.",
     "Reports the principals actually open: clients by advisor, revenue by household, reviews due.",
