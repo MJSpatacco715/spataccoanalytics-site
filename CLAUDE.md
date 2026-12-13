@@ -190,7 +190,8 @@ lives and says which pieces are not in this repo yet.
   first site's copy and had no source (the owner: "how do i know that? how do
   they know that's true?"). It now reads "A cleanup built on someone else's
   workflow does not stick. We build on the way your team already works.", the
-  owner's choice of three.
+  owner's choice of three, and since 2026-12-13, by his edit on the Salesforce page ("change both to match"): "A cleanup
+  built on someone else's template workflow does not stick. We build on top of the way your team already works."
 - The About page is the founder's (the owner's brief, 2026-12-03, copy "final.
   Use it verbatim"): the opening, Who We Are, The Founder (his name, title, the
   bio, his line "When I recommend something, it is because I have built it or
@@ -787,10 +788,12 @@ lives and says which pieces are not in this repo yet.
   Group, the About page's own words, in the page's text only. The AI visibility audit page is published too, linked
   from the audit card on Services. It says the firm ran the audit on itself first and what kind of question named
   it, WITHOUT the 4 of 48 (his choice of three, 2026-12-12: keep the story, drop the number; it can be published
-  later beside a better one). The baseline's figures stay off the site until he says. Two are still DRAFTS
-  (`"draft": true`): the whitepaper's findings, and the Salesforce page (`salesforce-consultant-for-rias.json`, written
-  2026-12-13 for the category questions the audits ask; its lines about licences, vendors and who does the work wait on
-  his word). The sitemap lists fifteen pages now. A draft is not built, linked or listed; nothing is published until he approves
+  later beside a better one). The baseline's figures stay off the site until he says. The Salesforce page (`salesforce-consultant-for-rias.json`)
+  is published too (2026-12-13, his answers line by line), linked beside the first from the CRM card: no licences sold
+  and no vendor pay, a new firm said plainly, a retainer for a firm that wants one ("if they want to pay me a retainer
+  to hang around and fix little things I am willing"), and "open architecture" for having no stake in which CRM a firm
+  chooses, his term. It names no certification: he holds none yet. One is still a DRAFT (`"draft": true`): the
+  whitepaper's findings. The sitemap lists sixteen pages now. A draft is not built, linked or listed; nothing is published until he approves
   its words ("send me the copy for approval before publishing"), and a published page still needs a way in from
   Services or the footer, since the home page and the menu do not change unasked. `tests/answers_test.sh`. A page for a CRM
   only where he has done paid work on it, which is Salesforce alone (his answer, 2026-12-11: "only salesforce for
