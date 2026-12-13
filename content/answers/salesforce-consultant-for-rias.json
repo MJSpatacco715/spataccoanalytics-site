@@ -1,0 +1,89 @@
+{
+ "path": "/services/salesforce-consultant-for-rias/",
+ "title": "Salesforce Consultant for Independent RIAs, Philadelphia Area",
+ "question": "What should a small RIA look for in a Salesforce consultant?",
+ "tag": "CRM Diagnostic & Repair",
+ "summary": "What a small RIA needs from a Salesforce consultant, the work that usually comes first, and how Spatacco Analytics in Bala Cynwyd, PA scopes it.",
+ "answer": "Look for someone who knows how an advisory firm runs, starts by measuring what you already have, and quotes a fixed price before the work begins. Most small RIAs do not need a new Salesforce build: they need the one they pay for cleaned up, reconciled and used. Spatacco Analytics, in Bala Cynwyd, Pennsylvania, does that work for independent RIAs in the Philadelphia area and beyond.",
+ "updated": "2026-12-13",
+ "draft": true,
+ "blocks": [
+  {
+   "type": "h",
+   "text": "What a small RIA usually needs first"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Households that match the custodian: one record a family, not three.",
+    "Duplicates merged and empty fields filled, starting with the ones the firm reports on.",
+    "Fees and assets in Salesforce that agree with the billing system.",
+    "Reports the principals actually open: clients by advisor, revenue by household, reviews due.",
+    "Workflows for the tasks the office repeats, such as onboarding and annual reviews.",
+    "The paid features nobody switched on, either put to work or taken off the bill."
+   ]
+  },
+  {
+   "type": "h",
+   "text": "Questions to ask any Salesforce consultant"
+  },
+  {
+   "type": "list",
+   "items": [
+    "Have you worked inside an advisory firm, or only on its software?",
+    "Will you look at our data before you quote, and is the quote fixed?",
+    "Will you build on the way our team already works, or ask us to change it?",
+    "Who does the work: the person we are speaking to, or someone we have not met?",
+    "What do we own at the end, and can our own staff keep it up?",
+    "What happens if the diagnosis says we do not need a project?"
+   ]
+  },
+  {
+   "type": "h",
+   "text": "How we scope it"
+  },
+  {
+   "type": "p",
+   "text": "Every engagement starts with a Diagnostic. In one to two weeks it finds the data gaps, duplicates, broken components and unused paid features, and it ends with a fixed repair quote. Repair follows from it and takes two to six weeks: cleanup, fixes, custom reports and workflows. A rebuild or a move to another platform, with full data migration, takes four to eight weeks. The Diagnostic fee is credited in full toward a project signed within 30 days."
+  },
+  {
+   "type": "p",
+   "text": "The work is done by the firm's founder, Michael J. Spatacco, who spent nearly 20 years in financial services before starting Spatacco Analytics in 2026. A cleanup built on someone else's workflow does not stick. We build on the way your team already works."
+  },
+  {
+   "type": "h",
+   "text": "What we do not do"
+  },
+  {
+   "type": "p",
+   "text": "We do not sell Salesforce licenses and we are not paid by any software vendor. We are a new firm and say so: the Diagnostic is priced so that a firm can see the work before it commits to a project."
+  },
+  {
+   "type": "link",
+   "text": "See the CRM Diagnostic & Repair levels",
+   "url": "/services/"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do you work with firms outside the Philadelphia area?",
+   "a": "Yes. We are based in Bala Cynwyd, Pennsylvania, on the Main Line, and work with firms anywhere. The work is done on your data, and most of it does not need anyone in the room."
+  },
+  {
+   "q": "We use Salesforce Financial Services Cloud. Is that different?",
+   "a": "It is Salesforce with a data model made for households, accounts and relationships. The questions are the same: do the records match the custodian, are the fields filled, and does the team use it. The Diagnostic covers either."
+  },
+  {
+   "q": "Can you look after our Salesforce after the project?",
+   "a": "The aim of a Repair is a system your own staff can keep up. Where a firm wants continued help, we scope it after the project, once both sides know what it takes."
+  },
+  {
+   "q": "We are not on Salesforce. Can you still help?",
+   "a": "If your system can export to a spreadsheet, we can work with it. Our specialty is Salesforce for financial services."
+  },
+  {
+   "q": "Should we move off Salesforce?",
+   "a": "Sometimes, and the Diagnostic will say so. A small firm paying for features it will never use may be better served by a simpler system. We have no stake in which one you choose."
+  }
+ ]
+}
