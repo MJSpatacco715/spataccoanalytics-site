@@ -4,8 +4,8 @@
  "question": "Who does AI recommend when someone asks for a financial advisor?",
  "tag": "Whitepaper · Volume 1",
  "summary": "Findings from Whitepaper Volume 1: how advisory firms get found, named and described by AI assistants, and what the research says to do first.",
- "answer": "AI assistants name the firms they can read, match to a specific question, check against evidence, find described by others, and describe accurately. Those five things decide who gets named: eligibility, specificity, evidence, third-party presence and accuracy. The research reviewed for this paper, 51 sources in all, says the inexpensive fundamentals come first.",
- "updated": "2026-12-11",
+ "answer": "AI assistants name the firms they can read, match to a specific question, check against evidence, find described by others, and describe accurately. Those five things decide who gets named: eligibility, specificity, evidence, third-party presence and accuracy. The research reviewed for this paper, 57 sources in all, says the inexpensive fundamentals come first.",
+ "updated": "2026-12-15",
  "draft": true,
  "blocks": [
   {
@@ -42,7 +42,7 @@
   },
   {
    "type": "h",
-   "text": "For money decisions it is a research layer, not a replacement"
+   "text": "For money decisions, AI is a research layer. The decision still takes a trusted advisor."
   },
   {
    "type": "stat",
@@ -78,7 +78,7 @@
   },
   {
    "type": "p",
-   "text": "No recognized research firm has yet measured how AI answers affect the choice of a financial advisor. This is a neighbor's experience, not a forecast for advisory firms."
+   "text": "No recognized research firm has yet measured how AI answers affect the choice of a financial advisor. It should be read as evidence from a neighboring industry, not a forecast for advisory firms."
   },
   {
    "type": "h",
@@ -101,7 +101,7 @@
   {
    "type": "stat",
    "value": "$0.28 to $0.45",
-   "label": "is what directory listings, referrals and search optimization cost advisors per dollar of new revenue. Dedicated AI optimization currently costs $3.45.",
+   "label": "is what directory listings, referrals and search optimization cost advisors per dollar of new revenue, against $3.45 for tactics aimed only at AI answers.",
    "source": {
     "name": "Kitces Research",
     "year": "2026",
@@ -112,11 +112,11 @@
   },
   {
    "type": "p",
-   "text": "Fix the inexpensive fundamentals before paying for anything sold as AI optimization. The fundamentals are what the AI tools read."
+   "text": "AI visibility is not a separate channel to buy. It is built from work a firm already pays for: its website, its listings, its reviews and the facts in its filings. The return comes from making that work consistent, specific and checkable, and from measuring what the assistants say."
   },
   {
    "type": "h",
-   "text": "A practical sequence"
+   "text": "A practical, if tedious, sequence"
   },
   {
    "type": "list",
@@ -128,7 +128,7 @@
     "Add substance that can be checked: named authors, credentials, cited sources and dated updates.",
     "Build a compliant review program and display reviews with the required disclosures.",
     "Earn independent mentions.",
-    "Audit monthly and track the source of every inquiry."
+    "Audit on a schedule and track the source of every inquiry."
    ]
   },
   {
@@ -141,7 +141,7 @@
   },
   {
    "type": "p",
-   "text": "Whitepaper Volume 1 runs 16 pages with all 51 sources, the economics in full, what to be skeptical of, the compliance boundary and an audit you can run on your own firm."
+   "text": "Whitepaper Volume 1 runs 19 pages with all 57 sources, the economics in full, what to be skeptical of, the compliance boundary by layer, and an audit you can run on your own firm, with a first look at our own results."
   },
   {
    "type": "paper",

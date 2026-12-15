@@ -276,7 +276,7 @@ lives and says which pieces are not in this repo yet.
   parts by `tests/pages_test.sh`; `tests/hero_browser.cjs` opens it in a
   browser. A block of links inside a page is a `div`, never a `nav`: the
   shared stylesheet pins every `nav` to the top of the window.
-  The audit's free level, Website Score, is the website scorer, and it is not a
+  The audit's free level, Advisor Presence Index, is the website scorer, and it is not a
   level to choose. Anything on the site that offers the free score goes to the
   scorer. Its card has two ways: "Score my site" is a link whose own edge is
   laid over the whole card, so a tap anywhere opens the scorer, and "Bundle with
@@ -689,7 +689,8 @@ lives and says which pieces are not in this repo yet.
   firm's compliance officer, never a violation. The scorer's own answer page is
   parked until its lead capture is finished. The whitepaper's findings go up as
   a page, and the PDF stays gated: "Who Does AI Recommend? The evidence.
-  Whitepaper Volume 1" (December 2026, 16 pages, 51 sources). Its findings are a
+  Whitepaper Volume 1", now v1.1 (Q1 2027, 19 pages, 57 sources; same paper id,
+  `who-does-ai-recommend-v1`, and the same cover geometry as v1.0). Its findings are a
   draft, `content/answers/who-does-ai-recommend.json`, in the paper's own words
   with each figure in a `stat` block and its source card. The PDF itself is NOT
   in this repository (the repository is public; the paper is to stay on
@@ -716,10 +717,11 @@ lives and says which pieces are not in this repo yet.
   `site/img/papers/<id>.webp`. A new paper is a line in `PAPERS` in `get.php`,
   its cover and its PDF on the host. `tests/paper_test.sh`; no test opens a
   browser on it: after a change, fill the form in a real one and look at the
-  copy's cover. Open before the findings are published: the BCG citation (a
-  search found its 23% under BCG's retail banking report of December 2026, not
-  under the title the paper gives), and the years in the business, which the
-  paper puts at "more than 17" and the About page at "nearly 20".
+  copy's cover. Settled: the BCG citation stays ("The Algorithm Now Makes the
+  Shortlist", September 2026; its 23% was checked at the cited address, and the
+  report's introduction rounds it to "nearly 25%"), and the years in the
+  business read "nearly 20" everywhere. The page stays a draft until the owner
+  says launch.
 - The FAQ is `site/faq/index.html`: eleven questions, each with its answer in
   view (nothing to press), and the same as FAQPage data. Its answers are the
   owner's, each one approved. "What do you do?" names the four services and then
