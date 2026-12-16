@@ -269,6 +269,50 @@ check "the scorer's first four ratings are named in the legend and in the scorin
 low=$(sed -n "s/^const LOWEST_RATING = \"\([^\"]*\)\";.*/\1/p" "$scorer")
 check "the fifth rating is named once, in one constant, and the scoring, both legends, the relay and its notes give that name ($low)" '[ -n "$low" ] && [ "$(grep -c "^const LOWEST_RATING = " "$scorer")" = 1 ] && grep -q "{ label:LOWEST_RATING, color:\"#B83232\"" "$scorer" && [ "$(grep -o "<!--lowest-rating:begin-->" "$scorer" | wc -l)" = 2 ] && [ "$(grep -o "<!--lowest-rating:begin-->[^<]*<!--lowest-rating:end-->" "$scorer" | sort -u)" = "<!--lowest-rating:begin-->$low<!--lowest-rating:end-->" ] && grep -qF "<b>&lt;40</b><!--lowest-rating:begin-->$low<" "$scorer" && grep -qF "&lt;40 &nbsp;<!--lowest-rating:begin-->$low<" "$scorer" && grep -qF "{\"from\":0,\"label\":\"$low\"}" "$here/worker/ria-scorer.js" && grep -qF "Needs Work | $low\"" "$here/worker/README.md" && python3 "$here/scripts/relay_rubric.py" --check >/dev/null'
 check "no rating is named a violation: not on the scorer, in the relay, in its notes or on a page that describes the scorer" '! printf "%s" "$low" | grep -qi "violation" && ! grep -qiE "label:\"[^\"]*violation" "$scorer" && ! grep -rqi "Red Flags and Violations" "$scorer" "$here/worker/ria-scorer.js" "$here/worker/README.md" "$site/llms.txt" "$site/faq/index.html" "$site/tools/index.html" "$site/services/index.html" "$here/content/answers"'
+# What the scorer scores, as the pages that describe it say it. The Tools card gives a count and a list, so both are
+# read against the scorer's own WEBSITE_CATS, in its order, with LinkedIn as the one after. llms.txt, the scorer's own
+# description and the FAQ give a list with no count: each has to name as many.
+cats() { python3 - "$scorer" "$site/tools/index.html" "$site/llms.txt" "$site/faq/index.html" <<'PY'
+import html, re, sys
+scorer, tools, llms, faq = (open(p, encoding="utf-8").read() for p in sys.argv[1:5])
+labels = [html.unescape(x).lower() for x in re.findall(r'\{ id:"[a-z_]+",\s+label:"([^"]+)",\s+group:"(?:website|contact)"',
+          re.search(r"const WEBSITE_CATS = \[(.*?)\];", scorer, re.S).group(1))]
+n = len(labels)
+words = "zero one two three four five six seven eight nine ten eleven twelve".split()
+nth = "zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split()
+if not 1 <= n <= 11 or not re.search(r'const LINKEDIN_CAT = \{ id:"linkedin_presence"', scorer):
+    sys.exit("the scorer's categories could not be read")
+items = lambda t: [x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", t) if x.strip()]
+plain = lambda t: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t)))
+card = plain(re.search(r"<h3>Advisor Presence Index</h3>\s*<p>(.*?)</p>", tools, re.S).group(1))
+m = re.search(r"across (\w+) categories: ([^.]+)\. LinkedIn presence is an optional (\w+)\.", card)
+if not m:
+    sys.exit("the Tools card no longer says how many categories, which ones, and LinkedIn as the one after")
+count, listed, after = m.group(1), items(m.group(2)), m.group(3)
+if count != words[n]:
+    sys.exit("the Tools card says %s categories and the scorer has %d" % (count, n))
+if after != nth[n + 1]:
+    sys.exit("the Tools card calls LinkedIn the %s and the scorer has %d website categories" % (after, n))
+if len(listed) != n:
+    sys.exit("the Tools card lists %d categories and the scorer has %d" % (len(listed), n))
+for said, label in zip(listed, labels):
+    if not all(w in re.findall(r"[a-z]+", label) for w in said.lower().split()):
+        sys.exit('the Tools card says "%s" where the scorer has "%s"' % (said, label))
+others = {
+    "llms.txt": re.search(r"\[Advisor Presence Index\]\(https://spataccoanalytics\.com/tools/website-scorer/\): a free website score\. It scores an advisory firm.s website on ([^.]+)\.", llms),
+    "the scorer page description": re.search(r'<meta name="description" content="Score your advisory firm.s website in minutes: ([^.]+)\.', scorer),
+    "the FAQ": re.search(r"answers a fixed list of checks on ([^.]+)\.", plain(faq)),
+}
+for where, found in others.items():
+    if not found:
+        sys.exit(where + " no longer lists what the scorer scores")
+    if len(items(found.group(1))) != n:
+        sys.exit("%s lists %d things and the scorer has %d website categories" % (where, len(items(found.group(1))), n))
+print("ok")
+PY
+}
+catsaid=$(cats 2>&1)
+check "the Tools card says what the scorer scores (as many categories, the same ones in its order, LinkedIn as the one after), and llms.txt, the scorer page description and the FAQ list as many: $catsaid" '[ "$catsaid" = ok ]'
 check "a rating's name is kept whole on the record and in the notice (forty characters)" 'grep -q "lead_text(\$in\[.tier.\] ?? .., 40)" "$site/score/lead.php" && grep -q "lead_text(\$in\[.tier.\] ?? .., 40)" "$site/score/run.php"'
 check "the scorer draws its marks: a globe and LinkedIn's own, and no emoji stands in for an icon on the form" 'grep -q "<symbol id=\"i-web\"" "$scorer" && grep -q "<symbol id=\"i-linkedin\"" "$scorer" && grep -q "fill=\"#0A66C2\"" "$scorer" && [ "$(grep -c "href=\"#i-linkedin\"" "$scorer")" -ge 4 ] && ! grep -q "class=\"scope-icon\">[^<]" "$scorer"'
 check "the breakdown's three figures are buttons, each with a card filled from the scorer's own list of categories" '[ "$(grep -c "<button type=\"button\" class=\"sc-point p[123]\" aria-expanded=\"false\" aria-controls=\"sc-more-[123]\">" "$scorer")" = 3 ] && [ "$(grep -c "<div class=\"sc-more m[123]\" id=\"sc-more-[123]\" role=\"note\"></div>" "$scorer")" = 3 ] && grep -q "WEBSITE_CATS.filter((c) => c.group === \"website\")" "$scorer" && grep -q "transition-delay: .3s" "$scorer"'

@@ -237,6 +237,12 @@ lives and says which pieces are not in this repo yet.
   name of the PDF it produces, and stays on the PDF. The tool's address, its
   file names and the owner's notices ("Website Scorer run", "Website Scorer
   lead") are unchanged. `tests/pages_test.sh` holds the name.
+  Its card on the Tools page says what it scores: seven website categories,
+  named in the scorer's own order, and LinkedIn presence as the optional
+  eighth. `tests/pages_test.sh` reads the card's count and list against the
+  scorer's `WEBSITE_CATS`, and holds `llms.txt`, the scorer's own description
+  and the FAQ to a list of as many. Change a category on the scorer and those
+  four change with it.
   Icons are drawn, not emoji: thirteen symbols at the top of
   `site/tools/index.html`, one a tool, used by its tile and by its card lower
   down. A card the build adds takes its icon from `CARD_ICONS` in
