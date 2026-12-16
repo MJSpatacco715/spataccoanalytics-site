@@ -38,6 +38,9 @@ jobs:
       - name: Deploy script stays inside its lane
         run: bash tests/remote_deploy_test.sh
 
+      - name: The one-time folder move takes its one folder and nothing else
+        run: bash tests/retire_demo_folder_test.sh
+
       - name: Deploy key opens however the secrets were pasted
         run: bash tests/ssh_key_test.sh
 
