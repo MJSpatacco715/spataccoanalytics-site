@@ -522,26 +522,45 @@ lives and says which pieces are not in this repo yet.
 - A press release is a file in `content/news/`, named for its address
   (`content/news/<slug>.json` is `/news/<slug>/`), built by
   `scripts/build_news.py` on the Insights post page: the same shell and slim
-  top, the tag "Press release", the headline, the day and Bala Cynwyd, PA, the
-  summary, the blocks an Insights post takes, and a close with the firm's line
-  and two links. Search engines are given NewsArticle data: the headline, the
-  day published, and the firm as author and publisher. The site is where a
-  release lives; copies sent elsewhere link back to its page. There is no
-  `/news/` index page, and the menu does not change.
+  top, the tag "News · Press release" (News leads back to the index), the
+  headline, the day and Bala Cynwyd, PA, the summary, the blocks an Insights
+  post takes, and a close with the firm's line, the media contact and two
+  links, then up to three other releases under "More releases". Search engines
+  are given NewsArticle data: the headline, the day published, and the firm as
+  author and publisher. The site is where a release lives; copies sent
+  elsewhere link back to its page.
+  `/news/` is the index: the published releases newest first, the newest whole
+  across the top and the others as cards, on the Insights page's own layout.
+  It exists only while a release is published: with every release a draft
+  there is no `/news/` folder, and the index is in no sitemap, `llms.txt` or
+  IndexNow notice. The menu does not change, and no page outside `/news/`
+  links to it.
+  The media contact names the founder, the phone (484 278 1697, to call or
+  text) and one link. No email address is written on a release page, on the
+  index or in the builder: the link goes to the Contact page and carries the
+  classes `sa-email-link` and `sa-email-display`, which the shared script
+  (`site/js/shared.js`) fills in a visitor's browser from two parts it holds
+  apart. With script it reads as the firm's address and opens a message to it;
+  without, it is the way to the Contact page. The build refuses a release
+  page or an index with an address spelled out or a `mailto:` in its code
+  (`EMAIL` in the builder).
   `"draft": true` keeps a release out of everything: no page is built, the
   sitemap and `llms.txt` do not list it, and the publish names nothing to
   IndexNow. Taking `draft` out is the whole of publishing it: the page, its
   sitemap entry (dated by its own file, `sources()` in
   `scripts/sitemap_finish.py`), its line under News in the built `llms.txt`
   (the build writes that section; the kept file names no release) and its
-  IndexNow notice follow. A draft that breaks a rule cannot stop a publish. The
+  IndexNow notice follow, and so does the index, which is dated by the
+  published releases and named to IndexNow after the release. A draft that
+  breaks a rule cannot stop a publish. The
   slug is the address for good. One release is in the repository, a draft:
   `advisor-presence-index-launch`, whose headline, summary and text are
   placeholders until the owner approves the release, and which names no day
   yet. A placeholder cannot be published by taking `draft` out alone: a
   release does not build without a `date`, or while any of it still says
   "pending owner approval" (`PENDING` in `scripts/build_news.py`). The page
-  type's own words (the tag, the closing line and its two links) are a draft
+  type's own words (the tags, the index's headline, title and description, the
+  closing line, the media contact's wording and the link labels) are a draft
   too.
   Links from a release to the scorer carry `utm_source=press`,
   `utm_medium=newsroom` and the release's `campaign` (`TOOL_TAGS`). The page is
