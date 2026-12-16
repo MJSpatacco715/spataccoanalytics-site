@@ -35,10 +35,11 @@
 /* The opening sets the hook and then shows the seats (the owner, 2026-12-04: "set the hook, then show them who i am
    ... show me...the seats i've been in... THEN transition to the products/offerings"). */
 .ab-seats{list-style:none;padding:0;margin:1.75rem 0 0;max-width:46rem;opacity:0;animation:fadeUp .9s .35s forwards}
-.ab-seats li{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:1rem;align-items:baseline;padding:0.5625rem 0;border-top:1px solid rgba(var(--cy),0.16)}
+.ab-seats li{display:grid;grid-template-columns:10.5rem minmax(0,1fr);gap:0.5rem;align-items:baseline;padding:0.5625rem 0;border-top:1px solid rgba(var(--cy),0.16)}
 .ab-seats li:last-child{border-bottom:1px solid rgba(var(--cy),0.16)}
 .ab-seats b{font-size:max(0.75rem,var(--tfloor,0px));letter-spacing:0.125rem;text-transform:uppercase;font-weight:600;color:var(--cyan)}
 .ab-seats span{font-size:max(0.9375rem,var(--tfloor,0px));line-height:1.5;color:var(--text-light)}
+@media(max-width:760px){.ab-seats li{grid-template-columns:11rem minmax(0,1fr)}}
 @media(max-width:560px){.ab-seats li{grid-template-columns:1fr;gap:0.125rem}}
 /* The opening on a desktop: the headline at the left, the founder at the right. It was the headline alone on an empty
    navy (the owner, 2026-12-03: "first screen of bio on desktop is lifeless"). */
@@ -111,7 +112,7 @@
     <ul class="ab-seats" aria-label="The seats Mike Spatacco has sat in">
       <li><b>Trader</b><span>Equity options and fixed income, Boenning &amp; Scattergood</span></li>
       <li><b>Retirement plans</b><span>Built the retirement plan division at CFG Capital Markets</span></li>
-      <li><b>Founding partner</b><span>Bancroft Capital, a veteran-owned broker-dealer</span></li>
+      <li><b>Founding principal</b><span>Bancroft Capital, a veteran-owned broker-dealer</span></li>
       <li><b>M&amp;A</b><span>Director of Corporate Development, Gladstone Group: engagements for RIAs and the firms that buy them</span></li>
       <li><b>Registered</b><span>Series 4, 7, 24, 63, 65 and 79, and the AIF designation, previously held</span></li>
     </ul>

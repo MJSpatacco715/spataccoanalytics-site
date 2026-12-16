@@ -161,9 +161,14 @@ lives and says which pieces are not in this repo yet.
   We Serve (nine, in a set order), What to Expect (six cards, three across,
   stacked on a phone) and the closing band.
   Its order is hook, the man, then the firm. So the opening is the headline and,
-  under it, the seats (`.ab-seats`: trader, retirement plans, founding partner,
+  under it, the seats (`.ab-seats`: trader, retirement plans, founding principal,
   M&A, registered, each with where; drawn from the bio; the labels are a draft
-  and their wording is the owner's), The Founder comes next, and Who We Are
+  and their wording is the owner's, except the Bancroft Capital seat, which is
+  settled: "Founding principal", never "Founding partner", the same title the
+  firm prints everywhere else; `tests/pages_test.sh` fails if the older one
+  returns. The label column is as wide as the longest label on one line,
+  10.5rem and 11rem under 761px: a longer label has to be measured, or it
+  wraps and the opening grows), The Founder comes next, and Who We Are
   follows it, opening on the firm's paragraph about CRM and websites. The bio
   has no career paragraph: the seats above it say the same, and the section
   stays under a screen long.
@@ -237,6 +242,12 @@ lives and says which pieces are not in this repo yet.
   name of the PDF it produces, and stays on the PDF. The tool's address, its
   file names and the owner's notices ("Website Scorer run", "Website Scorer
   lead") are unchanged. `tests/pages_test.sh` holds the name.
+  Its card on the Tools page says what it scores: seven website categories,
+  named in the scorer's own order, and LinkedIn presence as the optional
+  eighth. `tests/pages_test.sh` reads the card's count and list against the
+  scorer's `WEBSITE_CATS`, and holds `llms.txt`, the scorer's own description
+  and the FAQ to a list of as many. Change a category on the scorer and those
+  four change with it.
   Icons are drawn, not emoji: thirteen symbols at the top of
   `site/tools/index.html`, one a tool, used by its tile and by its card lower
   down. A card the build adds takes its icon from `CARD_ICONS` in
@@ -508,6 +519,62 @@ lives and says which pieces are not in this repo yet.
   only. `tests/insights_test.sh`; `tests/hero_browser.cjs` opens the first
   screen at 1255 by 607, 1886 by 910, 1440 by 900 and 1920 by 1080 and on
   three phones.
+- A press release is a file in `content/news/`, named for its address
+  (`content/news/<slug>.json` is `/news/<slug>/`), built by
+  `scripts/build_news.py` on the Insights post page: the same shell and slim
+  top, the tag "News · Press release" (News leads back to the index), the
+  headline, the day and Bala Cynwyd, PA, the summary, the blocks an Insights
+  post takes, and a close with the firm's line, the media contact and two
+  links, then up to three other releases under "More releases". Search engines
+  are given NewsArticle data: the headline, the day published, and the firm as
+  author and publisher. The site is where a release lives; copies sent
+  elsewhere link back to its page.
+  `/news/` is the index: the published releases newest first, the newest whole
+  across the top and the others as cards, on the Insights page's own layout.
+  It exists only while a release is published: with every release a draft
+  there is no `/news/` folder, and the index is in no sitemap, `llms.txt` or
+  IndexNow notice. The menu does not change, and no page outside `/news/`
+  links to it.
+  The media contact names the founder, the phone (484 278 1697, to call or
+  text) and one link. No email address is written on a release page, on the
+  index or in the builder: the link goes to the Contact page and carries the
+  classes `sa-email-link` and `sa-email-display`, which the shared script
+  (`site/js/shared.js`) fills in a visitor's browser from two parts it holds
+  apart. With script it reads as the firm's address and opens a message to it;
+  without, it is the way to the Contact page. The build refuses a release
+  page or an index with an address spelled out or a `mailto:` in its code
+  (`EMAIL` in the builder).
+  `"draft": true` keeps a release out of everything: no page is built, the
+  sitemap and `llms.txt` do not list it, and the publish names nothing to
+  IndexNow. Taking `draft` out is the whole of publishing it: the page, its
+  sitemap entry (dated by its own file, `sources()` in
+  `scripts/sitemap_finish.py`), its line under News in the built `llms.txt`
+  (the build writes that section; the kept file names no release) and its
+  IndexNow notice follow, and so does the index, which is dated by the
+  published releases and named to IndexNow after the release. Publishing a
+  release changes its own file and nothing else: the checks follow the state
+  that file is in (`tests/news_test.sh`, and the sitemap's count in
+  `tests/pages_test.sh`), so no test is edited on the day. A draft that
+  breaks a rule cannot stop a publish. The
+  slug is the address for good. One release is in the repository, a draft:
+  `advisor-presence-index-launch`, whose headline, summary and text are
+  placeholders until the owner approves the release, and which names no day
+  yet. A placeholder cannot be published by taking `draft` out alone: a
+  release does not build without a `date`, or while any of it still says
+  "pending owner approval" (`PENDING` in `scripts/build_news.py`). The page
+  type's own words (the tags, the index's headline, title and description, the
+  closing line, the media contact's wording and the link labels) are a draft
+  too.
+  Links from a release to the scorer carry `utm_source=press`,
+  `utm_medium=newsroom` and the release's `campaign` (`TOOL_TAGS`). The page is
+  on this site, so `site/js/source.js` treats them as inside links: a form
+  filled in afterwards keeps the reader's first outside source and records
+  `via=press`, and the medium and campaign on an inside link are not recorded.
+  The printed address `/presence-index` is never linked from a release (one
+  that does it does not build). A release is held to the site's rules: no em
+  dash, no plain email address, a statistic only in a `stat` block with its
+  full source (a plain fact about the product, such as seven categories or
+  100 points, is not a statistic). `tests/news_test.sh`.
 - Mike's Movie List is `/films/`: the founder's own progress through the two
   film trackers, for anyone to read and nobody to change. It shows "X of N
   watched" with a bar for each tracker, the full list with a filter All /
@@ -721,10 +788,18 @@ lives and says which pieces are not in this repo yet.
   architecture" as the term for having no stake in which CRM a firm chooses. The
   page names no certification. The retainer is on the Services page too, as a
   line of its terms, with no price. One is still a DRAFT (`"draft": true`): the
-  whitepaper's findings. The sitemap lists twenty pages now. A draft is not
+  whitepaper's findings. The sitemap lists twenty pages now (a published press
+  release adds itself and `/news/`: `tests/pages_test.sh` counts them). A draft is not
   built, linked or listed; nothing is published until the owner approves its
   words, and a published page still needs a way in from Services or the footer,
   since the home page and the menu do not change unasked.
+  `site/llms.txt` is kept by hand. It lists every published answer page and the
+  Insights page, each by its own title and summary, under Questions answered
+  and Insights, and never a draft. `tests/pages_test.sh` reads it against
+  `content/answers` and the built Insights page and fails when it is out of
+  step, so publishing an answer page, or rewording its title or summary, means
+  changing its line there too. Every address in the file has to be a page the
+  build makes.
   `tests/answers_test.sh`. A page for a CRM only where the firm has done paid
   work on it, which is Salesforce alone: no Wealthbox or Redtail page. The SEC
   Marketing Rule page waits and must keep the scorer's line: flags for the
@@ -862,9 +937,19 @@ lives and says which pieces are not in this repo yet.
   it opens in place on a tap. The opening clips what leaves it, so the card is
   placed inside it.
   Its five ratings are: Excellent (85 and up), Strong (70), Adequate (55), Needs
-  Work (40), Red Flags and Violations (under 40). `getTier`, the legend over the
+  Work (40), Red Flags (under 40). `getTier`, the legend over the
   form and the PDF say the same five, and the servers keep forty characters of a
   rating so the longest is whole on the record, in the notice and in the CRM.
+  The fifth is named once, in the page's `LOWEST_RATING`: `getTier` gives the
+  constant, and `scripts/relay_rubric.py` copies its name into the page's two
+  legends (between the `lowest-rating` markers), the relay and the ratings line
+  of `worker/README.md`. To rename it, change the constant and run that script;
+  do not edit a copy. No rating is named a violation (the script refuses one).
+  The fifth rating's name is not the Compliance Red Flags category: a site is
+  rated Red Flags on points alone, and can be with no flag found, so nothing on
+  the page may tie that rating to a compliance finding. The relay has to deploy
+  with the page, so a score from the CRM carries the same name as a score from
+  the page.
   The website's fifty are five tens, and the fifth is Compliance Red Flags
   (Visual Design and Content & Messaging are 10 each, not 15). What it looks
   for: testimonials and endorsements shown without disclosure, Form CRS and
@@ -1266,6 +1351,7 @@ node tests/worker_test.mjs
 bash tests/insights_test.sh
 bash tests/films_test.sh
 bash tests/answers_test.sh
+bash tests/news_test.sh
 bash tests/paper_test.sh
 for f in site/score/lead.php site/score/run.php site/score/feed.php site/contact/submit.php site/papers/get.php site/lib/leads.php site/services/pricing.php site/C/index.php site/C/log.php site/C/vcard.php site/lib/qr.php site/bank/api.php site/lib/bank.php site/market/feed.php site/lib/market.php; do php -l "$f"; done
 ```

@@ -50,6 +50,11 @@ def pages_for(path: str) -> list[str]:
     m = re.fullmatch(r"content/posts/\d{4}-\d{2}-\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\.json", path)
     if m:
         return [f"/insights/{m.group(1)}/", "/insights/"]
+    # a press release is content/news/<slug>.json and is published at /news/<slug>/; /news/ lists it. A draft is
+    # not in the sitemap, so main() names neither its page nor the list, which did not change
+    m = re.fullmatch(r"content/news/([a-z0-9]+(?:-[a-z0-9]+)*)\.json", path)
+    if m:
+        return [f"/news/{m.group(1)}/", "/news/"]
     if path == "site/data/posts.json":
         return ["/insights/"]   # the LinkedIn updates: the Insights page, and each changed update's own page (main)
     if path.startswith("showcase/"):
@@ -107,8 +112,8 @@ def main() -> None:
         pages = pages_for(line)
         if line.strip() == "site/data/posts.json":      # an update's own page first, then the page that lists it
             pages = [u for u in changed_updates(Path(a.site)) if BASE + u in listed] + pages
-        if pages and pages[0].startswith("/insights/") and BASE + pages[0] not in listed:
-            continue        # a draft or an unpublished post: the Insights page did not change either
+        if pages and pages[0].startswith(("/insights/", "/news/")) and BASE + pages[0] not in listed:
+            continue        # a draft or an unpublished piece: the page that lists the others did not change either
         for page in pages:
             url = BASE + page
             if url in listed and url not in urls:

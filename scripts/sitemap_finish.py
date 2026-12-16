@@ -44,7 +44,10 @@ def has_history(repo: Path) -> bool:
 def changed(repo: Path, f: Path) -> str | None:
     """The day of the last commit that changed f by more than an asset's version."""
     repo = Path(git(repo, "rev-parse", "--show-toplevel").strip())
-    rel = str(f.resolve().relative_to(repo))
+    try:
+        rel = str(f.resolve().relative_to(repo))
+    except ValueError:      # a file outside the repository has no history here (a test's fixture, a preview's sample)
+        return None
     for line in git(repo, "log", "--format=%H %cs", "--", rel).splitlines():
         sha, day = line.split()
         diff = git(repo, "show", "--format=", "-U0", sha, "--", rel)
@@ -85,8 +88,22 @@ def update_changed(site: Path, slug: str) -> str | None:
     return None
 
 
-def sources(u: str, site: Path, posts: Path) -> list[Path]:
+def draft(f: Path) -> bool:
+    """Whether a content file is a draft (or cannot be read): a draft is on no page, so its change is no page's."""
+    try:
+        return bool(json.loads(f.read_text(encoding="utf-8")).get("draft"))
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def sources(u: str, site: Path, posts: Path, news: Path | None = None) -> list[Path]:
     """The files whose change is a change to the page at u."""
+    releases = news or site.parent / "content" / "news"
+    if u == "/news/":       # the index of press releases: every release that is published (a draft is not on it)
+        return [p for p in sorted(releases.glob("*.json")) if not draft(p)]
+    m = re.fullmatch(r"/news/([^/]+)/", u)
+    if m:       # a press release is built from its own file, named for its address (scripts/build_news.py)
+        return [p for p in [releases / (m.group(1) + ".json")] if p.is_file()]
     if u == "/insights/":
         return [p for p in [site / "data" / "posts.json", *sorted(posts.glob("*.json"))] if p.is_file()]
     m = re.fullmatch(r"/insights/([^/]+)/", u)
@@ -100,7 +117,7 @@ def sources(u: str, site: Path, posts: Path) -> list[Path]:
     return [f] if f.is_file() else [g for g in [site / u.strip("/") / "index.php"] if g.is_file()]
 
 
-def finish(out: Path, site: Path, posts: Path) -> tuple[int, int]:
+def finish(out: Path, site: Path, posts: Path, news: Path | None = None) -> tuple[int, int]:
     sm = out / "sitemap.xml"
     if not sm.is_file():
         return 0, 0
@@ -109,7 +126,7 @@ def finish(out: Path, site: Path, posts: Path) -> tuple[int, int]:
     known = has_history(site)
     rows, dated = [], 0
     for u in keep:
-        files = sources(u, site, posts)
+        files = sources(u, site, posts, news)
         days = [d for d in (changed(site, f) for f in files) if d] if known else []
         own = re.fullmatch(r"/insights/([^/]+)/", u)
         if known and own and not files:         # not an article's file: a LinkedIn update, one row of the posts file

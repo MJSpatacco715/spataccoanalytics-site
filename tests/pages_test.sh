@@ -109,6 +109,25 @@ check "the about page has the founder, who we serve and what to expect, and none
 # The owner, 2026-12-04: "set the hook, then show them who i am ... the seats i've been in... THEN transition to the
 # products/offerings".
 check "the about page runs hook, the seats, the founder, then the firm and what it offers" 'f="$site/about/index.html"; [ "$(grep -n -o "<h1>Built by\|class=\"ab-seats\"\|id=\"founder\"\|>Who We Are<\|We fix the CRM you already pay for\|>Who We Serve<" "$f" | cut -d: -f2 | tr "\n" "|")" = "<h1>Built by|class=\"ab-seats\"|id=\"founder\"|>Who We Are<|We fix the CRM you already pay for|>Who We Serve<|" ] && [ "$(sed -n "/<ul class=\"ab-seats\"/,/<\/ul>/p" "$f" | grep -c "<li><b>")" = 5 ]'
+# The Bancroft Capital seat is "Founding principal": the title the firm uses for it everywhere it is printed. The
+# older wording must not come back, in the page's source or in the page as built, in view or in its structured data.
+seat_title() { python3 - "$site/about/index.html" "$dist/about/index.html" <<'PY'
+import html, re, sys
+for f in sys.argv[1:]:
+    s = open(f, encoding="utf-8").read()
+    seats = re.search(r'<ul class="ab-seats"[^>]*>(.*?)</ul>', s, re.S)
+    if not seats:
+        sys.exit("no seats list in " + f)
+    rows = [(html.unescape(b), html.unescape(sp)) for b, sp in re.findall(r"<li><b>(.*?)</b><span>(.*?)</span></li>", seats.group(1), re.S)]
+    at = [b for b, sp in rows if "Bancroft Capital" in sp]
+    if at != ["Founding principal"]:
+        sys.exit("the Bancroft Capital seat reads %r in %s" % (at, f))
+    if re.search(r"founding[\s-]*partner", html.unescape(s), re.I):
+        sys.exit("the older title is on the page: " + f)
+print("ok")
+PY
+}
+check "the About page's Bancroft Capital seat reads Founding principal, and the older title is nowhere on the page" '[ "$(seat_title 2>&1)" = ok ]'
 if node -e "require('playwright')" 2>/dev/null; then
   seen=$(node -e '
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path"); const root = process.argv[1];
@@ -175,6 +194,37 @@ mkdir -p "$t/live" && for a in lines injuries depth-charts; do printf '<html><bo
 python3 "$here/scripts/build_site.py" --site "$site" --out "$t/dist-live" --live "$t/live" >/dev/null 2>&1
 check "a tool page frames its live tool by its whole address and the file's version, carries what follows the question mark into it, and opens on the tool itself: no hero and no full-screen step before it" 'v=$(sha1sum "$t/live/lines.html" | cut -c1-8); f="$t/dist-live/tools/football/nfl-lines-tracker/index.html"; grep -q "<iframe id=\"nfl-app\" src=\"/tools/football/live/lines.html?v=$v\"" "$f" && grep -q "<a id=\"nfl-app-full\" href=\"/tools/football/live/lines.html?v=$v\" target=\"_blank\" rel=\"noopener\">Own tab" "$f" && ! grep -q "Open full screen" "$f" && [ "$(grep -c "<h1>" "$f")" = 1 ] && [ "$(awk "/class=\"nfl-top\"/{a=NR} /id=\"nfl-app\" src/{b=NR} /class=\"section-light\"/{c=NR} END{print (a&&b&&c&&a<b&&b<c)}" "$f")" = 1 ] && ! grep -q "<section class=\"page-hero\">" "$f" && grep -qF "s.indexOf(\"?\")<0?q:\"&\"+q.slice(1)" "$f" && [ -s "$t/dist-live/tools/football/live/lines.html" ]'
 check "the summary for AI tools lists both new pages" 'grep -q "https://spataccoanalytics.com/approach/" "$site/llms.txt" && grep -q "https://spataccoanalytics.com/about/" "$site/llms.txt"'
+# site/llms.txt is kept by hand, so it is read against what it describes. Every published answer page
+# (content/answers) is listed once, by its own title and summary; a draft is not listed at all; Insights is listed by
+# the built page's own title and description; and every address in the file is a page the build makes.
+llms_lists() { python3 - "$site/llms.txt" "$here/content/answers" "$dist" <<'PY'
+import glob, html, json, os, re, sys
+llms, answers, dist = open(sys.argv[1], encoding="utf-8").read(), sys.argv[2], sys.argv[3]
+base, lines = "https://spataccoanalytics.com", llms.split("\n")
+for f in sorted(glob.glob(answers + "/*.json")):
+    d = json.load(open(f, encoding="utf-8"))
+    url = base + d["path"]
+    if d.get("draft"):
+        if url in llms:
+            sys.exit("a draft is listed: " + d["path"])
+    elif lines.count("- [%s](%s): %s" % (d["title"], url, d["summary"])) != 1 or llms.count(url) != 1:
+        sys.exit("not listed once, by its own title and summary: " + d["path"])
+page = open(dist + "/insights/index.html", encoding="utf-8").read()
+title = html.unescape(re.search(r"<title>(.*?)</title>", page).group(1)).split(" | ")[0]
+desc = html.unescape(re.search(r'<meta name="description" content="([^"]*)"', page).group(1))
+if lines.count("- [%s](%s/insights/): %s" % (title, base, desc)) != 1:
+    sys.exit("Insights is not listed once, by its own title and description")
+for u in re.findall(r"https://spataccoanalytics\.com[^\s)]*", llms):
+    path = u[len(base):].split("#")[0].rstrip(".")
+    if not os.path.isfile(dist + path + ("index.html" if path.endswith("/") else "")):
+        sys.exit("it names an address the build does not make: " + u)
+if "\u2014" in llms or re.search(r"[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}", llms):
+    sys.exit("it carries an em dash or an email address")
+print("ok")
+PY
+}
+llmsaid=$(llms_lists 2>&1)
+check "the summary for AI tools lists every published answer page and Insights by their own words, no draft, and only pages the build makes: $llmsaid" '[ "$llmsaid" = ok ]'
 long=0; hidden=0
 for u in $(grep -o '<loc>[^<]*</loc>' "$site/sitemap.xml" | sed 's#<loc>https://spataccoanalytics.com##; s#</loc>##'); do
   p="$dist$u"; [ "${u: -1}" = / ] && p="${p}index.html"
@@ -223,6 +273,33 @@ PY'
 li="https://www.linkedin.com/company/spatacco-analytics/"
 check "the firm's LinkedIn page is set" '[ "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[\"linkedin_url\"])" "$here/content/site.json")" = "$li" ]'
 check "search engines are told the LinkedIn page is the firm's" 'grep -qF "\"@type\":\"ProfessionalService\",\"sameAs\":[\"$li\"]," "$dist/index.html"'
+# The organization's sameAs is written at build (scripts/build_insights.py, from content/site.json), so the source home
+# page has none and the built one is the page to read. Read as data, not as text: the organization by its @id.
+org_same() { python3 - "$home" "$dist/index.html" "$li" <<'PY'
+import json, re, sys
+def org(path):
+    s = open(path, encoding="utf-8").read()
+    for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', s, re.S):
+        d = json.loads(m.group(1))
+        for n in (d.get("@graph", [d]) if isinstance(d, dict) else d):
+            if n.get("@id") == "https://spataccoanalytics.com/#organization" and n.get("@type"):
+                return n
+    sys.exit("no organization in " + path)
+src, built = org(sys.argv[1]), org(sys.argv[2])
+if "sameAs" in src:
+    sys.exit("the source home page has a sameAs of its own: the build writes it, from content/site.json")
+same = built.get("sameAs")
+if not isinstance(same, list) or same[:1] != [sys.argv[3]]:
+    sys.exit("the built home page does not list the LinkedIn page as the organization's: %r" % (same,))
+if any(not re.fullmatch(r'https://[^\s"<>]+', u) for u in same) or len(set(same)) != len(same):
+    sys.exit("a sameAs entry is not a full https address, or is listed twice: %r" % (same,))
+if built.get("@type") != "ProfessionalService" or (built.get("founder") or {}).get("@id") != "https://spataccoanalytics.com/about/#founder":
+    sys.exit("the organization is not the firm's record")
+print("ok")
+PY
+}
+orgsaid=$(org_same 2>&1)
+check "the organization's structured data lists the firm's LinkedIn page as the same entity, written at build and read as data: $orgsaid" '[ "$orgsaid" = ok ]'
 signed=0; bare=0
 for f in $(grep -rl "&copy; 2026 Spatacco Analytics LLC" "$dist" --include=*.html); do
   signed=$((signed+1))
@@ -236,6 +313,23 @@ for f in $(grep -rl "&copy; 2026 Spatacco Analytics LLC" "$dist" --include=*.htm
   grep -qF "<a href=\"/insights/\" style=\"color:inherit;text-decoration:underline;text-underline-offset:0.1875rem\">Insights</a>" "$f" || { ins=$((ins+1)); echo "  no Insights link: ${f#$dist}"; }
 done
 check "the Insights section is built and every page that signs off leads to it" '[ -s "$dist/insights/index.html" ] && [ -s "$dist/insights/feed.xml" ] && [ "$ins" = 0 ]'
+# The Insights page's description says what the page holds. It names sports only while a published post is filed
+# under sports: the category itself stays available (CATEGORIES in scripts/build_insights.py).
+insights_about() { python3 - "$dist/insights/index.html" "$here/content/posts" <<'PY'
+import glob, json, re, sys
+desc = re.search(r'<meta name="description" content="([^"]*)"', open(sys.argv[1], encoding="utf-8").read()).group(1)
+used = {json.load(open(f, encoding="utf-8")).get("category", "") for f in glob.glob(sys.argv[2] + "/*.json")
+        if not json.load(open(f, encoding="utf-8")).get("draft")}
+named = "sports" in desc.lower()
+if named != ("sports" in used):
+    sys.exit("it %s sports and %s published post is filed under sports" % ("names" if named else "does not name", "a" if "sports" in used else "no"))
+if not 80 <= len(desc) <= 160:
+    sys.exit("it is %d characters" % len(desc))
+print("ok")
+PY
+}
+insaid=$(insights_about 2>&1)
+check "the Insights page's description names sports only while a published post is filed under it: $insaid" '[ "$insaid" = ok ]'
 check "the first post is published at its own address and listed for search engines" '[ -s "$dist/insights/most-firms-dont-need-more-software/index.html" ] && grep -q "<loc>https://spataccoanalytics.com/insights/most-firms-dont-need-more-software/</loc>" "$dist/sitemap.xml" && grep -q "<loc>https://spataccoanalytics.com/insights/</loc>" "$dist/sitemap.xml"'
 check "the first post is the owner's own words, without the line about LinkedIn" 'f="$dist/insights/most-firms-dont-need-more-software/index.html"; grep -q "We work with financial advisors and small business owners on three things" "$f" && grep -q "They need the software they have to work the way they do." "$f" && python3 - "$f" <<'"'"'PY'"'"'
 import re, sys
@@ -261,9 +355,58 @@ check "the scorer is dressed by the site: the shared stylesheet, the site's two 
 check "nothing of its old look is left: no SA box, no second footer, no white ground, none of its three old typefaces" '! grep -qE "masthead|class=\"footer\"|Built by|Lato|Courier Prime|--bg:|#F6F7F5|var\(--mono\)" "$scorer"'
 check "its headline is the site's: one h1 in the page hero, the blue line last and on a line of its own" 'grep -q "<section class=\"page-hero sc-hero\" id=\"screen-hero\">" "$scorer" && grep -q "<h1>See how your digital presence <em>actually stacks up.</em></h1>" "$scorer" && [ "$(grep -c "<h1" "$scorer")" = 1 ]'
 check "the PDF keeps its paper colours: only what is drawn on the page is lit for dark" 'grep -q "const LIT = {" "$scorer" && grep -q "fill(tier.bg); pen(tier.color, 1)" "$scorer" && grep -q "ink(meta.color)" "$scorer" && ! sed -n "/^async function generatePDF/,/^\/\/ .* THE OWNER/p" "$scorer" | grep -qE "lit\(|wash\(" && grep -q "label:\"Excellent\",   color:\"#1A6B40\", bg:\"#EAF5EE\"" "$scorer"'
-# The owner, 2026-11-27: "I don't love the category titles Distinction ...Poor" (naming "Excellent, Strong, Adequate,
-# Needs Work, Red Flags and Violations"), and "use the Linkedin Logo on the page where appropriate instead of a briefcase".
-check "the scorer's five ratings are the owner's names, in the legend and in the scoring alike, and the old ones are gone" '(for w in Excellent Strong Adequate "Needs Work" "Red Flags and Violations"; do grep -q "&nbsp;$w</span>" "$scorer" && grep -q "label:\"$w\"" "$scorer" || exit 1; done; ! grep -qE "label:\"(Distinction|Weak|Poor)\"|&nbsp;(Distinction|Weak|Poor)<" "$scorer")'
+# The scorer's five ratings. The first four are named in the legend and in the scoring alike. The fifth is named once,
+# in the page's LOWEST_RATING: the scoring gives the constant, and scripts/relay_rubric.py copies its name into the two
+# legends, the relay and the relay's notes. No rating is named a violation: a flag is a possible red flag for a
+# compliance officer, never a finding. LinkedIn wears its own mark on the page, not a briefcase.
+check "the scorer's first four ratings are named in the legend and in the scoring alike, and the old names are gone" '(for w in Excellent Strong Adequate "Needs Work"; do grep -q "&nbsp;$w</span>" "$scorer" && grep -q "label:\"$w\"" "$scorer" || exit 1; done; ! grep -qE "label:\"(Distinction|Weak|Poor)\"|&nbsp;(Distinction|Weak|Poor)<" "$scorer")'
+low=$(sed -n "s/^const LOWEST_RATING = \"\([^\"]*\)\";.*/\1/p" "$scorer")
+check "the fifth rating is named once, in one constant, and the scoring, both legends, the relay and its notes give that name ($low)" '[ -n "$low" ] && [ "$(grep -c "^const LOWEST_RATING = " "$scorer")" = 1 ] && grep -q "{ label:LOWEST_RATING, color:\"#B83232\"" "$scorer" && [ "$(grep -o "<!--lowest-rating:begin-->" "$scorer" | wc -l)" = 2 ] && [ "$(grep -o "<!--lowest-rating:begin-->[^<]*<!--lowest-rating:end-->" "$scorer" | sort -u)" = "<!--lowest-rating:begin-->$low<!--lowest-rating:end-->" ] && grep -qF "<b>&lt;40</b><!--lowest-rating:begin-->$low<" "$scorer" && grep -qF "&lt;40 &nbsp;<!--lowest-rating:begin-->$low<" "$scorer" && grep -qF "{\"from\":0,\"label\":\"$low\"}" "$here/worker/ria-scorer.js" && grep -qF "Needs Work | $low\"" "$here/worker/README.md" && python3 "$here/scripts/relay_rubric.py" --check >/dev/null'
+check "no rating is named a violation: not on the scorer, in the relay, in its notes or on a page that describes the scorer" '! printf "%s" "$low" | grep -qi "violation" && ! grep -qiE "label:\"[^\"]*violation" "$scorer" && ! grep -rqi "Red Flags and Violations" "$scorer" "$here/worker/ria-scorer.js" "$here/worker/README.md" "$site/llms.txt" "$site/faq/index.html" "$site/tools/index.html" "$site/services/index.html" "$here/content/answers"'
+# What the scorer scores, as the pages that describe it say it. The Tools card gives a count and a list, so both are
+# read against the scorer's own WEBSITE_CATS, in its order, with LinkedIn as the one after. llms.txt, the scorer's own
+# description and the FAQ give a list with no count: each has to name as many.
+cats() { python3 - "$scorer" "$site/tools/index.html" "$site/llms.txt" "$site/faq/index.html" <<'PY'
+import html, re, sys
+scorer, tools, llms, faq = (open(p, encoding="utf-8").read() for p in sys.argv[1:5])
+labels = [html.unescape(x).lower() for x in re.findall(r'\{ id:"[a-z_]+",\s+label:"([^"]+)",\s+group:"(?:website|contact)"',
+          re.search(r"const WEBSITE_CATS = \[(.*?)\];", scorer, re.S).group(1))]
+n = len(labels)
+words = "zero one two three four five six seven eight nine ten eleven twelve".split()
+nth = "zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split()
+if not 1 <= n <= 11 or not re.search(r'const LINKEDIN_CAT = \{ id:"linkedin_presence"', scorer):
+    sys.exit("the scorer's categories could not be read")
+items = lambda t: [x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", t) if x.strip()]
+plain = lambda t: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t)))
+card = plain(re.search(r"<h3>Advisor Presence Index</h3>\s*<p>(.*?)</p>", tools, re.S).group(1))
+m = re.search(r"across (\w+) categories: ([^.]+)\. LinkedIn presence is an optional (\w+)\.", card)
+if not m:
+    sys.exit("the Tools card no longer says how many categories, which ones, and LinkedIn as the one after")
+count, listed, after = m.group(1), items(m.group(2)), m.group(3)
+if count != words[n]:
+    sys.exit("the Tools card says %s categories and the scorer has %d" % (count, n))
+if after != nth[n + 1]:
+    sys.exit("the Tools card calls LinkedIn the %s and the scorer has %d website categories" % (after, n))
+if len(listed) != n:
+    sys.exit("the Tools card lists %d categories and the scorer has %d" % (len(listed), n))
+for said, label in zip(listed, labels):
+    if not all(w in re.findall(r"[a-z]+", label) for w in said.lower().split()):
+        sys.exit('the Tools card says "%s" where the scorer has "%s"' % (said, label))
+others = {
+    "llms.txt": re.search(r"\[Advisor Presence Index\]\(https://spataccoanalytics\.com/tools/website-scorer/\): a free website score\. It scores an advisory firm.s website on ([^.]+)\.", llms),
+    "the scorer page description": re.search(r'<meta name="description" content="Score your advisory firm.s website in minutes: ([^.]+)\.', scorer),
+    "the FAQ": re.search(r"answers a fixed list of checks on ([^.]+)\.", plain(faq)),
+}
+for where, found in others.items():
+    if not found:
+        sys.exit(where + " no longer lists what the scorer scores")
+    if len(items(found.group(1))) != n:
+        sys.exit("%s lists %d things and the scorer has %d website categories" % (where, len(items(found.group(1))), n))
+print("ok")
+PY
+}
+catsaid=$(cats 2>&1)
+check "the Tools card says what the scorer scores (as many categories, the same ones in its order, LinkedIn as the one after), and llms.txt, the scorer page description and the FAQ list as many: $catsaid" '[ "$catsaid" = ok ]'
 check "a rating's name is kept whole on the record and in the notice (forty characters)" 'grep -q "lead_text(\$in\[.tier.\] ?? .., 40)" "$site/score/lead.php" && grep -q "lead_text(\$in\[.tier.\] ?? .., 40)" "$site/score/run.php"'
 check "the scorer draws its marks: a globe and LinkedIn's own, and no emoji stands in for an icon on the form" 'grep -q "<symbol id=\"i-web\"" "$scorer" && grep -q "<symbol id=\"i-linkedin\"" "$scorer" && grep -q "fill=\"#0A66C2\"" "$scorer" && [ "$(grep -c "href=\"#i-linkedin\"" "$scorer")" -ge 4 ] && ! grep -q "class=\"scope-icon\">[^<]" "$scorer"'
 check "the breakdown's three figures are buttons, each with a card filled from the scorer's own list of categories" '[ "$(grep -c "<button type=\"button\" class=\"sc-point p[123]\" aria-expanded=\"false\" aria-controls=\"sc-more-[123]\">" "$scorer")" = 3 ] && [ "$(grep -c "<div class=\"sc-more m[123]\" id=\"sc-more-[123]\" role=\"note\"></div>" "$scorer")" = 3 ] && grep -q "WEBSITE_CATS.filter((c) => c.group === \"website\")" "$scorer" && grep -q "transition-delay: .3s" "$scorer"'
@@ -724,10 +867,14 @@ check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site
 # What search engines and AI assistants are given (the owner, 2026-12-11): the firm's pages only, each with the day
 # it last changed; the film lists and the sports tools are built, linked and indexable, and not on the list.
 sm="$dist/sitemap.xml"
-check "the sitemap given to search engines lists the firm's twenty pages and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = 20 ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
+# A press release that is published is one of the firm's pages too, and so is the index that lists them (/news/).
+# While every file in content/news is a draft there is neither, and the list is the twenty.
+press=$(python3 -c "import glob, json, sys; n = sum(1 for f in glob.glob(sys.argv[1] + '/*.json') if not json.load(open(f, encoding='utf-8')).get('draft')); print(n + 1 if n else 0)" "$here/content/news")
+listed=$((20 + press))
+check "the sitemap given to search engines lists the firm's twenty pages, a published press release and its index when there is one ($listed in all), and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = "$listed" ] && [ "$(grep -c "<loc>https://spataccoanalytics.com/news/" "$sm")" = "$press" ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
 check "a hobby page off the list is still built, still has its breadcrumb and is not marked noindex" 'for f in films tools/afi-tracker tools/oscar-tracker tools/card-evaluator tools/cricket-explainer tools/curling-explainer; do [ -s "$dist/$f/index.html" ] && grep -q BreadcrumbList "$dist/$f/index.html" && ! grep -q "name=\"robots\" content=\"noindex" "$dist/$f/index.html" || exit 1; done'
 if [ "$(git -C "$here" rev-parse --is-shallow-repository 2>/dev/null)" = false ]; then
-  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = 20 ]'
+  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = "$listed" ]'
 else
   check "with no history at hand no date is written: none beats a wrong one" '! grep -q "<lastmod>" "$sm"'
 fi
