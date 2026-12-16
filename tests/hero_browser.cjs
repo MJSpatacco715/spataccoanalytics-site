@@ -80,6 +80,14 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
         check(path + ' at ' + w + 'px: on a phone the headline is one line, both colours kept, inside the page, with its label under it (' + one.lines + ' line, ' + one.size + 'px)', one.lines === 1 && one.inside && one.blue === 'rgb(61, 216, 216)' && one.white && one.tagUnder && one.size >= 13);
         continue;
       }
+      // the second exception: the Insights headline is one row where there is the width, so that the row it gives up
+      // brings the first row of cards onto the first screen; on a phone its blue part keeps a line of its own
+      if (path === '/insights/' && w > 560) {
+        const one = await page.evaluate(() => { const h = document.querySelector('.page-hero h1'), em = h.querySelector('em'), g = document.createRange(); g.selectNodeContents(h); const t = g.getBoundingClientRect(), first = document.createRange(); first.selectNodeContents(h.firstChild);
+          return { lines: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)), inside: t.right <= window.innerWidth - 12, after: em.getBoundingClientRect().left >= first.getBoundingClientRect().right - 1, blue: getComputedStyle(em).color, white: getComputedStyle(h).color !== getComputedStyle(em).color, last: h.lastChild === em }; });
+        check(path + ' at ' + w + 'px: the headline is one row, the white part then the blue, both colours kept, inside the page (' + one.lines + ' line)', one.lines === 1 && one.inside && one.after && one.blue === 'rgb(61, 216, 216)' && one.white && one.last);
+        continue;
+      }
       check(path + ' at ' + w + 'px: the blue part of the headline is on its own line, from the left edge', !!b && b.below && b.atLeft && b.blue === 'rgb(61, 216, 216)');
       if (path === '/tools/') {
         // the white line as the owner chose it, the question in blue; each on one line where there is the width
@@ -381,16 +389,20 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
   // --- the Insights page: the newest piece is on the first screen, and the rest are cards
   // The first screen is never a headline alone over boxes of full text: under a slim top it holds the newest piece
   // (its picture, its title, its opening lines and the way in), the others follow as cards three across, each post has
-  // a page of its own, and the headline is the line that closes the firm's posts.
+  // a page of its own, and the headline is the line that closes the firm's posts, on one row. The top is kept short
+  // so that a 1920 by 1080 window (the owner's, at 100%) also shows about half of each picture in the first row of
+  // cards, which is where a picture carries its title: a visitor sees what else there is before scrolling.
   const insights = (page) => page.evaluate(() => {
     const box = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height }; };
     const h1 = document.querySelector('.page-hero h1'), em = h1.querySelector('em');
     return { nav: box('#main-nav'), hero: box('.page-hero'), lead: box('.in-lead'), pic: box('.in-lead-pic img'), title: box('.in-lead h2'), go: box('.in-lead-go .btn-primary'),
+      rows: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)),
+      peek: (() => { const t = document.querySelector('.in-grid .in-tile'); if (!t) return 0; const q = t.getBoundingClientRect(); return (window.innerHeight - q.top) / q.width; })(),
       vh: window.innerHeight, wide: document.documentElement.scrollWidth <= window.innerWidth, says: h1.firstChild.textContent.trim() + ' | ' + (em ? em.textContent : ''),
       to: document.querySelector('.in-lead h2 a').getAttribute('href'), goTo: document.querySelector('.in-lead-go .btn-primary').getAttribute('href'),
       tiles: [...document.querySelectorAll('.in-grid .in-tile')].map((t) => { const r = t.getBoundingClientRect(); return { top: Math.round(r.top + window.scrollY), left: Math.round(r.left), w: Math.round(r.width), square: (() => { const q = t.firstElementChild.getBoundingClientRect(); return Math.abs(q.width - q.height) < 2; })() }; }) };
   });
-  for (const [w, h] of [[1255, 607], [1886, 910], [1440, 900]]) {
+  for (const [w, h] of [[1255, 607], [1886, 910], [1440, 900], [1920, 1080]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     const page = await ctx.newPage();
     await page.goto(base + '/insights/', { waitUntil: 'load' });
@@ -400,6 +412,8 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
       f.lead.top >= f.hero.bottom - 1 && f.lead.bottom <= f.vh && f.pic.top >= f.nav.bottom && f.pic.bottom <= f.vh && f.title.bottom <= f.vh && f.go.bottom <= f.vh && f.hero.bottom <= f.vh * 0.42 && f.wide);
     check('/insights/ at ' + w + ' by ' + h + ': its picture stands beside its title, both lead to its own page, and the others are cards three across, each a square on top',
       f.pic.right <= f.title.left && /^\/insights\/[a-z0-9-]+\/$/.test(f.to) && f.goTo === f.to && f.tiles.length >= 3 && f.tiles[0].top === f.tiles[1].top && f.tiles[1].top === f.tiles[2].top && f.tiles[0].left < f.tiles[1].left && f.tiles[1].left < f.tiles[2].left && (f.tiles.length < 4 || f.tiles[3].top > f.tiles[0].top) && f.tiles.every((t) => t.square));
+    check('/insights/ at ' + w + ' by ' + h + ': the headline is one row (' + f.rows + ')', f.rows === 1);
+    if (w === 1920) check('/insights/ at 1920 by 1080: the first row of cards shows about half of each picture, its title included, under the newest piece (' + Math.round(f.peek * 100) + '% of a picture)', f.peek >= 0.47 && f.lead.bottom < f.vh);
     if (w === 1255) {
       check('/insights/: the headline is the line that closes the firm\'s posts', f.says === 'Making advisor technology | fit the practice.');
       // a post's own page: its title and its first words on the first screen, its picture beside them
