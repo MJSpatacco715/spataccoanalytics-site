@@ -236,6 +236,23 @@ for f in $(grep -rl "&copy; 2026 Spatacco Analytics LLC" "$dist" --include=*.htm
   grep -qF "<a href=\"/insights/\" style=\"color:inherit;text-decoration:underline;text-underline-offset:0.1875rem\">Insights</a>" "$f" || { ins=$((ins+1)); echo "  no Insights link: ${f#$dist}"; }
 done
 check "the Insights section is built and every page that signs off leads to it" '[ -s "$dist/insights/index.html" ] && [ -s "$dist/insights/feed.xml" ] && [ "$ins" = 0 ]'
+# The Insights page's description says what the page holds. It names sports only while a published post is filed
+# under sports: the category itself stays available (CATEGORIES in scripts/build_insights.py).
+insights_about() { python3 - "$dist/insights/index.html" "$here/content/posts" <<'PY'
+import glob, json, re, sys
+desc = re.search(r'<meta name="description" content="([^"]*)"', open(sys.argv[1], encoding="utf-8").read()).group(1)
+used = {json.load(open(f, encoding="utf-8")).get("category", "") for f in glob.glob(sys.argv[2] + "/*.json")
+        if not json.load(open(f, encoding="utf-8")).get("draft")}
+named = "sports" in desc.lower()
+if named != ("sports" in used):
+    sys.exit("it %s sports and %s published post is filed under sports" % ("names" if named else "does not name", "a" if "sports" in used else "no"))
+if not 80 <= len(desc) <= 160:
+    sys.exit("it is %d characters" % len(desc))
+print("ok")
+PY
+}
+insaid=$(insights_about 2>&1)
+check "the Insights page's description names sports only while a published post is filed under it: $insaid" '[ "$insaid" = ok ]'
 check "the first post is published at its own address and listed for search engines" '[ -s "$dist/insights/most-firms-dont-need-more-software/index.html" ] && grep -q "<loc>https://spataccoanalytics.com/insights/most-firms-dont-need-more-software/</loc>" "$dist/sitemap.xml" && grep -q "<loc>https://spataccoanalytics.com/insights/</loc>" "$dist/sitemap.xml"'
 check "the first post is the owner's own words, without the line about LinkedIn" 'f="$dist/insights/most-firms-dont-need-more-software/index.html"; grep -q "We work with financial advisors and small business owners on three things" "$f" && grep -q "They need the software they have to work the way they do." "$f" && python3 - "$f" <<'"'"'PY'"'"'
 import re, sys
