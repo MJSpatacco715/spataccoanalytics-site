@@ -20,7 +20,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -49,7 +51,7 @@ def pages_for(path: str) -> list[str]:
     if m:
         return [f"/insights/{m.group(1)}/", "/insights/"]
     if path == "site/data/posts.json":
-        return ["/insights/"]   # the LinkedIn updates are built into the Insights page
+        return ["/insights/"]   # the LinkedIn updates: the Insights page, and each changed update's own page (main)
     if path.startswith("showcase/"):
         return ["/tools/"]
     if path == "content/site.json":
@@ -62,6 +64,31 @@ def pages_for(path: str) -> list[str]:
     if rel.endswith("/index.html"):
         return ["/" + rel[: -len("index.html")]]
     return ["/" + rel]
+
+
+def changed_updates(site: Path) -> list[str]:
+    """The pages of the LinkedIn updates this publish added or changed. Each update is a row of site/data/posts.json
+    with a page of its own, /insights/<slug>/. The publish says where it started (BEFORE, the commit before the
+    merge): a row that is new since then, or says something else now, is named. Where that cannot be read (no
+    BEFORE, no history), the newest update is named, which is the usual change."""
+    f = site / "data" / "posts.json"
+    try:
+        now = [r for r in json.loads(f.read_text(encoding="utf-8")) if isinstance(r, dict) and r.get("slug")]
+    except (OSError, ValueError):
+        return []
+    before = os.environ.get("BEFORE", "")
+    old = None
+    if re.fullmatch(r"[0-9a-f]{40}", before) and set(before) != {"0"}:
+        r = subprocess.run(["git", "-C", str(site), "show", f"{before}:./data/posts.json"], capture_output=True, text=True)
+        if r.returncode == 0:
+            try:
+                old = {x.get("slug"): x for x in json.loads(r.stdout) if isinstance(x, dict)}
+            except ValueError:
+                old = None
+    if old is None:
+        newest = max(now, key=lambda r: str(r.get("date") or ""), default=None)
+        return [f"/insights/{newest['slug']}/"] if newest else []
+    return [f"/insights/{r['slug']}/" for r in now if old.get(r["slug"]) != r]
 
 
 def main() -> None:
@@ -78,6 +105,8 @@ def main() -> None:
     urls: list[str] = []
     for line in sys.stdin:
         pages = pages_for(line)
+        if line.strip() == "site/data/posts.json":      # an update's own page first, then the page that lists it
+            pages = [u for u in changed_updates(Path(a.site)) if BASE + u in listed] + pages
         if pages and pages[0].startswith("/insights/") and BASE + pages[0] not in listed:
             continue        # a draft or an unpublished post: the Insights page did not change either
         for page in pages:

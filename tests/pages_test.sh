@@ -237,7 +237,13 @@ for f in $(grep -rl "&copy; 2026 Spatacco Analytics LLC" "$dist" --include=*.htm
 done
 check "the Insights section is built and every page that signs off leads to it" '[ -s "$dist/insights/index.html" ] && [ -s "$dist/insights/feed.xml" ] && [ "$ins" = 0 ]'
 check "the first post is published at its own address and listed for search engines" '[ -s "$dist/insights/most-firms-dont-need-more-software/index.html" ] && grep -q "<loc>https://spataccoanalytics.com/insights/most-firms-dont-need-more-software/</loc>" "$dist/sitemap.xml" && grep -q "<loc>https://spataccoanalytics.com/insights/</loc>" "$dist/sitemap.xml"'
-check "the first post is the owner's own words, without the line about LinkedIn" 'f="$dist/insights/most-firms-dont-need-more-software/index.html"; grep -q "We work with financial advisors and small business owners on three things" "$f" && grep -q "They need the software they have to work the way they do." "$f" && ! grep -q "is now on LinkedIn" "$f"'
+check "the first post is the owner's own words, without the line about LinkedIn" 'f="$dist/insights/most-firms-dont-need-more-software/index.html"; grep -q "We work with financial advisors and small business owners on three things" "$f" && grep -q "They need the software they have to work the way they do." "$f" && python3 - "$f" <<'"'"'PY'"'"'
+import re, sys
+h = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r'"'"'<article class="in-post">.*?</article>'"'"', h, re.S)
+# the piece itself; the cards under it may name the LinkedIn update, which is another piece
+sys.exit(0 if m and "is now on LinkedIn" not in m.group(0) else 1)
+PY'
 check "the home page carries an Insights teaser only when a published post is written for advisors" 'python3 - "$here/content/posts" "$dist/index.html" <<'"'"'PY'"'"'
 import json, pathlib, sys
 posts = [json.loads(f.read_text(encoding="utf-8")) for f in pathlib.Path(sys.argv[1]).glob("*.json")]
@@ -718,10 +724,10 @@ check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site
 # What search engines and AI assistants are given (the owner, 2026-12-11): the firm's pages only, each with the day
 # it last changed; the film lists and the sports tools are built, linked and indexable, and not on the list.
 sm="$dist/sitemap.xml"
-check "the sitemap given to search engines lists the firm's sixteen pages and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = 16 ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
+check "the sitemap given to search engines lists the firm's twenty pages and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = 20 ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
 check "a hobby page off the list is still built, still has its breadcrumb and is not marked noindex" 'for f in films tools/afi-tracker tools/oscar-tracker tools/card-evaluator tools/cricket-explainer tools/curling-explainer; do [ -s "$dist/$f/index.html" ] && grep -q BreadcrumbList "$dist/$f/index.html" && ! grep -q "name=\"robots\" content=\"noindex" "$dist/$f/index.html" || exit 1; done'
 if [ "$(git -C "$here" rev-parse --is-shallow-repository 2>/dev/null)" = false ]; then
-  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = 16 ]'
+  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = 20 ]'
 else
   check "with no history at hand no date is written: none beats a wrong one" '! grep -q "<lastmod>" "$sm"'
 fi

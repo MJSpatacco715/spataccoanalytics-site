@@ -378,6 +378,50 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     await ctx.close();
   }
 
+  // --- the Insights page: the newest piece is on the first screen, and the rest are cards
+  // The first screen is never a headline alone over boxes of full text: under a slim top it holds the newest piece
+  // (its picture, its title, its opening lines and the way in), the others follow as cards three across, each post has
+  // a page of its own, and the headline is the line that closes the firm's posts.
+  const insights = (page) => page.evaluate(() => {
+    const box = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height }; };
+    const h1 = document.querySelector('.page-hero h1'), em = h1.querySelector('em');
+    return { nav: box('#main-nav'), hero: box('.page-hero'), lead: box('.in-lead'), pic: box('.in-lead-pic img'), title: box('.in-lead h2'), go: box('.in-lead-go .btn-primary'),
+      vh: window.innerHeight, wide: document.documentElement.scrollWidth <= window.innerWidth, says: h1.firstChild.textContent.trim() + ' | ' + (em ? em.textContent : ''),
+      to: document.querySelector('.in-lead h2 a').getAttribute('href'), goTo: document.querySelector('.in-lead-go .btn-primary').getAttribute('href'),
+      tiles: [...document.querySelectorAll('.in-grid .in-tile')].map((t) => { const r = t.getBoundingClientRect(); return { top: Math.round(r.top + window.scrollY), left: Math.round(r.left), w: Math.round(r.width), square: (() => { const q = t.firstElementChild.getBoundingClientRect(); return Math.abs(q.width - q.height) < 2; })() }; }) };
+  });
+  for (const [w, h] of [[1255, 607], [1886, 910], [1440, 900]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    await page.goto(base + '/insights/', { waitUntil: 'load' });
+    await page.waitForTimeout(1700);        // the opening animation
+    const f = await insights(page);
+    check('/insights/ at ' + w + ' by ' + h + ': the newest piece is whole on the first screen under a slim top: its picture, its title and the way in (it ends at ' + Math.round(f.lead.bottom) + ' of ' + f.vh + ')',
+      f.lead.top >= f.hero.bottom - 1 && f.lead.bottom <= f.vh && f.pic.top >= f.nav.bottom && f.pic.bottom <= f.vh && f.title.bottom <= f.vh && f.go.bottom <= f.vh && f.hero.bottom <= f.vh * 0.42 && f.wide);
+    check('/insights/ at ' + w + ' by ' + h + ': its picture stands beside its title, both lead to its own page, and the others are cards three across, each a square on top',
+      f.pic.right <= f.title.left && /^\/insights\/[a-z0-9-]+\/$/.test(f.to) && f.goTo === f.to && f.tiles.length >= 3 && f.tiles[0].top === f.tiles[1].top && f.tiles[1].top === f.tiles[2].top && f.tiles[0].left < f.tiles[1].left && f.tiles[1].left < f.tiles[2].left && (f.tiles.length < 4 || f.tiles[3].top > f.tiles[0].top) && f.tiles.every((t) => t.square));
+    if (w === 1255) {
+      check('/insights/: the headline is the line that closes the firm\'s posts', f.says === 'Making advisor technology | fit the practice.');
+      // a post's own page: its title and its first words on the first screen, its picture beside them
+      await page.goto(base + f.to, { waitUntil: 'load' });
+      await page.waitForTimeout(1700);
+      const u = await page.evaluate(() => { const box = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+        return { h1: box('.page-hero h1'), words: box('.in-upd-words'), first: box('.in-upd-words p'), pic: box('.in-upd-pic'), nav: box('#main-nav'), vh: window.innerHeight, wide: document.documentElement.scrollWidth <= window.innerWidth, more: document.querySelectorAll('.in-more-row .in-tile').length, back: !!document.querySelector('.page-hero-tag a[href="/insights/"]') }; });
+      check(f.to + ' at ' + w + ' by ' + h + ': its title and first words are on the first screen, its picture beside the words, and other pieces under it', u.h1.top >= u.nav.bottom && u.first.bottom <= u.vh && (!u.pic || (u.pic.left >= u.words.right && u.pic.top < u.vh)) && u.more >= 1 && u.more <= 3 && u.back && u.wide);
+    }
+    await ctx.close();
+  }
+  for (const [w, h] of [[390, 664], [430, 744], [360, 640]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.goto(base + '/insights/', { waitUntil: 'load' });
+    await page.waitForTimeout(1700);
+    const f = await insights(page);
+    check('/insights/ at ' + w + ' by ' + h + ', a phone: under the headline the newest piece\'s title is whole on the first screen and most of its picture with it, one thing under another (the picture from ' + Math.round(f.pic.top) + ' of ' + f.vh + ')',
+      f.title.top >= f.hero.bottom && f.title.bottom <= f.vh && f.pic.top >= f.title.bottom && f.vh - f.pic.top >= f.pic.h * 0.6 && f.wide && f.tiles.every((t) => t.left === f.tiles[0].left));
+    await ctx.close();
+  }
+
   await browser.close();
   if (fails.length) { console.log(fails.map((f) => 'FAIL ' + f).join('\n')); console.log(fails.length + ' of ' + n + ' first-screen checks failed'); process.exit(1); }
   console.log('ok: ' + n + ' first-screen checks');

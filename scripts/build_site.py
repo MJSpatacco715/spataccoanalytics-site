@@ -413,7 +413,9 @@ def breadcrumbs(out: Path) -> int:
         trail.append((own, u))
         ld = {"@context": "https://schema.org", "@type": "BreadcrumbList",
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": nm, "item": base + path} for i, (nm, path) in enumerate(trail)]}
-        f.write_text(s.replace("</body>", '<script type="application/ld+json">' + json.dumps(ld, separators=(",", ":")) + "</script>\n</body>", 1), encoding="utf-8")
+        # a page's name is text here too: it cannot close the script it sits in
+        crumbs = json.dumps(ld, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e")
+        f.write_text(s.replace("</body>", '<script type="application/ld+json">' + crumbs + "</script>\n</body>", 1), encoding="utf-8")
         n += 1
     return n
 
