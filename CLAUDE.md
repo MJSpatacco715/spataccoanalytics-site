@@ -161,9 +161,14 @@ lives and says which pieces are not in this repo yet.
   We Serve (nine, in a set order), What to Expect (six cards, three across,
   stacked on a phone) and the closing band.
   Its order is hook, the man, then the firm. So the opening is the headline and,
-  under it, the seats (`.ab-seats`: trader, retirement plans, founding partner,
+  under it, the seats (`.ab-seats`: trader, retirement plans, founding principal,
   M&A, registered, each with where; drawn from the bio; the labels are a draft
-  and their wording is the owner's), The Founder comes next, and Who We Are
+  and their wording is the owner's, except the Bancroft Capital seat, which is
+  settled: "Founding principal", never "Founding partner", the same title the
+  firm prints everywhere else; `tests/pages_test.sh` fails if the older one
+  returns. The label column is as wide as the longest label on one line,
+  10.5rem and 11rem under 761px: a longer label has to be measured, or it
+  wraps and the opening grows), The Founder comes next, and Who We Are
   follows it, opening on the firm's paragraph about CRM and websites. The bio
   has no career paragraph: the seats above it say the same, and the section
   stays under a screen long.

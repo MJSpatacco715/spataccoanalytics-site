@@ -109,6 +109,25 @@ check "the about page has the founder, who we serve and what to expect, and none
 # The owner, 2026-12-04: "set the hook, then show them who i am ... the seats i've been in... THEN transition to the
 # products/offerings".
 check "the about page runs hook, the seats, the founder, then the firm and what it offers" 'f="$site/about/index.html"; [ "$(grep -n -o "<h1>Built by\|class=\"ab-seats\"\|id=\"founder\"\|>Who We Are<\|We fix the CRM you already pay for\|>Who We Serve<" "$f" | cut -d: -f2 | tr "\n" "|")" = "<h1>Built by|class=\"ab-seats\"|id=\"founder\"|>Who We Are<|We fix the CRM you already pay for|>Who We Serve<|" ] && [ "$(sed -n "/<ul class=\"ab-seats\"/,/<\/ul>/p" "$f" | grep -c "<li><b>")" = 5 ]'
+# The Bancroft Capital seat is "Founding principal": the title the firm uses for it everywhere it is printed. The
+# older wording must not come back, in the page's source or in the page as built, in view or in its structured data.
+seat_title() { python3 - "$site/about/index.html" "$dist/about/index.html" <<'PY'
+import html, re, sys
+for f in sys.argv[1:]:
+    s = open(f, encoding="utf-8").read()
+    seats = re.search(r'<ul class="ab-seats"[^>]*>(.*?)</ul>', s, re.S)
+    if not seats:
+        sys.exit("no seats list in " + f)
+    rows = [(html.unescape(b), html.unescape(sp)) for b, sp in re.findall(r"<li><b>(.*?)</b><span>(.*?)</span></li>", seats.group(1), re.S)]
+    at = [b for b, sp in rows if "Bancroft Capital" in sp]
+    if at != ["Founding principal"]:
+        sys.exit("the Bancroft Capital seat reads %r in %s" % (at, f))
+    if re.search(r"founding[\s-]*partner", html.unescape(s), re.I):
+        sys.exit("the older title is on the page: " + f)
+print("ok")
+PY
+}
+check "the About page's Bancroft Capital seat reads Founding principal, and the older title is nowhere on the page" '[ "$(seat_title 2>&1)" = ok ]'
 if node -e "require('playwright')" 2>/dev/null; then
   seen=$(node -e '
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path"); const root = process.argv[1];
