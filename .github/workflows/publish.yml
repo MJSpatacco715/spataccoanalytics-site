@@ -300,6 +300,16 @@ jobs:
           grep -q 'class="scorecard"' "$root/tools/index.html"
           for f in nfl-lines-tracker nfl-injury-tracker nfl-depth-charts; do test -s "$root/tools/football/$f/index.html"; test ! -e "$root/tools/football/$f.html"; done
           test -d "$root/saratoga" && echo "saratoga/ still present"
+          # Nothing is under /unleash/ (2026-12-16): no file may be left there.
+          # A publish removes files and leaves their folders, so the folders
+          # themselves may still be there, empty.
+          if [ -d "$root/unleash" ]; then
+            left=$(find "$root/unleash" -type f | wc -l)
+            if [ "$left" -ne 0 ]; then echo "::error::$left file(s) are still under unleash/ on the host."; exit 1; fi
+            echo "unleash/ on the host: no files. Folders left, empty: $(find "$root/unleash" -type d | wc -l)"
+          else
+            echo "unleash/ is not on the host."
+          fi
           # The relay, end to end from the server: one call through feed.php.
           live="$root/tools/football/live"
           if [ -f "$live/feed.php" ]; then
