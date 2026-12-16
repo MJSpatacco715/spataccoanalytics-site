@@ -238,10 +238,11 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       check(at + 'and a second tap closes it', !(await more(2)).open && (await more(2)).expanded === 'false');
     }
 
-    // The five ratings, and the page's two marks (the owner, 2026-11-27: "I don't love the category titles
-    // Distinction ...Poor", naming "Excellent, Strong, Adequate, Needs Work, Red Flags and Violations"; and "use the
-    // Linkedin Logo on the page where appropriate instead of a briefcase").
+    // The five ratings, and the page's two marks. The first four ratings are named here; the fifth is the page's one
+    // constant (LOWEST_RATING), which the legend and the scoring both give, and no rating is named a violation.
+    // LinkedIn wears LinkedIn's own mark, not a briefcase.
     const named = await page.evaluate(() => ({
+      low: LOWEST_RATING,
       legend: [...document.querySelectorAll('#legend-bar .legend-item')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
       tiers: [100, 85, 84, 70, 69, 55, 54, 40, 39, 0].map((n) => getTier(n, 100).label),
       emoji: /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(document.getElementById('screen-hero').innerText + document.querySelector('.main').innerText),
@@ -249,9 +250,10 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
       drawn: [...document.querySelectorAll('.scope-icon svg')].every((v) => { const r = v.getBoundingClientRect(); return r.width >= 20 && r.height >= 20; }),
       blue: (document.querySelector('#i-linkedin path') || document.body).getAttribute('fill'), onField: !!document.querySelector('label[for="inp-linkedin"] use[href="#i-linkedin"]'),
     }));
-    check(at + 'the five ratings are named as the owner named them (' + named.legend.join(' | ') + ')',
-      named.legend.join(' | ') === '85–100 Excellent | 70–84 Strong | 55–69 Adequate | 40–54 Needs Work | <40 Red Flags and Violations'
-      && named.tiers.join(',') === 'Excellent,Excellent,Strong,Strong,Adequate,Adequate,Needs Work,Needs Work,Red Flags and Violations,Red Flags and Violations');
+    check(at + 'the five ratings are named in the legend as the scoring names them, the fifth by the page\'s one constant, and none is named a violation (' + named.legend.join(' | ') + ')',
+      !!named.low && !/violation/i.test(named.legend.join(' ') + ' ' + named.tiers.join(' '))
+      && named.legend.join(' | ') === '85–100 Excellent | 70–84 Strong | 55–69 Adequate | 40–54 Needs Work | <40 ' + named.low
+      && named.tiers.join(',') === 'Excellent,Excellent,Strong,Strong,Adequate,Adequate,Needs Work,Needs Work,' + named.low + ',' + named.low);
     check(at + 'a website is a drawn globe and LinkedIn wears LinkedIn\'s own mark, in its blue; no emoji stands in for either (' + named.marks.join(' | ') + ')',
       !named.emoji && named.drawn && named.marks.join(' | ') === '#i-web | #i-linkedin | #i-web+#i-linkedin' && named.blue === '#0A66C2' && named.onField);
     await type(page, '  Smith "Wealth"\n<b>Management</b>  ');
@@ -511,6 +513,38 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     // every check a yes (70) and two small flags (ten less two each): 76 of 80
     check('small things found do not hold a rating: ' + t.num + ' is ' + t.tier + ', and nothing says held', t.num === '76' && t.tier === 'Excellent' && t.heldHidden && t.wide && sb.tier === 'Excellent' && sb.held_from === '' && sb.scores.compliance_red_flags === 6 && sb.flags.length === 2);
     await b.ctx.close();
+
+    // every check a no and no flag found: under 40 of the 100. The fifth rating is named by the page's one constant
+    // wherever a rating is said (the page, the record, the lead and so the notice, the PDF), and nothing in a result
+    // with no flag says a rule was broken.
+    open.scored = JSON.stringify({ firm_name: 'Bare Advisors', summary: 'Little is on the site.', pros: ['a'], cons: ['b'], checks: answersOf([]) });
+    const c = await open({ viewport: { width: 1255, height: 607 } }, () => says(FOUND));
+    await type(c.page, 'bare.example');
+    await c.page.waitForSelector('#screen-results:not(.hidden)', { timeout: 15000 }).catch(() => {});
+    await c.page.waitForTimeout(300);
+    const lo = await c.page.evaluate(() => ({ name: LOWEST_RATING, num: document.getElementById('score-big-num').textContent, denom: document.getElementById('score-big-denom').textContent,
+      tier: document.getElementById('score-big-tier').textContent.trim(), heldHidden: document.getElementById('score-held').hidden, said: document.getElementById('screen-results').innerText }));
+    const sl = c.runs.filter((x) => x.kind === 'score')[0] || {};
+    check('a site under 40 of the 100 is given the fifth rating by its one name, on the page and on the record (' + lo.num + lo.denom + ' ' + lo.tier + ')',
+      !!lo.name && Number(lo.num) / Number(lo.denom.replace('/', '')) < 0.4 && lo.tier === lo.name && sl.tier === lo.name && sl.held_from === '' && lo.heldHidden && Array.isArray(sl.flags) && sl.flags.length === 0);
+    check('a low score with no flag found is not called a violation anywhere in the results', !/violation/i.test(lo.said) && !/violation/i.test(lo.tier));
+    await c.page.fill('#gate-name', 'Test Visitor'); await c.page.fill('#gate-email', 'visitor@example.com');
+    await c.page.click('#btn-gate-submit');
+    await c.page.waitForSelector('#screen-results:not(.locked)', { timeout: 15000 }).catch(() => {});
+    await c.page.addScriptTag({ url: '/js/vendor/jspdf-4.2.1.umd.min.js' });
+    await c.page.evaluate(() => {
+      const Real = window.jspdf.jsPDF, log = window.__low = { text: [], name: '' };
+      window.jspdf.jsPDF = function (o) { const d = new Real(o), text = d.text.bind(d);
+        d.text = (tx, x, y, opt) => { [].concat(tx).forEach((ln) => log.text.push(String(ln))); return text(tx, x, y, opt); };
+        d.save = (fn) => { log.name = fn; }; return d; };
+    });
+    await c.page.click('#btn-pdf');
+    await c.page.waitForFunction(() => window.__low && window.__low.name, null, { timeout: 20000 }).catch(() => {});
+    const lp = await c.page.evaluate(() => window.__low);
+    const ld = c.leads[0] || {};
+    check('the lead carries the same name, and the PDF scorecard prints it (' + (ld.tier || 'no lead') + '; ' + lp.text.filter((w) => w === lo.name.toUpperCase()).length + ' on the PDF)',
+      ld.tier === lo.name && ld.held_from === '' && lp.text.includes(lo.name.toUpperCase()) && !lp.text.some((w) => /violation/i.test(w)));
+    await c.ctx.close();
     open.scored = null;
   }
 
@@ -721,12 +755,12 @@ const SHOT_JPEG = require('fs').readFileSync(require('path').join(__dirname, '..
     await a.page.waitForTimeout(2400);
     const d = await a.page.evaluate(() => { const q = (s) => document.querySelector(s), r = (s) => q(s).getBoundingClientRect(), vis = (s) => { const e = q(s); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; };
       const tiers = [...document.querySelectorAll('.sc-tiers li')].map((li) => li.textContent);
-      return { card: r('#screen-input').bottom, btn: r('#btn-analyze'), inp: r('#inp-website'), tiles: [...document.querySelectorAll('.scope-option label')].map((l) => l.getBoundingClientRect()), vh: innerHeight, wide: document.documentElement.scrollWidth <= innerWidth,
+      return { low: LOWEST_RATING, card: r('#screen-input').bottom, btn: r('#btn-analyze'), inp: r('#inp-website'), tiles: [...document.querySelectorAll('.scope-option label')].map((l) => l.getBoundingClientRect()), vh: innerHeight, wide: document.documentElement.scrollWidth <= innerWidth,
         bar: vis('#legend-bar'), tiers, tiersIn: r('.sc-tiers').bottom <= r('#screen-hero').bottom && r('.sc-tiers').left > r('.sc-points').right - 1, h1: vis('.sc-hero h1'), sub: vis('.sc-hero .page-hero-sub'), points: vis('.sc-points'),
         oneLine: r('#btn-analyze').height < 3.75 * parseFloat(getComputedStyle(document.documentElement).fontSize), note: vis('.held-note-phone') }; });
     check(w + ' by ' + h + ': on a desktop the whole form is on the first screen under the headline and the breakdown (the card ends at ' + Math.round(d.card) + ' of ' + d.vh + ')',
       d.card <= d.vh && d.wide && d.h1 && d.sub && d.points && d.tiles.length === 3 && d.tiles.every((t) => Math.abs(t.top - d.tiles[0].top) < 2) && d.inp.left > d.tiles[2].right && d.btn.top >= d.inp.bottom - 1 && d.oneLine);
-    check(w + ' by ' + h + ': the five ratings stand beside the breakdown in place of the bar, and the line about a serious red flag is still said', !d.bar && d.tiersIn && d.tiers.length === 5 && /Excellent/.test(d.tiers[0]) && /Red Flags and Violations/.test(d.tiers[4]) && d.note);
+    check(w + ' by ' + h + ': the five ratings stand beside the breakdown in place of the bar, and the line about a serious red flag is still said', !d.bar && d.tiersIn && d.tiers.length === 5 && /Excellent/.test(d.tiers[0]) && d.tiers[4] === '<40' + d.low && d.note);
     await a.ctx.close();
   }
 

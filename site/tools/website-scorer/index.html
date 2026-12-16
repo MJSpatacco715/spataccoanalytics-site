@@ -653,7 +653,7 @@
       <li style="color:var(--teal)"><b>70+</b>Strong</li>
       <li style="color:var(--gold)"><b>55+</b>Adequate</li>
       <li style="color:var(--amber)"><b>40+</b>Needs Work</li>
-      <li style="color:var(--red)"><b>&lt;40</b>Red Flags and Violations</li>
+      <li style="color:var(--red)"><b>&lt;40</b><!--lowest-rating:begin-->Critical Gaps<!--lowest-rating:end--></li>
     </ul>
   </div>
 </section>
@@ -666,7 +666,7 @@
     <span class="legend-item" style="background:var(--teal-pale);border-color:var(--teal-border);color:var(--teal);"><span class="legend-dot" style="background:var(--teal);"></span>70–84 &nbsp;Strong</span>
     <span class="legend-item" style="background:var(--gold-pale);border-color:var(--gold-border);color:var(--gold);"><span class="legend-dot" style="background:var(--gold);"></span>55–69 &nbsp;Adequate</span>
     <span class="legend-item" style="background:var(--amber-pale);border-color:var(--amber-border);color:var(--amber);"><span class="legend-dot" style="background:var(--amber);"></span>40–54 &nbsp;Needs Work</span>
-    <span class="legend-item" style="background:var(--red-pale);border-color:var(--red-border);color:var(--red);"><span class="legend-dot" style="background:var(--red);"></span>&lt;40 &nbsp;Red Flags and Violations</span>
+    <span class="legend-item" style="background:var(--red-pale);border-color:var(--red-border);color:var(--red);"><span class="legend-dot" style="background:var(--red);"></span>&lt;40 &nbsp;<!--lowest-rating:begin-->Critical Gaps<!--lowest-rating:end--></span>
     <span class="legend-note">A site with a serious compliance red flag is rated no higher than Adequate.</span>
   </div>
 
@@ -937,6 +937,10 @@ const FLAG_KINDS = {
   other:        { label:"Other",                         serious:false },
 };
 const HELD_AT = "Adequate";      // the highest rating a site with a serious flag is given
+// The name of the fifth rating (under 40 of the 100). It is written once, here: getTier, the PDF, the record and the
+// notices read it, and scripts/relay_rubric.py copies it into the two legends above and into the relay. It says how
+// much a site is missing and never that a rule was broken: no rating's name may say "violation".
+const LOWEST_RATING = "Critical Gaps";
 const FLAG_CAVEAT = "Possible red flags, read from the public pages. Not legal or compliance advice: review each with your compliance officer.";
 // One flag as the answer gave it, made safe: a kind this page knows, and a sentence of text.
 function readFlag(f) {
@@ -1055,16 +1059,16 @@ const WEBSITE_GROUPS = {
 };
 const LINKEDIN_GROUP = { linkedin: { label:"LinkedIn", max:20, color:"#B8860B" } };
 
-// The five ratings, by the share of the points earned. The owner named them on 2026-11-27 ("I don't love the category
-// titles Distinction ...Poor": "Excellent, Strong, Adequate, Needs Work, Red Flags and Violations"). The names here,
-// the legend over the form and the PDF are the same five: change one and change the others.
+// The five ratings, by the share of the points earned: Excellent, Strong, Adequate, Needs Work and LOWEST_RATING.
+// The names here, the legend over the form and the PDF are the same five: change one of the first four and change
+// the others. The fifth is LOWEST_RATING alone: change it there and run scripts/relay_rubric.py.
 function getTier(s, max) {
   const pct = s / max * 100;
   if (pct >= 85) return { label:"Excellent",   color:"#1A6B40", bg:"#EAF5EE", border:"#A8D8BC" };
   if (pct >= 70) return { label:"Strong",      color:"#1FA8A8", bg:"#EAF6F6", border:"#B2E0E0" };
   if (pct >= 55) return { label:"Adequate",    color:"#B8860B", bg:"#FDF6E3", border:"#E8D080" };
   if (pct >= 40) return { label:"Needs Work",  color:"#8C5A10", bg:"#FDF4E8", border:"#E0C090" };
-  return               { label:"Red Flags and Violations", color:"#B83232", bg:"#FDF0F0", border:"#E8AAAA" };
+  return               { label:LOWEST_RATING, color:"#B83232", bg:"#FDF0F0", border:"#E8AAAA" };
 }
 // The rating a result is given. On points alone it is getTier's; with a serious compliance red flag it is no higher
 // than Adequate, and `held` names the rating the points alone would have earned, so the page and the PDF can say so.
