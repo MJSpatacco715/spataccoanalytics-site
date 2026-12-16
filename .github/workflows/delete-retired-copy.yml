@@ -13,9 +13,11 @@
 # checksums are printed in the clear; every line that names a file is printed
 # encrypted (scripts/delete_retired_copy_run.sh).
 #
-# Two more steps only read. One says where else in the account the copy's file
-# names appear; the other looks through the account's files and archives for
-# anything with the same content as a deleted file. Neither can stop the delete.
+# Three more steps only read. One says where else in the account the copy's
+# file names appear; one looks through the account's files and archives for
+# anything with the same content as a deleted file; the last says what those
+# two could not list, and whether anything is named as the retired folder was.
+# None of them can stop the delete.
 #
 # Started by hand only, and only from main. It uses the deploy key a publish
 # uses (scripts/ssh_key.sh, config/hosting.json).
@@ -74,6 +76,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: bash scripts/delete_retired_copy_run.sh scan
+
+      - name: What those looks could not list (read-only)
+        # Extra to the delete. Runs whether or not the copy was still there.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: bash scripts/delete_retired_copy_run.sh gaps
 
       - name: Clean up
         if: always()
