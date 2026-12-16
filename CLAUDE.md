@@ -371,7 +371,8 @@ lives and says which pieces are not in this repo yet.
   themselves: a publish removes files from the host and leaves their folders
   (`scripts/remote_deploy.sh`), and an empty folder would otherwise answer
   as forbidden. `tests/pages_test.sh` fails if the folder returns, if
-  anything published links there, or if the line is gone.
+  anything published links there, or if the line is gone, and every publish
+  looks on the host and fails if a file is under that folder there.
   What is still a file asked for by name: the live NFL tools a page frames
   (`/tools/football/live/*.html`) and the scripts and data beside them, which
   the football folder's own `.htaccess` marks "ask before reuse" and the host
