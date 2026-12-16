@@ -1,0 +1,146 @@
+# One-time. Moves the retired demo folder off the web root, into the deploy's
+# private folder on the host. Deleted from the repository after its one run.
+#
+# The folder was never in this repository: config/hosting.json lists it under
+# never_touch, so no publish can remove it. This moves it, whole, to
+# <private>/retired/demo-<UTC stamp> (scripts/retire_demo_folder.sh). The
+# script takes no path to move: it knows its one folder by a checksum, refuses
+# anything else, ends cleanly when the folder is already gone, and prints the
+# number of files before and after. Nothing is deleted.
+#
+# Started by hand only, and only from main. It uses the deploy key a publish
+# uses (scripts/ssh_key.sh, config/hosting.json).
+#
+# The run log of a public repository is public. So the folder's name is never
+# printed, and the last step, which lists what else on the host no publish put
+# there, prints counts in the clear and the names encrypted.
+name: Retire demo folder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retire-demo-folder
+  cancel-in-progress: false
+
+jobs:
+  retire:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash   # with pipefail: a failed ssh is a failed step, whatever it is piped into
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Keep the folder's name out of this log
+        run: |
+          # The one never_touch entry the script is pinned to, and its last
+          # part: masked, so that an error message naming it prints stars.
+          pin=$(sed -n 's/^PIN="\([0-9a-f]\{64\}\)"$/\1/p' scripts/retire_demo_folder.sh)
+          [ -n "$pin" ] || { echo "::error::scripts/retire_demo_folder.sh has no pin."; exit 1; }
+          found=0
+          for d in $(jq -r '.never_touch[]' config/hosting.json); do
+            if [ "$(printf '%s' "$d" | sha256sum | cut -d' ' -f1)" = "$pin" ]; then
+              echo "::add-mask::$d"; echo "::add-mask::${d##*/}"; found=1
+            fi
+          done
+          [ "$found" = 1 ] || { echo "::error::The folder this was written for is not in config/hosting.json."; exit 1; }
+          echo "The folder is in the configuration; its name is masked from here on."
+
+      - name: Set up the SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_PASSPHRASE: ${{ secrets.DEPLOY_SSH_PASSPHRASE }}
+        run: bash scripts/ssh_key.sh
+
+      - name: Move the folder out of the web root
+        run: |
+          host=$(jq -r .ssh.host config/hosting.json)
+          user=$(jq -r .ssh.user config/hosting.json)
+          port=$(jq -r .ssh.port config/hosting.json)
+          web=$(jq -r .paths.web_root config/hosting.json)
+          priv=$(jq -r .paths.private config/hosting.json)
+          never=$(jq -r '.never_touch | join(" ")' config/hosting.json)
+          ssh -o BatchMode=yes -o ConnectionAttempts=8 -o ConnectTimeout=25 -o ServerAliveInterval=30 \
+            -i "$HOME/.ssh/deploy_key" -p "$port" "$user@$host" \
+            bash -s -- "$web" "$priv" "'$never'" < scripts/retire_demo_folder.sh
+
+      - name: Look again, in a new session
+        run: |
+          # The same script a second time: with the folder gone it moves
+          # nothing, says so, and counts the files in the retired copy.
+          host=$(jq -r .ssh.host config/hosting.json)
+          user=$(jq -r .ssh.user config/hosting.json)
+          port=$(jq -r .ssh.port config/hosting.json)
+          web=$(jq -r .paths.web_root config/hosting.json)
+          priv=$(jq -r .paths.private config/hosting.json)
+          never=$(jq -r '.never_touch | join(" ")' config/hosting.json)
+          ssh -o BatchMode=yes -o ConnectionAttempts=8 -o ConnectTimeout=25 -o ServerAliveInterval=30 \
+            -i "$HOME/.ssh/deploy_key" -p "$port" "$user@$host" \
+            bash -s -- "$web" "$priv" "'$never'" < scripts/retire_demo_folder.sh | tee second-look.txt
+          grep -q '^ALREADY GONE' second-look.txt || { echo "::error::The folder is still in the web root."; exit 1; }
+
+      - name: What else on the host no publish put there (read-only)
+        # Extra to the move, so a failure here does not fail the run.
+        continue-on-error: true
+        run: |
+          host=$(jq -r .ssh.host config/hosting.json)
+          user=$(jq -r .ssh.user config/hosting.json)
+          port=$(jq -r .ssh.port config/hosting.json)
+          web=$(jq -r .paths.web_root config/hosting.json)
+          priv=$(jq -r .paths.private config/hosting.json)
+          # The other never_touch folders are already named in this repository,
+          # so their names may be printed. The retired folder's is not passed on.
+          pin=$(sed -n 's/^PIN="\([0-9a-f]\{64\}\)"$/\1/p' scripts/retire_demo_folder.sh)
+          names=""
+          for d in $(jq -r '.never_touch[]' config/hosting.json); do
+            [ "$(printf '%s' "$d" | sha256sum | cut -d' ' -f1)" = "$pin" ] || names="$names $d"
+          done
+          umask 077
+          ssh -o BatchMode=yes -o ConnectionAttempts=8 -o ConnectTimeout=25 -o ServerAliveInterval=30 \
+            -i "$HOME/.ssh/deploy_key" -p "$port" "$user@$host" \
+            bash -s -- "$web" "$priv" "'${names# }'" < scripts/list_unmanaged.sh > listing.txt
+          grep '^PUBLIC ' listing.txt | sed 's/^PUBLIC //' || true
+          # The named lines, encrypted (CMS, AES-256) to this one-time
+          # certificate. Its key is held by whoever started this run and is
+          # discarded once the listing has been read.
+          cat > listing-cert.pem <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEITCCAomgAwIBAgIUQbInsoQgZry7BHro0Ik56frjy8QwDQYJKoZIhvcNAQEL
+          BQAwIDEeMBwGA1UEAwwVb25lLXRpbWUgaG9zdCBsaXN0aW5nMB4XDTI2MTIxNjE1
+          NDIzOFoXDTI2MTIzMDE1NDIzOFowIDEeMBwGA1UEAwwVb25lLXRpbWUgaG9zdCBs
+          aXN0aW5nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoZfa6kp0jOYb
+          bCsBSGFsEbcZDfbxV/sQVn383TiC9enCtN/6B49a3tD8g5DaORIHY7S50VJilHIN
+          ZVlj3qzGt84bmR/sk+H8xZ5ql+TIGufd89VERujjTEJPU6GKFgcteDnXI57h7Amx
+          Z7jDZW0hRBQ9uu82DkKvxUDXOtZiTr7P8NBL67jHWtWMquTOMFoZbLYcktopzoc/
+          pBkF28RxYgX1+UgkHKJ2KT+3EBJvmmAOp6SQMREMLzlQr9njTNubhYMNRyvJk6ik
+          N4OIWxxfu7WL3dYttlQflCPj7AZguMkYVkhM12EDoALQ6p787H7yIyZgDRAlJ8E3
+          mup31AAt6egbHmYsLzD/bC8MB7bfQrNExoeqTNxwOg42EKZrw6ToiBelOJApgH84
+          uNaJq22MKrvN2iKn+UqBTHGuycNvLZuhevHIXi6FysalX4MCwuycN93QMrpFWkDF
+          MSXKnj3pYdY/9Bheft/zVsbQVC/goBReFPjGN4leQ2A0HG/pS3UPAgMBAAGjUzBR
+          MB0GA1UdDgQWBBSRDB20NnXzNGyVMzMIvnIoVxqxQjAfBgNVHSMEGDAWgBSRDB20
+          NnXzNGyVMzMIvnIoVxqxQjAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUA
+          A4IBgQAFSQhjZzhTBCac5XQcdpOyTEiieOvREyAdDiHGhJEBCbd2xoCARcUnubCs
+          eFUAyroQw/K+8jwP4TdCcjoh59cwOgO8qiFKI4UF1h/qBkxwVqk8fjpLolLZOWJX
+          ElhpewEH3x+gt059g26EemfePiKj5a3/qHoqnBihb5tNzgqt8klimuoC1dSzrTzm
+          2udcPkSVMfgA4XDHigP7k4wM9t5RkDFaLoOy2Ofeg45eHhOZ4X8vtbfL+oSo8xWO
+          PfYzON8C5auD1hZt8I2C/E0baPMkcXrq5sINwjT0WKjy9YL4rajggfk7VUT7z9fj
+          aiDbwCnp7Hz1cD4Gf9uu7HWd8OdtwJmzQG5zkKS9dGy0ep8XMbDNacVrTxrIYC8N
+          ZStI1/PP3AmFx7EYpZ/aQK1kehNQJZsvFJiuDsBr3rHgtLRQdGk3xPwW3faqaj91
+          OBFw7Zm7KXRFfTrC24mGiLV5UQxkpn7Kp3nEy7Y3spzlhitR3xDC77edfcH/TeRV
+          3IzTsG4=
+          -----END CERTIFICATE-----
+          CERT
+          openssl cms -encrypt -binary -aes-256-cbc -outform PEM -in listing.txt -out listing.cms listing-cert.pem
+          echo "The full listing, encrypted ($(grep -vc '^PUBLIC ' listing.txt) named lines):"
+          cat listing.cms
+          rm -f listing.txt listing.cms listing-cert.pem
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key second-look.txt listing.txt listing.cms listing-cert.pem
