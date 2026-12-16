@@ -19,6 +19,8 @@ linked but not put forward goes in UNLISTED.
 """
 from __future__ import annotations
 
+import functools
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -53,13 +55,43 @@ def changed(repo: Path, f: Path) -> str | None:
     return None
 
 
+@functools.lru_cache(maxsize=None)
+def _updates_at(repo: str, sha: str, rel: str) -> dict:
+    """The LinkedIn updates in the posts file as one commit left it: slug -> what the post says."""
+    from build_insights import slug_of      # a row from before rows named their slug is found by its title
+    try:
+        rows = json.loads(git(Path(repo), "show", f"{sha}:{rel}") or "[]")
+    except ValueError:
+        return {}
+    said = ("date", "title", "body", "image", "linkedin_url")
+    return {str(r.get("slug") or slug_of(r.get("title", ""))): json.dumps([r.get(k) or "" for k in said])
+            for r in rows if isinstance(r, dict)} if isinstance(rows, list) else {}
+
+
+def update_changed(site: Path, slug: str) -> str | None:
+    """The day of the last commit that changed what one LinkedIn update says. The updates share one file, so the
+    day that file last changed would move every update's date whenever a new one was added."""
+    f = site / "data" / "posts.json"
+    if not f.is_file():
+        return None
+    repo = Path(git(site, "rev-parse", "--show-toplevel").strip())
+    rel = str(f.resolve().relative_to(repo))
+    log = [line.split() for line in git(repo, "log", "--format=%H %cs", "--", rel).splitlines()]
+    for i, (sha, day) in enumerate(log):
+        now = _updates_at(str(repo), sha, rel).get(slug)
+        before = _updates_at(str(repo), log[i + 1][0], rel).get(slug) if i + 1 < len(log) else None
+        if now is not None and now != before:
+            return day
+    return None
+
+
 def sources(u: str, site: Path, posts: Path) -> list[Path]:
     """The files whose change is a change to the page at u."""
     if u == "/insights/":
         return [p for p in [site / "data" / "posts.json", *sorted(posts.glob("*.json"))] if p.is_file()]
     m = re.fullmatch(r"/insights/([^/]+)/", u)
-    if m:
-        return [p for p in posts.glob("*.json") if p.stem.endswith(m.group(1))]
+    if m:       # an article is built from its own file; a LinkedIn update has none (finish() dates it by its row)
+        return [p for p in posts.glob("*.json") if re.fullmatch(r"\d{4}-\d{2}-\d{2}-" + re.escape(m.group(1)), p.stem)]
     import json as _json
     for a in sorted((site.parent / "content" / "answers").glob("*.json")):   # an answer page is built from its own file
         if _json.loads(a.read_text(encoding="utf-8")).get("path") == u:
@@ -77,7 +109,11 @@ def finish(out: Path, site: Path, posts: Path) -> tuple[int, int]:
     known = has_history(site)
     rows, dated = [], 0
     for u in keep:
-        days = [d for d in (changed(site, f) for f in sources(u, site, posts)) if d] if known else []
+        files = sources(u, site, posts)
+        days = [d for d in (changed(site, f) for f in files) if d] if known else []
+        own = re.fullmatch(r"/insights/([^/]+)/", u)
+        if known and own and not files:         # not an article's file: a LinkedIn update, one row of the posts file
+            days = [d for d in [update_changed(site, own.group(1))] if d]
         if days:
             dated += 1
             rows.append(f"  <url><loc>{BASE}{u}</loc><lastmod>{max(days)}</lastmod></url>\n")

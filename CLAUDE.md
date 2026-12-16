@@ -454,18 +454,50 @@ lives and says which pieces are not in this repo yet.
   `scripts/build_insights.py`). The site is where a piece is published;
   LinkedIn gets its words from `build_insights.py --linkedin SLUG` and a
   link back. Only the `practice` category appears on the homepage.
-- The Insights page opens on the firm's LinkedIn posts, word for word: an
-  "Updates" feed, each entry with its date, its picture if it has one, the full
-  text and "View on LinkedIn". They are `site/data/posts.json`, newest first,
-  each `{date, title, body, image, linkedin_url}`, the body's paragraphs parted
-  by a blank line; pictures go in `site/img/posts/`. `scripts/build_insights.py`
-  builds them into the page under "Updates", above the articles, so the words
-  are in the page source and nothing is fetched to draw them: the feed is built
-  at publish, not served by PHP. The first article stays beside the first update
-  though they share words. An update with no `linkedin_url` shows no link. A
-  post there with an em dash, a plain email address, a link that is not on
-  linkedin.com or a picture outside `/img/posts/` does not build. The feed is
-  not in the menu and not on the home page. `tests/insights_test.sh`.
+- The Insights page (`/insights/`) opens on the newest piece, never on a
+  headline alone. Under a slim top (`.page-hero.in-top`: the headline is the
+  line that closes the firm's posts, "Making advisor technology" in white and
+  "fit the practice." in blue on its own line, with no line under it) the first
+  screen holds the newest piece whole (`.in-lead`): its picture at the left,
+  its title, its opening lines, "Read the post" and "View on LinkedIn". On a
+  phone its title comes first and its picture under it. Every other piece is a
+  card (`.in-tile`), newest first, three across on a desktop and fewer where
+  there is not the width: a square picture on top, then its tag, title, opening
+  lines and date. A piece with no picture has its title drawn where the picture
+  would be, on the navy of the pictures (`.in-tile-cover`, the same in both
+  versions). No piece is printed in full on the Insights page.
+  A piece is an article (`content/posts/`) or one of the firm's LinkedIn posts,
+  word for word: `site/data/posts.json`, newest first, each
+  `{date, slug, title, body, image, linkedin_url}` and, where it applies,
+  `article`; the body's paragraphs parted by a blank line; pictures in
+  `site/img/posts/`. Each LinkedIn post has a page of its own,
+  `/insights/<slug>/`: its title, its date, its words in full, "View on
+  LinkedIn", its picture beside the words (above them on a phone), and under it
+  "Keep reading" (three other pieces) and "All insights". The `slug` is
+  required and is that page's address for good: a title may be reworded, a
+  published slug is never changed. A post's first line is not printed a second
+  time when it repeats the title. The words are in the page source and nothing
+  is fetched to draw them: the pages are built at publish, not served by PHP.
+  Each such page has a description of 80 to 160 characters drawn from its
+  opening, its picture as its share picture, and BlogPosting data naming the
+  firm as author with the LinkedIn address as `sameAs`.
+  An update whose words are also an article names that article's slug as
+  `article` (the first update and the first article share words). Both keep
+  their cards and their pages. While the article is published, the update's
+  page gives the article's address as its canonical address, carries no
+  structured data and is left out of the sitemap, so search engines are given
+  those words at one address.
+  An update with no `linkedin_url` shows no link. A post there with no slug, a
+  slug already in use under `/insights/`, an em dash, a plain email address, a
+  link that is not on linkedin.com or a picture outside `/img/posts/` does not
+  build. An article's page has the same slim top and "Keep reading". The
+  sitemap dates an update's page by the last commit that changed that row's own
+  words, not by a later row arriving (`scripts/sitemap_finish.py`), and a
+  publish names to IndexNow the update pages it changed and then `/insights/`
+  (`scripts/indexnow.py`, from `BEFORE`). The RSS feed lists articles only.
+  Insights is not in the menu, and the home page shows `practice` articles
+  only. `tests/insights_test.sh`; `tests/hero_browser.cjs` opens the first
+  screen at the owner's window, the owner's screen and three phones.
 - Mike's Movie List is `/films/`: the founder's own progress through the two
   film trackers, for anyone to read and nobody to change. It shows "X of N
   watched" with a bar for each tracker, the full list with a filter All /
@@ -679,7 +711,7 @@ lives and says which pieces are not in this repo yet.
   architecture" as the term for having no stake in which CRM a firm chooses. The
   page names no certification. The retainer is on the Services page too, as a
   line of its terms, with no price. One is still a DRAFT (`"draft": true`): the
-  whitepaper's findings. The sitemap lists sixteen pages now. A draft is not
+  whitepaper's findings. The sitemap lists twenty pages now. A draft is not
   built, linked or listed; nothing is published until the owner approves its
   words, and a published page still needs a way in from Services or the footer,
   since the home page and the menu do not change unasked.
