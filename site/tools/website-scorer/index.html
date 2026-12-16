@@ -653,7 +653,7 @@
       <li style="color:var(--teal)"><b>70+</b>Strong</li>
       <li style="color:var(--gold)"><b>55+</b>Adequate</li>
       <li style="color:var(--amber)"><b>40+</b>Needs Work</li>
-      <li style="color:var(--red)"><b>&lt;40</b><!--lowest-rating:begin-->Critical Gaps<!--lowest-rating:end--></li>
+      <li style="color:var(--red)"><b>&lt;40</b><!--lowest-rating:begin-->Red Flags<!--lowest-rating:end--></li>
     </ul>
   </div>
 </section>
@@ -666,7 +666,7 @@
     <span class="legend-item" style="background:var(--teal-pale);border-color:var(--teal-border);color:var(--teal);"><span class="legend-dot" style="background:var(--teal);"></span>70–84 &nbsp;Strong</span>
     <span class="legend-item" style="background:var(--gold-pale);border-color:var(--gold-border);color:var(--gold);"><span class="legend-dot" style="background:var(--gold);"></span>55–69 &nbsp;Adequate</span>
     <span class="legend-item" style="background:var(--amber-pale);border-color:var(--amber-border);color:var(--amber);"><span class="legend-dot" style="background:var(--amber);"></span>40–54 &nbsp;Needs Work</span>
-    <span class="legend-item" style="background:var(--red-pale);border-color:var(--red-border);color:var(--red);"><span class="legend-dot" style="background:var(--red);"></span>&lt;40 &nbsp;<!--lowest-rating:begin-->Critical Gaps<!--lowest-rating:end--></span>
+    <span class="legend-item" style="background:var(--red-pale);border-color:var(--red-border);color:var(--red);"><span class="legend-dot" style="background:var(--red);"></span>&lt;40 &nbsp;<!--lowest-rating:begin-->Red Flags<!--lowest-rating:end--></span>
     <span class="legend-note">A site with a serious compliance red flag is rated no higher than Adequate.</span>
   </div>
 
@@ -938,9 +938,10 @@ const FLAG_KINDS = {
 };
 const HELD_AT = "Adequate";      // the highest rating a site with a serious flag is given
 // The name of the fifth rating (under 40 of the 100). It is written once, here: getTier, the PDF, the record and the
-// notices read it, and scripts/relay_rubric.py copies it into the two legends above and into the relay. It says how
-// much a site is missing and never that a rule was broken: no rating's name may say "violation".
-const LOWEST_RATING = "Critical Gaps";
+// notices read it, and scripts/relay_rubric.py copies it into the two legends above and into the relay. A rating is
+// about the points and never says that a rule was broken: no rating's name may say "violation". It is also not the
+// Compliance Red Flags category: a site is rated this on points alone, with or without a flag found.
+const LOWEST_RATING = "Red Flags";
 const FLAG_CAVEAT = "Possible red flags, read from the public pages. Not legal or compliance advice: review each with your compliance officer.";
 // One flag as the answer gave it, made safe: a kind this page knows, and a sentence of text.
 function readFlag(f) {

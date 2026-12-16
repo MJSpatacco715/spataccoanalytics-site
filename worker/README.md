@@ -84,7 +84,7 @@ up, and ask for one site at a time:
               "team_leadership": 0-15, "contact_availability": 0-15 },
   "notes": { one line per category },
   "flags": [ { "kind": "testimonials", "label": "...", "text": "...", "serious": true } ],
-  "total": 0-80, "max": 80, "rating": "Excellent | Strong | Adequate | Needs Work | Critical Gaps",
+  "total": 0-80, "max": 80, "rating": "Excellent | Strong | Adequate | Needs Work | Red Flags",
   "held_from": "" or the rating the points alone would have earned,
   "review": [ the checks that could not be seen and are queued for a hand review ],
   "profile": { "location": "", "founded": "", "specialties": [] },

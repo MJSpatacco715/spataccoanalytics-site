@@ -914,17 +914,19 @@ lives and says which pieces are not in this repo yet.
   it opens in place on a tap. The opening clips what leaves it, so the card is
   placed inside it.
   Its five ratings are: Excellent (85 and up), Strong (70), Adequate (55), Needs
-  Work (40), Critical Gaps (under 40). `getTier`, the legend over the
+  Work (40), Red Flags (under 40). `getTier`, the legend over the
   form and the PDF say the same five, and the servers keep forty characters of a
   rating so the longest is whole on the record, in the notice and in the CRM.
   The fifth is named once, in the page's `LOWEST_RATING`: `getTier` gives the
   constant, and `scripts/relay_rubric.py` copies its name into the page's two
   legends (between the `lowest-rating` markers), the relay and the ratings line
   of `worker/README.md`. To rename it, change the constant and run that script;
-  do not edit a copy. No rating is named a violation (the script refuses one),
-  and a low score with no flag found must not read as a compliance finding. The
-  relay has to deploy with the page, so a score from the CRM carries the same
-  name as a score from the page.
+  do not edit a copy. No rating is named a violation (the script refuses one).
+  The fifth rating's name is not the Compliance Red Flags category: a site is
+  rated Red Flags on points alone, and can be with no flag found, so nothing on
+  the page may tie that rating to a compliance finding. The relay has to deploy
+  with the page, so a score from the CRM carries the same name as a score from
+  the page.
   The website's fifty are five tens, and the fifth is Compliance Red Flags
   (Visual Design and Content & Messaging are 10 each, not 15). What it looks
   for: testimonials and endorsements shown without disclosure, Form CRS and
