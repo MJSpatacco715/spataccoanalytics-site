@@ -135,8 +135,9 @@ lives and says which pieces are not in this repo yet.
   tool page. `tests/pages_test.sh` holds it.
 - Headlines. The blue part of a headline is the last thing in it and sits on a
   line of its own, on every page. The shared stylesheet does it for the inner
-  pages (`.page-hero h1 em`), the home page for its own two. The one exception
-  is the scorer's headline on a phone (below). The Tools page's headline puts
+  pages (`.page-hero h1 em`), the home page for its own two. There are two
+  exceptions: the scorer's headline on a phone (below), and the Insights page's
+  headline from 561px wide, which is one row (below). The Tools page's headline puts
   the question: "Your website can do more than describe you." in white and "What
   should it do for you?" in blue on its own line.
 - Every inner page opens on at least one supporting figure with its source, in
@@ -457,7 +458,7 @@ lives and says which pieces are not in this repo yet.
 - The Insights page (`/insights/`) opens on the newest piece, never on a
   headline alone. Under a slim top (`.page-hero.in-top`: the headline is the
   line that closes the firm's posts, "Making advisor technology" in white and
-  "fit the practice." in blue on its own line, with no line under it) the first
+  "fit the practice." in blue, with no line under it) the first
   screen holds the newest piece whole (`.in-lead`): its picture at the left,
   its title, its opening lines, "Read the post" and "View on LinkedIn". On a
   phone its title comes first and its picture under it. Every other piece is a
@@ -466,6 +467,14 @@ lives and says which pieces are not in this repo yet.
   lines and date. A piece with no picture has its title drawn where the picture
   would be, on the navy of the pictures (`.in-tile-cover`, the same in both
   versions). No piece is printed in full on the Insights page.
+  Its headline is one row from 561px wide, the white part and then the blue;
+  on a phone the blue part keeps a line of its own. The top is short on
+  purpose, so that the first row of cards reaches the first screen: at the
+  owner's window at 100% (1920 by 1080) about half of each card's picture
+  shows there, which is where a picture carries its title, and a visitor sees
+  what else there is before scrolling. A change that adds height above the
+  cards (the top, the gap under it, the newest piece, the gap under that) has
+  to take as much out. The same slim top is on every article and post page.
   A piece is an article (`content/posts/`) or one of the firm's LinkedIn posts,
   word for word: `site/data/posts.json`, newest first, each
   `{date, slug, title, body, image, linkedin_url}` and, where it applies,
@@ -497,7 +506,8 @@ lives and says which pieces are not in this repo yet.
   (`scripts/indexnow.py`, from `BEFORE`). The RSS feed lists articles only.
   Insights is not in the menu, and the home page shows `practice` articles
   only. `tests/insights_test.sh`; `tests/hero_browser.cjs` opens the first
-  screen at the owner's window, the owner's screen and three phones.
+  screen at 1255 by 607, 1886 by 910, 1440 by 900 and 1920 by 1080 and on
+  three phones.
 - Mike's Movie List is `/films/`: the founder's own progress through the two
   film trackers, for anyone to read and nobody to change. It shows "X of N
   watched" with a bar for each tracker, the full list with a filter All /
@@ -777,7 +787,12 @@ lives and says which pieces are not in this repo yet.
   script and never written as a plain `mailto:`. In visible text the site is
   SpataccoAnalytics.com; in an address it stays lowercase.
   The policy describes site analytics, the LinkedIn Insight Tag and a /C QR
-  redirect that are not installed yet. When the Insight Tag is installed it
+  redirect. Site analytics is Cloudflare Web Analytics, switched on in the
+  owner's Cloudflare account: Cloudflare adds its beacon
+  (`static.cloudflareinsights.com`) to a page it sends to a browser, and not
+  to a plain fetch, so curl never shows it (seen 2026-12-16). Nothing in this
+  repository loads it, and the policy names Cloudflare for site analytics. The
+  /C page is live. The Insight Tag is not installed. When it is installed it
   must be loaded only inside `if (!navigator.globalPrivacyControl) { ... }`,
   because the policy says a browser sending Global Privacy Control does not
   get it; or that line comes out of the policy.

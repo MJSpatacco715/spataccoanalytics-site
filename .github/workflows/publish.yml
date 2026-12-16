@@ -99,7 +99,14 @@ jobs:
           pip install jsonschema==4.23.0 pillow==11.0.0
           npm install --prefix capture --no-audit --no-fund
           npm install --prefix live --no-audit --no-fund
-          npx --yes playwright@1.48.2 install --with-deps chromium
+          # The browser's system packages come over apt. A package mirror refusing once fails the whole step,
+          # so it is tried three times with a pause between.
+          for try in 1 2 3; do
+            npx --yes playwright@1.48.2 install --with-deps chromium && break
+            if [ "$try" = 3 ]; then echo "::error::The browser could not be installed after 3 tries."; exit 1; fi
+            echo "::warning::Browser install failed (try $try of 3). Waiting, then trying again."
+            sleep $((try * 20))
+          done
 
       - name: Live numbers and dates
         if: steps.gate.outputs.skip != 'true'

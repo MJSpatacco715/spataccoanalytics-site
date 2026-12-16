@@ -177,7 +177,14 @@ jobs:
       - name: Open them in a browser
         if: steps.src.outputs.ok == 'true'
         run: |
-          npx --yes playwright@1.48.2 install --with-deps chromium
+          # The browser's system packages come over apt. A package mirror refusing once fails the whole step,
+          # so it is tried three times with a pause between.
+          for try in 1 2 3; do
+            npx --yes playwright@1.48.2 install --with-deps chromium && break
+            if [ "$try" = 3 ]; then echo "::error::The browser could not be installed after 3 tries."; exit 1; fi
+            echo "::warning::Browser install failed (try $try of 3). Waiting, then trying again."
+            sleep $((try * 20))
+          done
           node live/smoke.mjs --live build/live
 
       - name: The tool pages carry them, and follow the house rules

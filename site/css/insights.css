@@ -35,16 +35,20 @@
 .in-end p+p{margin-top:1rem}
 .in-end .btn-primary{margin-right:1rem}
 /* A slim top, so that what the page holds starts on the first screen: the first screen is never a headline alone.
-   It lines up with the pieces under it. */
-.page-hero.in-top{padding:6.25rem 3rem 1.5rem}
+   It lines up with the pieces under it. It is kept short on purpose: on a 1920 by 1080 window the first row of
+   cards shows about half of each picture, its title included. Height added here pushes those titles off the screen. */
+.page-hero.in-top{padding:5.5rem 3rem 0.75rem}
 .page-hero.in-top .page-hero-inner{max-width:68.75rem}
-.page-hero.in-top .page-hero-tag{margin-bottom:0.5rem}
+.page-hero.in-top .page-hero-tag{margin-bottom:0.25rem}
 .page-hero.in-top h1{font-size:clamp(1.75rem,3.1vw,2.375rem);margin-bottom:0}
-.page-hero.in-top .page-hero-sub{margin-top:0.625rem;font-size:0.9375rem;max-width:none}
-.section-light.in-body{padding-top:2rem}
+/* The Insights page's headline is one row where there is the width for it, both its colours kept. On a phone the
+   blue part has a line of its own, as on every page. */
+@media(min-width:561px){.page-hero.in-top h1 em{display:inline}}
+.page-hero.in-top .page-hero-sub{margin-top:0.5rem;font-size:0.9375rem;max-width:none}
+.section-light.in-body{padding-top:1.25rem}
 .in-h{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(1.75rem,3.5vw,2.375rem);line-height:1.2;color:var(--navy);margin-bottom:1.75rem}
 /* The newest piece: its picture beside its title and opening lines. The whole of it opens the piece. */
-.in-lead{position:relative;display:grid;grid-template-columns:minmax(0,19.5rem) minmax(0,1fr);grid-template-rows:auto auto;column-gap:2.25rem;background:var(--white);border:1px solid var(--border);margin-bottom:2.25rem;transition:border-color .2s,box-shadow .2s}
+.in-lead{position:relative;display:grid;grid-template-columns:minmax(0,19.5rem) minmax(0,1fr);grid-template-rows:auto auto;column-gap:2.25rem;background:var(--white);border:1px solid var(--border);margin-bottom:1.5rem;transition:border-color .2s,box-shadow .2s}
 .in-lead:hover{border-color:var(--tag,#0B7A7A);box-shadow:0 0.625rem 1.75rem rgba(var(--nv),.12)}
 /* Where the words run taller than the picture, the picture stands at the foot of its side on the navy it is drawn
    on (flat at its top), so the room above it reads as part of the picture, in both versions. */
