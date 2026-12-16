@@ -47,7 +47,7 @@
   {
    "type": "stat",
    "value": "79%",
-   "label": "of Americans have confidence in financial advisors. Fewer than 3 in 10 say the same of AI tools.",
+   "label": "of Americans have at least some confidence in financial advisors' expertise. Fewer than 3 in 10 say the same of AI tools.",
    "source": {
     "name": "Gallup with Edward Jones",
     "year": "2026",
@@ -101,7 +101,7 @@
   {
    "type": "stat",
    "value": "$0.28 to $0.45",
-   "label": "is what directory listings, referrals and search optimization cost advisors per dollar of new revenue, against $3.45 for tactics aimed only at AI answers.",
+   "label": "is what directory listings, referrals and search optimization cost advisors per dollar of new annual revenue, against $3.45 for tactics aimed only at AI answers.",
    "source": {
     "name": "Kitces Research",
     "year": "2026",
