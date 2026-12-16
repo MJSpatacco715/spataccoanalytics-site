@@ -731,6 +731,13 @@ lives and says which pieces are not in this repo yet.
   built, linked or listed; nothing is published until the owner approves its
   words, and a published page still needs a way in from Services or the footer,
   since the home page and the menu do not change unasked.
+  `site/llms.txt` is kept by hand. It lists every published answer page and the
+  Insights page, each by its own title and summary, under Questions answered
+  and Insights, and never a draft. `tests/pages_test.sh` reads it against
+  `content/answers` and the built Insights page and fails when it is out of
+  step, so publishing an answer page, or rewording its title or summary, means
+  changing its line there too. Every address in the file has to be a page the
+  build makes.
   `tests/answers_test.sh`. A page for a CRM only where the firm has done paid
   work on it, which is Salesforce alone: no Wealthbox or Redtail page. The SEC
   Marketing Rule page waits and must keep the scorer's line: flags for the

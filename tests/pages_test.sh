@@ -175,6 +175,37 @@ mkdir -p "$t/live" && for a in lines injuries depth-charts; do printf '<html><bo
 python3 "$here/scripts/build_site.py" --site "$site" --out "$t/dist-live" --live "$t/live" >/dev/null 2>&1
 check "a tool page frames its live tool by its whole address and the file's version, carries what follows the question mark into it, and opens on the tool itself: no hero and no full-screen step before it" 'v=$(sha1sum "$t/live/lines.html" | cut -c1-8); f="$t/dist-live/tools/football/nfl-lines-tracker/index.html"; grep -q "<iframe id=\"nfl-app\" src=\"/tools/football/live/lines.html?v=$v\"" "$f" && grep -q "<a id=\"nfl-app-full\" href=\"/tools/football/live/lines.html?v=$v\" target=\"_blank\" rel=\"noopener\">Own tab" "$f" && ! grep -q "Open full screen" "$f" && [ "$(grep -c "<h1>" "$f")" = 1 ] && [ "$(awk "/class=\"nfl-top\"/{a=NR} /id=\"nfl-app\" src/{b=NR} /class=\"section-light\"/{c=NR} END{print (a&&b&&c&&a<b&&b<c)}" "$f")" = 1 ] && ! grep -q "<section class=\"page-hero\">" "$f" && grep -qF "s.indexOf(\"?\")<0?q:\"&\"+q.slice(1)" "$f" && [ -s "$t/dist-live/tools/football/live/lines.html" ]'
 check "the summary for AI tools lists both new pages" 'grep -q "https://spataccoanalytics.com/approach/" "$site/llms.txt" && grep -q "https://spataccoanalytics.com/about/" "$site/llms.txt"'
+# site/llms.txt is kept by hand, so it is read against what it describes. Every published answer page
+# (content/answers) is listed once, by its own title and summary; a draft is not listed at all; Insights is listed by
+# the built page's own title and description; and every address in the file is a page the build makes.
+llms_lists() { python3 - "$site/llms.txt" "$here/content/answers" "$dist" <<'PY'
+import glob, html, json, os, re, sys
+llms, answers, dist = open(sys.argv[1], encoding="utf-8").read(), sys.argv[2], sys.argv[3]
+base, lines = "https://spataccoanalytics.com", llms.split("\n")
+for f in sorted(glob.glob(answers + "/*.json")):
+    d = json.load(open(f, encoding="utf-8"))
+    url = base + d["path"]
+    if d.get("draft"):
+        if url in llms:
+            sys.exit("a draft is listed: " + d["path"])
+    elif lines.count("- [%s](%s): %s" % (d["title"], url, d["summary"])) != 1 or llms.count(url) != 1:
+        sys.exit("not listed once, by its own title and summary: " + d["path"])
+page = open(dist + "/insights/index.html", encoding="utf-8").read()
+title = html.unescape(re.search(r"<title>(.*?)</title>", page).group(1)).split(" | ")[0]
+desc = html.unescape(re.search(r'<meta name="description" content="([^"]*)"', page).group(1))
+if lines.count("- [%s](%s/insights/): %s" % (title, base, desc)) != 1:
+    sys.exit("Insights is not listed once, by its own title and description")
+for u in re.findall(r"https://spataccoanalytics\.com[^\s)]*", llms):
+    path = u[len(base):].split("#")[0].rstrip(".")
+    if not os.path.isfile(dist + path + ("index.html" if path.endswith("/") else "")):
+        sys.exit("it names an address the build does not make: " + u)
+if "\u2014" in llms or re.search(r"[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}", llms):
+    sys.exit("it carries an em dash or an email address")
+print("ok")
+PY
+}
+llmsaid=$(llms_lists 2>&1)
+check "the summary for AI tools lists every published answer page and Insights by their own words, no draft, and only pages the build makes: $llmsaid" '[ "$llmsaid" = ok ]'
 long=0; hidden=0
 for u in $(grep -o '<loc>[^<]*</loc>' "$site/sitemap.xml" | sed 's#<loc>https://spataccoanalytics.com##; s#</loc>##'); do
   p="$dist$u"; [ "${u: -1}" = / ] && p="${p}index.html"
