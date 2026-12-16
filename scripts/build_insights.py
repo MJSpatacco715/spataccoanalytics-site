@@ -409,6 +409,9 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
             s = f.read_text(encoding="utf-8")
             if sign in s and sign + tail not in s:
                 f.write_text(s.replace(sign, sign + tail), encoding="utf-8")
+    # The organization's sameAs is written here, at build, and nowhere else: site/index.html carries none of its own
+    # (only the founder's), so the built page is the one to read. It lists the firm's LinkedIn page (content/site.json).
+    # The Google Business Profile address joins this list once the profile is verified.
     if linkedin:
         home = out / "index.html"
         s = home.read_text(encoding="utf-8")

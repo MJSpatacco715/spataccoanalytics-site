@@ -223,6 +223,33 @@ PY'
 li="https://www.linkedin.com/company/spatacco-analytics/"
 check "the firm's LinkedIn page is set" '[ "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[\"linkedin_url\"])" "$here/content/site.json")" = "$li" ]'
 check "search engines are told the LinkedIn page is the firm's" 'grep -qF "\"@type\":\"ProfessionalService\",\"sameAs\":[\"$li\"]," "$dist/index.html"'
+# The organization's sameAs is written at build (scripts/build_insights.py, from content/site.json), so the source home
+# page has none and the built one is the page to read. Read as data, not as text: the organization by its @id.
+org_same() { python3 - "$home" "$dist/index.html" "$li" <<'PY'
+import json, re, sys
+def org(path):
+    s = open(path, encoding="utf-8").read()
+    for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', s, re.S):
+        d = json.loads(m.group(1))
+        for n in (d.get("@graph", [d]) if isinstance(d, dict) else d):
+            if n.get("@id") == "https://spataccoanalytics.com/#organization" and n.get("@type"):
+                return n
+    sys.exit("no organization in " + path)
+src, built = org(sys.argv[1]), org(sys.argv[2])
+if "sameAs" in src:
+    sys.exit("the source home page has a sameAs of its own: the build writes it, from content/site.json")
+same = built.get("sameAs")
+if not isinstance(same, list) or same[:1] != [sys.argv[3]]:
+    sys.exit("the built home page does not list the LinkedIn page as the organization's: %r" % (same,))
+if any(not re.fullmatch(r'https://[^\s"<>]+', u) for u in same) or len(set(same)) != len(same):
+    sys.exit("a sameAs entry is not a full https address, or is listed twice: %r" % (same,))
+if built.get("@type") != "ProfessionalService" or (built.get("founder") or {}).get("@id") != "https://spataccoanalytics.com/about/#founder":
+    sys.exit("the organization is not the firm's record")
+print("ok")
+PY
+}
+orgsaid=$(org_same 2>&1)
+check "the organization's structured data lists the firm's LinkedIn page as the same entity, written at build and read as data: $orgsaid" '[ "$orgsaid" = ok ]'
 signed=0; bare=0
 for f in $(grep -rl "&copy; 2026 Spatacco Analytics LLC" "$dist" --include=*.html); do
   signed=$((signed+1))
