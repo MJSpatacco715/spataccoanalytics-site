@@ -186,8 +186,13 @@ check "the page names its folder as its own address, and the printed code forwar
 # Every tool's own page has a folder address too. Shown the nine still addressed by file name and three ways to deal
 # with them, the owner, 2026-11-27: "re the decision: A" (move them, the old addresses forwarding).
 check "every page in the build is its folder's index: none is addressed by file name (the framed live tools apart)" '[ -z "$(cd "$dist" && find . -name "*.html" ! -name index.html ! -path "./tools/football/live/*")" ]'
-check "each tool's old address forwards to its folder: the five in tools/, the three NFL tools and the delisted page" 'grep -qF "RewriteRule ^tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html\$ https://spataccoanalytics.com/tools/\$1/ [R=301,L]" "$site/.htaccess" && grep -qF "RewriteRule ^tools/football/(nfl-lines-tracker|nfl-injury-tracker|nfl-depth-charts)\.html\$ https://spataccoanalytics.com/tools/football/\$1/ [R=301,L]" "$site/.htaccess" && grep -qF "RewriteRule ^unleash/kraken\.html\$ https://spataccoanalytics.com/unleash/kraken/ [R=301,L]" "$site/.htaccess"'
-check "nothing that is published points at an old tool address, and every tool the Tools page links is there" '! grep -rqE "/tools/(football/nfl-[a-z-]+|afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html|/unleash/kraken\.html" "$dist" --include="*.html" --include="*.xml" --include="*.txt" --include="*.json" --include="*.js" && for h in $(grep -oE "href=\"/tools/[a-z/-]+/\"" "$dist/tools/index.html" | sort -u | sed "s/^href=\"//; s/\"\$//"); do [ -s "$dist${h}index.html" ] || exit 1; done'
+check "each tool's old address forwards to its folder: the five in tools/ and the three NFL tools" 'grep -qF "RewriteRule ^tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html\$ https://spataccoanalytics.com/tools/\$1/ [R=301,L]" "$site/.htaccess" && grep -qF "RewriteRule ^tools/football/(nfl-lines-tracker|nfl-injury-tracker|nfl-depth-charts)\.html\$ https://spataccoanalytics.com/tools/football/\$1/ [R=301,L]" "$site/.htaccess"'
+check "nothing that is published points at an old tool address, and every tool the Tools page links is there" '! grep -rqE "/tools/(football/nfl-[a-z-]+|afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html" "$dist" --include="*.html" --include="*.xml" --include="*.txt" --include="*.json" --include="*.js" && for h in $(grep -oE "href=\"/tools/[a-z/-]+/\"" "$dist/tools/index.html" | sort -u | sed "s/^href=\"//; s/\"\$//"); do [ -s "$dist${h}index.html" ] || exit 1; done'
+# Nothing is under /unleash/. The two unlisted pages that were there were removed on 2026-12-16. Every address there
+# answers 410 Gone from site/.htaccess, the old file names included: a publish removes files and leaves their folders,
+# and an empty folder would otherwise answer as forbidden. Neither the source nor the build has the folder, and
+# nothing that is published links there or names it to a search engine.
+check "nothing is under /unleash/: no page in the source or the build, no link to one, and every address there answers Gone" '[ ! -e "$site/unleash" ] && [ ! -e "$dist/unleash" ] && ! grep -rqE "/unleash" "$dist" --include="*.html" --include="*.xml" --include="*.txt" --include="*.json" --include="*.js" --include="*.php" && grep -qF "RewriteRule ^unleash(/.*)?\$ - [G,L]" "$site/.htaccess" && ! grep -q "RewriteRule ^unleash.*R=30" "$site/.htaccess" && ! grep -qi "unleash" "$dist/sitemap.xml" "$dist/robots.txt" "$dist/llms.txt"'
 # A framed live tool is still a file the host hands out by name, so the page that frames it names it by its whole
 # address with the file's own version: when the tool changes, the address changes. (A stand-in for the live build.)
 mkdir -p "$t/live" && for a in lines injuries depth-charts; do printf '<html><body>%s</body></html>' "$a" > "$t/live/$a.html"; done
@@ -235,9 +240,6 @@ check "every page in the sitemap has a description a results page shows whole" '
 check "no page in the sitemap is kept out of search" '[ "$hidden" = 0 ]'
 check "the services page is titled with what it sells, not the word Services" 'grep -q "<title>CRM Repair, Websites and Audits for RIAs | Spatacco Analytics</title>" "$site/services/index.html" && grep -q "<meta property=\"og:title\" content=\"CRM Repair, Websites and Audits for RIAs | Spatacco Analytics\">" "$site/services/index.html"'
 check "the resume parser is titled with what it does" 'grep -q "<title>Resume Parser: Resume to Excel or CSV | Spatacco Analytics</title>" "$site/tools/resume-parser/index.html"'
-for f in unleash/index.html unleash/kraken/index.html; do
-  check "the delisted page /$f is kept out of search and out of the sitemap" 'grep -q "<meta name=\"robots\" content=\"noindex\">" "$dist/$f" && ! grep -q "unleash" "$site/sitemap.xml"'
-done
 
 # --- Bing is told what a publish changed (IndexNow)
 key=$(cd "$site" && ls | grep -E '^[0-9a-f]{32}\.txt$' | sed 's/\.txt$//')
@@ -252,7 +254,7 @@ ok = (d["host"] == "spataccoanalytics.com" and d["key"] == k and d["keyLocation"
 sys.exit(0 if ok else 1)
 PY'
 check "a style, a script, a picture or a test changing names nothing" '[ -z "$(tell site/css/ticker.css site/js/ticker.js site/img/logo-square.png tests/pages_test.sh site/lib/market.php README.md)" ]'
-check "a page kept out of search is never named" '[ -z "$(tell site/unleash/index.html site/unleash/kraken/index.html site/score/index.html site/bank/index.html)" ]'
+check "a page kept out of search is never named, nor is a page that was removed" '[ -z "$(tell site/score/index.html site/bank/index.html site/unleash/index.html)" ]'
 check "a post that is not published names nothing, not even the Insights page" '[ -z "$(tell content/posts/2026-12-01-not-published-yet.json)" ]'
 python3 "$here/scripts/build_site.py" --site "$site" --out "$t/withposts" --posts "$here/tests/fixtures/posts" >/dev/null 2>&1
 check "a published post is named by its own address, without the date in its file name, with the Insights page" '[[ "$(printf "%s\n" content/posts/2026-01-05-sample-practice.json content/posts/2026-01-07-sample-draft.json | python3 "$here/scripts/indexnow.py" --site "$site" --dist "$t/withposts")" == *"\"urlList\": [\"https://spataccoanalytics.com/insights/sample-practice/\", \"https://spataccoanalytics.com/insights/\"]"* ]]'

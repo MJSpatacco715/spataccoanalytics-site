@@ -42,7 +42,11 @@ RewriteRule ^tools/website-scorer\.html$ https://spataccoanalytics.com/tools/web
 # and its old address, the file by name, forwards
 RewriteRule ^tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html$ https://spataccoanalytics.com/tools/$1/ [R=301,L]
 RewriteRule ^tools/football/(nfl-lines-tracker|nfl-injury-tracker|nfl-depth-charts)\.html$ https://spataccoanalytics.com/tools/football/$1/ [R=301,L]
-RewriteRule ^unleash/kraken\.html$ https://spataccoanalytics.com/unleash/kraken/ [R=301,L]
+
+# Nothing is under /unleash/ (2026-12-16): the pages that were there are removed, and every address there, the old
+# file names included, answers 410 Gone. A publish removes files and leaves their folders, so without this line the
+# empty folders would answer as forbidden.
+RewriteRule ^unleash(/.*)?$ - [G,L]
 
 # The business card's QR code (2026-11-27) reads /C, in capitals, and is in print. The lower-case spelling goes to it,
 # and the contact card it offers is drawn by a script so that it is never kept and always the right type.

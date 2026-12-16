@@ -357,13 +357,21 @@ lives and says which pieces are not in this repo yet.
   `site/.htaccess`, which works because the old file is gone and the request
   reaches Apache. `tests/pages_test.sh` holds that no sitemap address ends in
   `.html` and that nothing published points at the old one.
-  Every tool's own page has a folder address as well (five in `/tools/`, the
-  three NFL tools, and the delisted page that was `/unleash/kraken.html`). Each is
+  Every tool's own page has a folder address as well (five in `/tools/` and
+  the three NFL tools). Each is
   `<name>/index.html`, the build writes each NFL tool's page to
   `tools/football/<id>/index.html`, and the old addresses forward from
   `site/.htaccess`. `tests/pages_test.sh` holds that no page in the build is
   addressed by file name, and the publish checks on the host that the old
   files are gone.
+  Nothing is under `/unleash/`. The two unlisted pages that were there (a
+  gate and the page behind it) were removed on 2026-12-16 and do not come
+  back. Every address there answers 410 Gone from `site/.htaccess`, the old
+  file names included. That line is also what answers for the folders
+  themselves: a publish removes files from the host and leaves their folders
+  (`scripts/remote_deploy.sh`), and an empty folder would otherwise answer
+  as forbidden. `tests/pages_test.sh` fails if the folder returns, if
+  anything published links there, or if the line is gone.
   What is still a file asked for by name: the live NFL tools a page frames
   (`/tools/football/live/*.html`) and the scripts and data beside them, which
   the football folder's own `.htaccess` marks "ask before reuse" and the host
