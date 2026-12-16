@@ -551,7 +551,10 @@ lives and says which pieces are not in this repo yet.
   `scripts/sitemap_finish.py`), its line under News in the built `llms.txt`
   (the build writes that section; the kept file names no release) and its
   IndexNow notice follow, and so does the index, which is dated by the
-  published releases and named to IndexNow after the release. A draft that
+  published releases and named to IndexNow after the release. Publishing a
+  release changes its own file and nothing else: the checks follow the state
+  that file is in (`tests/news_test.sh`, and the sitemap's count in
+  `tests/pages_test.sh`), so no test is edited on the day. A draft that
   breaks a rule cannot stop a publish. The
   slug is the address for good. One release is in the repository, a draft:
   `advisor-presence-index-launch`, whose headline, summary and text are
@@ -785,7 +788,8 @@ lives and says which pieces are not in this repo yet.
   architecture" as the term for having no stake in which CRM a firm chooses. The
   page names no certification. The retainer is on the Services page too, as a
   line of its terms, with no price. One is still a DRAFT (`"draft": true`): the
-  whitepaper's findings. The sitemap lists twenty pages now. A draft is not
+  whitepaper's findings. The sitemap lists twenty pages now (a published press
+  release adds itself and `/news/`: `tests/pages_test.sh` counts them). A draft is not
   built, linked or listed; nothing is published until the owner approves its
   words, and a published page still needs a way in from Services or the footer,
   since the home page and the menu do not change unasked.

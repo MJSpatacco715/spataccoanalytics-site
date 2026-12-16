@@ -867,10 +867,14 @@ check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site
 # What search engines and AI assistants are given (the owner, 2026-12-11): the firm's pages only, each with the day
 # it last changed; the film lists and the sports tools are built, linked and indexable, and not on the list.
 sm="$dist/sitemap.xml"
-check "the sitemap given to search engines lists the firm's twenty pages and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = 20 ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
+# A press release that is published is one of the firm's pages too, and so is the index that lists them (/news/).
+# While every file in content/news is a draft there is neither, and the list is the twenty.
+press=$(python3 -c "import glob, json, sys; n = sum(1 for f in glob.glob(sys.argv[1] + '/*.json') if not json.load(open(f, encoding='utf-8')).get('draft')); print(n + 1 if n else 0)" "$here/content/news")
+listed=$((20 + press))
+check "the sitemap given to search engines lists the firm's twenty pages, a published press release and its index when there is one ($listed in all), and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = "$listed" ] && [ "$(grep -c "<loc>https://spataccoanalytics.com/news/" "$sm")" = "$press" ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
 check "a hobby page off the list is still built, still has its breadcrumb and is not marked noindex" 'for f in films tools/afi-tracker tools/oscar-tracker tools/card-evaluator tools/cricket-explainer tools/curling-explainer; do [ -s "$dist/$f/index.html" ] && grep -q BreadcrumbList "$dist/$f/index.html" && ! grep -q "name=\"robots\" content=\"noindex" "$dist/$f/index.html" || exit 1; done'
 if [ "$(git -C "$here" rev-parse --is-shallow-repository 2>/dev/null)" = false ]; then
-  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = 20 ]'
+  check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = "$listed" ]'
 else
   check "with no history at hand no date is written: none beats a wrong one" '! grep -q "<lastmod>" "$sm"'
 fi

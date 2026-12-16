@@ -15,17 +15,28 @@ field() { python3 -c "import json,sys; print(json.dumps(json.load(open(sys.argv[
 now() { printf '%s\n' "$2" | python3 "$here/scripts/indexnow.py" --site "$here/site" --dist "$1"; }
 base="https://spataccoanalytics.com"
 
-# --- the repository as it stands: one release, and it is a draft
+# --- the repository as it stands. Its one release is a placeholder until its text is approved; the day it is
+# published only its own file changes, so what is checked here follows the state that file is in.
 real="$here/content/news/advisor-presence-index-launch.json"
-check "the launch release is in the repository as a draft, named for its address, with its placeholder text and no day yet" '[ "$(field "$real" draft)" = true ] && [ "$(field "$real" campaign)" = "\"presence-index-launch\"" ] && [ "$(field "$real" blocks)" = "[{\"type\": \"p\", \"text\": \"Release text pending owner approval\"}]" ] && [ "$(field "$real" date)" = null ]'
-python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/real" >/dev/null 2>&1
-check "the site builds with it" '[ -s "$t/real/index.html" ] && [ -s "$t/real/sitemap.xml" ] && [ -s "$t/real/llms.txt" ]'
-check "a draft is not built: there is no page and no /news/ folder" '[ ! -e "$t/real/news" ]'
-check "a draft is not listed: not in the sitemap, not in llms.txt as kept or as built" '! grep -q "/news/" "$t/real/sitemap.xml" "$t/real/llms.txt" "$here/site/llms.txt" "$here/site/sitemap.xml" && ! grep -q "^## News" "$t/real/llms.txt" "$here/site/llms.txt"'
-check "a draft is not announced: its file changing names nothing to IndexNow" '[ -z "$(now "$t/real" content/news/advisor-presence-index-launch.json)" ]'
-check "no page links to a release while none is published" '! grep -rl "href=\"/news/" "$t/real" --include=*.html | grep -q .'
-mkdir -p "$t/look" && cp "$t/real/sitemap.xml" "$t/real/llms.txt" "$t/look/"
-check "a draft can be looked at on request, without touching the site, and one with no day yet shows today" 'news "$t/look" "$here/content/news" --drafts && grep -q "<p>Release text pending owner approval</p>" "$t/look/news/advisor-presence-index-launch/index.html" && grep -q "utm_campaign=presence-index-launch\"" "$t/look/news/advisor-presence-index-launch/index.html" && grep -Eq "<time datetime=\"20[0-9]{2}-[0-9]{2}-[0-9]{2}\">" "$t/look/news/advisor-presence-index-launch/index.html" && [ ! -e "$here/site/news" ]'
+python3 "$here/scripts/build_site.py" --site "$here/site" --out "$t/real" >/dev/null 2>&1; realbuilt=$?
+check "the site builds with the repository's own releases, to its last step" '[ "$realbuilt" = 0 ] && [ -s "$t/real/index.html" ] && [ -s "$t/real/sitemap.xml" ] && [ -s "$t/real/llms.txt" ]'
+check "the launch release is named for its address and carries its campaign" '[ "$(field "$real" campaign)" = "\"presence-index-launch\"" ]'
+plain() { ! grep -qiE "[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[a-z]{2,}|mailto:" "$@"; }
+if [ "$(field "$real" draft)" = true ]; then
+  check "while it is a draft it holds its placeholder text" '[ "$(field "$real" blocks)" = "[{\"type\": \"p\", \"text\": \"Release text pending owner approval\"}]" ]'
+  check "a draft is not built: there is no page and no /news/ folder" '[ ! -e "$t/real/news" ]'
+  check "a draft is not listed: not in the sitemap, not in llms.txt as kept or as built" '! grep -q "/news/" "$t/real/sitemap.xml" "$t/real/llms.txt" "$here/site/llms.txt" "$here/site/sitemap.xml" && ! grep -q "^## News" "$t/real/llms.txt" "$here/site/llms.txt"'
+  check "a draft is not announced: its file changing names nothing to IndexNow" '[ -z "$(now "$t/real" content/news/advisor-presence-index-launch.json)" ]'
+  check "no page links to a release while none is published" '! grep -rl "href=\"/news/" "$t/real" --include=*.html | grep -q .'
+  mkdir -p "$t/look" && cp "$t/real/sitemap.xml" "$t/real/llms.txt" "$t/look/"
+  check "a draft can be looked at on request, without touching the site, and one with no day yet shows today" 'news "$t/look" "$here/content/news" --drafts && grep -q "<p>Release text pending owner approval</p>" "$t/look/news/advisor-presence-index-launch/index.html" && grep -q "utm_campaign=presence-index-launch\"" "$t/look/news/advisor-presence-index-launch/index.html" && grep -Eq "<time datetime=\"20[0-9]{2}-[0-9]{2}-[0-9]{2}\">" "$t/look/news/advisor-presence-index-launch/index.html" && [ ! -e "$here/site/news" ]'
+else
+  q="$t/real/news/advisor-presence-index-launch/index.html"
+  check "published, it is built at its own address with the index that lists it, and no placeholder is left on either" '[ -s "$q" ] && [ -s "$t/real/news/index.html" ] && grep -q "href=\"/news/advisor-presence-index-launch/\"" "$t/real/news/index.html" && ! grep -rqi "pending owner approval" "$t/real/news"'
+  check "published, it and the index are listed for search engines and for assistants, and the kept llms.txt still names no release" '[ "$(grep -c "<loc>$base/news/advisor-presence-index-launch/</loc>" "$t/real/sitemap.xml")" = 1 ] && [ "$(grep -c "<loc>$base/news/</loc>" "$t/real/sitemap.xml")" = 1 ] && grep -q "^## News$" "$t/real/llms.txt" && grep -q "($base/news/advisor-presence-index-launch/): " "$t/real/llms.txt" && ! grep -q "/news/" "$here/site/llms.txt"'
+  check "published, its file changing names its page and then the index to IndexNow" '[ "$(now "$t/real" content/news/advisor-presence-index-launch.json | python3 -c "import json,sys; print(\" \".join(json.load(sys.stdin)[\"urlList\"]))")" = "$base/news/advisor-presence-index-launch/ $base/news/" ]'
+  check "published, its links to the scorer carry its campaign, and no email address is spelled out on it or on the index" 'grep -q "utm_source=press&amp;utm_medium=newsroom&amp;utm_campaign=presence-index-launch\"" "$q" && plain "$q" "$t/real/news/index.html"'
+fi
 # Taking "draft" out of the placeholder must not publish it. `ready` writes a copy of the repository's draft with
 # "draft" taken out and the changes named: a day, and the placeholder words replaced or left in.
 ready() { rm -rf "$t/rdy" "$t/rdyout"; mkdir -p "$t/rdy"; python3 - "$real" "$t/rdy/advisor-presence-index-launch.json" "$1" "$2" <<'PY'
@@ -41,8 +52,8 @@ if sys.argv[4] == "words":
 json.dump(d, open(sys.argv[2], "w", encoding="utf-8"))
 PY
 news "$t/rdyout" "$t/rdy"; }
-check "the placeholder is not published by taking draft out: not without a day, and not while it still says it is pending approval" '! ready noday words && ! ready day placeholder && ! ready noday placeholder'
-check "with a day and the approved words in, taking draft out builds it" 'ready day words && grep -q "<h1>An approved headline</h1>" "$t/rdyout/news/advisor-presence-index-launch/index.html" && ! grep -qi "pending owner approval" "$t/rdyout/news/advisor-presence-index-launch/index.html"'
+[ "$(field "$real" draft)" = true ] && check "the placeholder is not published by taking draft out: not without a day, and not while it still says it is pending approval" '! ready noday words && ! ready day placeholder && ! ready noday placeholder'
+[ "$(field "$real" draft)" = true ] && check "with a day and the approved words in, taking draft out builds it" 'ready day words && grep -q "<h1>An approved headline</h1>" "$t/rdyout/news/advisor-presence-index-launch/index.html" && ! grep -qi "pending owner approval" "$t/rdyout/news/advisor-presence-index-launch/index.html"'
 
 # --- a published release, and a draft beside it
 mkdir -p "$t/src"
@@ -158,7 +169,6 @@ PY
 check "/news/ lists the published releases newest first, each with its day and summary, and never a draft" '[ -s "$x" ] && [ "$(index 2>&1)" = ok ]'
 # The media contact: the founder, the phone, and one link. The page holds no address: the link goes to the Contact
 # page and carries the two classes the site's shared script fills in a visitor's browser.
-plain() { ! grep -qiE "[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[a-z]{2,}|mailto:" "$@"; }
 printf 'write to a.person@example.com\n' > "$t/spelled.txt"; printf '<a href="mailto:">x</a>\n' > "$t/opens.txt"
 check "a release ends on its media contact: the founder, the phone to call or text, and a link to the Contact page" 'grep -q "<strong>Media contact:</strong> <a class=\"in-link\" href=\"/about/\">Michael J. Spatacco</a>, Founder &amp; CEO. Call or text <a class=\"in-link\" href=\"tel:+14842781697\">484 278 1697</a>, or <a class=\"in-link sa-email-link sa-email-display\" href=\"/contact/?utm_source=press\">send a message</a>.</p>" "$p"'
 check "no email address is spelled out on a release page or on the index, in view or in their code" 'plain "$p" "$t/out/news/older-release/index.html" "$x" && ! plain "$t/spelled.txt" && ! plain "$t/opens.txt"'
@@ -216,7 +226,8 @@ ok = s.sources("/news/advisor-presence-index-launch/", site, posts) == [here / "
 ok = ok and s.sources("/news/sample-release/", site, posts, src) == [src / "sample-release.json"]
 ok = ok and s.sources("/news/no-such-release/", site, posts) == []
 ok = ok and s.sources("/news/", site, posts, src) == [src / "older-release.json", src / "sample-release.json"]     # the draft beside them is not one
-ok = ok and s.sources("/news/", site, posts) == []                                                                  # the repository holds a draft alone
+own = here / "content" / "news" / "advisor-presence-index-launch.json"
+ok = ok and s.sources("/news/", site, posts) == ([] if s.draft(own) else [own])                                   # the repository's own: on the index once published
 ok = ok and s.changed(here, src / "sample-release.json") is None                                                    # a file outside the repository has no history
 print("ok" if ok else "no")
 PY
