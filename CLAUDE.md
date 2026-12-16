@@ -514,6 +514,40 @@ lives and says which pieces are not in this repo yet.
   only. `tests/insights_test.sh`; `tests/hero_browser.cjs` opens the first
   screen at 1255 by 607, 1886 by 910, 1440 by 900 and 1920 by 1080 and on
   three phones.
+- A press release is a file in `content/news/`, named for its address
+  (`content/news/<slug>.json` is `/news/<slug>/`), built by
+  `scripts/build_news.py` on the Insights post page: the same shell and slim
+  top, the tag "Press release", the headline, the day and Bala Cynwyd, PA, the
+  summary, the blocks an Insights post takes, and a close with the firm's line
+  and two links. Search engines are given NewsArticle data: the headline, the
+  day published, and the firm as author and publisher. The site is where a
+  release lives; copies sent elsewhere link back to its page. There is no
+  `/news/` index page, and the menu does not change.
+  `"draft": true` keeps a release out of everything: no page is built, the
+  sitemap and `llms.txt` do not list it, and the publish names nothing to
+  IndexNow. Taking `draft` out is the whole of publishing it: the page, its
+  sitemap entry (dated by its own file, `sources()` in
+  `scripts/sitemap_finish.py`), its line under News in the built `llms.txt`
+  (the build writes that section; the kept file names no release) and its
+  IndexNow notice follow. A draft that breaks a rule cannot stop a publish. The
+  slug is the address for good. One release is in the repository, a draft:
+  `advisor-presence-index-launch`, whose headline, summary and text are
+  placeholders until the owner approves the release, and which names no day
+  yet. A placeholder cannot be published by taking `draft` out alone: a
+  release does not build without a `date`, or while any of it still says
+  "pending owner approval" (`PENDING` in `scripts/build_news.py`). The page
+  type's own words (the tag, the closing line and its two links) are a draft
+  too.
+  Links from a release to the scorer carry `utm_source=press`,
+  `utm_medium=newsroom` and the release's `campaign` (`TOOL_TAGS`). The page is
+  on this site, so `site/js/source.js` treats them as inside links: a form
+  filled in afterwards keeps the reader's first outside source and records
+  `via=press`, and the medium and campaign on an inside link are not recorded.
+  The printed address `/presence-index` is never linked from a release (one
+  that does it does not build). A release is held to the site's rules: no em
+  dash, no plain email address, a statistic only in a `stat` block with its
+  full source (a plain fact about the product, such as seven categories or
+  100 points, is not a statistic). `tests/news_test.sh`.
 - Mike's Movie List is `/films/`: the founder's own progress through the two
   film trackers, for anyone to read and nobody to change. It shows "X of N
   watched" with a bar for each tracker, the full list with a filter All /
@@ -1287,6 +1321,7 @@ node tests/worker_test.mjs
 bash tests/insights_test.sh
 bash tests/films_test.sh
 bash tests/answers_test.sh
+bash tests/news_test.sh
 bash tests/paper_test.sh
 for f in site/score/lead.php site/score/run.php site/score/feed.php site/contact/submit.php site/papers/get.php site/lib/leads.php site/services/pricing.php site/C/index.php site/C/log.php site/C/vcard.php site/lib/qr.php site/bank/api.php site/lib/bank.php site/market/feed.php site/lib/market.php; do php -l "$f"; done
 ```

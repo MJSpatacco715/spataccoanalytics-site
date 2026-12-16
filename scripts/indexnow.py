@@ -50,6 +50,11 @@ def pages_for(path: str) -> list[str]:
     m = re.fullmatch(r"content/posts/\d{4}-\d{2}-\d{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\.json", path)
     if m:
         return [f"/insights/{m.group(1)}/", "/insights/"]
+    # a press release is content/news/<slug>.json and is published at /news/<slug>/ (a draft is not in the sitemap,
+    # so main() never names it)
+    m = re.fullmatch(r"content/news/([a-z0-9]+(?:-[a-z0-9]+)*)\.json", path)
+    if m:
+        return [f"/news/{m.group(1)}/"]
     if path == "site/data/posts.json":
         return ["/insights/"]   # the LinkedIn updates: the Insights page, and each changed update's own page (main)
     if path.startswith("showcase/"):

@@ -85,6 +85,8 @@ jobs:
         run: bash tests/films_test.sh
       - name: Answer pages
         run: bash tests/answers_test.sh
+      - name: Press releases build at their own address, and a draft stays out
+        run: bash tests/news_test.sh
       - name: Whitepaper gate
         run: bash tests/paper_test.sh
 
