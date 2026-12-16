@@ -19,6 +19,8 @@
 #   scan     reads only. EXPECT is the deleted files as "bytes:sha256" pairs.
 #            Looks through the account's files, and inside its zip and tar
 #            archives, for anything with the same content.
+#   gaps     reads only. Says what those looks could not list, and whether
+#            anything in the account is named as the retired folder was.
 #
 # Two kinds of line come out, all on standard output:
 #   PUBLIC ...       counts, checksums and reasons. The workflow prints these.
@@ -36,7 +38,7 @@
 #   - files are removed one by one and folders only once empty: there is no
 #     recursive delete here;
 #   - when the copy is already gone it changes nothing and ends cleanly;
-#   - record, names, check and scan write nothing on the host.
+#   - record, names, check, scan and gaps write nothing on the host.
 #
 # No process substitution and no here-document: the host's shell has no /dev/fd
 # (see scripts/remote_deploy.sh).
@@ -44,9 +46,14 @@ set -euo pipefail
 set -f
 COPY="demo-20261216T161503Z"
 FILES=12
+# The retired folder's own name is not written in this repository: its length
+# and the SHA-256 of it are, so that "gaps" can look for it.
+PIN_NAME="ad2ae024adda51fe166af21257c9fba7acc9f3deb91182681ee8bbe8e087eb95"
+PIN_LEN=7
 
 nl='
 '
+tab=$(printf '\t')
 old_ifs=$IFS
 step="starting"; said=""
 # A stop nobody explained (a tool missing, a folder that cannot be read) still
@@ -55,7 +62,7 @@ trap 'rc=$?; if [ "$rc" != 0 ] && [ -z "$said" ]; then echo "PUBLIC FAILED: the 
 refuse() { said=1; echo "PUBLIC REFUSING: $1"; exit 1; }
 
 mode="${1:-}"; web_rel="${2:-}"; priv_rel="${3:-}"; expect="${4:-}"
-case "$mode" in record|names|delete|check|scan) ;; *) refuse "expected MODE (record, names, delete, check or scan) WEB_ROOT PRIVATE_DIR [EXPECT]" ;; esac
+case "$mode" in record|names|delete|check|scan|gaps) ;; *) refuse "expected MODE (record, names, delete, check, scan or gaps) WEB_ROOT PRIVATE_DIR [EXPECT]" ;; esac
 [ -n "$web_rel" ] && [ -n "$priv_rel" ] || refuse "expected MODE WEB_ROOT PRIVATE_DIR [EXPECT]"
 case "$COPY" in
   demo-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z) ;;
@@ -272,6 +279,35 @@ if [ "$mode" = check ]; then
   b_files=$(find "$parent" -mindepth 2 -path "$parent/retired*" -type f 2> /dev/null | wc -l) || true
   echo "PUBLIC BESIDE THE WEB ROOT: folders named retired*: $((b_dirs)). Files in them: $((b_files))."
   if [ "$still" = 1 ]; then said=1; exit 1; fi
+  exit 0
+fi
+
+if [ "$mode" = gaps ]; then
+  roots
+  step="looking for what the looks could not list"
+  IFS=$nl; set -- $ROOTS; IFS=$old_ifs
+  printf '%s\n' "$ROOTS" | awk 'length($0) { print "looked in\t" $0 }'
+  # What find itself says it could not list.
+  by_find=$(find "$@" \( -type f -o -type d \) -print 2>&1 > /dev/null) || true
+  # Listed lines that are not a path: the rest of a name with a line break in it.
+  not_path=$(find "$@" \( -type f -o -type d \) -print 2> /dev/null | awk 'substr($0, 1, 1) != "/"') || true
+  # Folders the account may not read or enter: owner, mode, path.
+  closed=$(find "$@" -type d \( ! -readable -o ! -executable \) -printf '%u\t%m\t%p\n' 2> /dev/null) || true
+  echo "PUBLIC GAPS: places find said it could not list: $(printf '%s\n' "$by_find" | count). Listed lines that are not a path: $(printf '%s\n' "$not_path" | count). Folders the account may not read or enter: $(printf '%s\n' "$closed" | count)."
+  printf '%s\n' "$by_find" | awk 'length($0) { print "find said\t" $0 }'
+  printf '%s\n' "$not_path" | awk 'length($0) { print "not a path\t" $0 }'
+  printf '%s\n' "$closed" | awk 'length($0) { print "closed folder\t" $0 }'
+  # Anything in the account named as the retired folder was: a name of the
+  # same length is compared by its SHA-256.
+  step="looking for the retired folder's name"
+  same_len=$(find "$@" -print 2> /dev/null | awk -F/ -v n="$PIN_LEN" 'length($NF) == n { print $NF "\t" $0 }') || true
+  as_named=$(printf '%s\n' "$same_len" | while IFS="$tab" read -r base path; do
+      [ -n "$base" ] || continue
+      [ "$(printf '%s' "$base" | sha)" = "$PIN_NAME" ] || continue
+      printf '%s\n' "$path"
+    done) || true
+  echo "PUBLIC FOLDER NAME: files and folders in the account with a name as long as the retired folder's: $(printf '%s\n' "$same_len" | count). Of those, named as it was: $(printf '%s\n' "$as_named" | count)."
+  printf '%s\n' "$as_named" | awk 'length($0) { print "named as the folder\t" $0 }'
   exit 0
 fi
 

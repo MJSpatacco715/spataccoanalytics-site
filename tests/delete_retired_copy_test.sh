@@ -232,6 +232,27 @@ check "and so is a size that is not a number" 'refused && [ "$(world)" = "$befor
 fresh; record; before=$(world); run scan "$pairs"
 check "run while the copy is still there, it says so and finds the copy's own files" '[ $rc -eq 0 ] && has "^PUBLIC NOTE: the copy is still on the host" && has "with the same content as a deleted file: 11\." && [ "$(world)" = "$before" ]'
 
+# 7b. What those looks could not list, and whether anything is named as the
+#     retired folder was. Its name is not written anywhere here: the script
+#     holds a checksum of it, and this runs a copy that holds another name's.
+tpin=$(printf '%s' "zq-gone" | sha256sum | cut -d' ' -f1)
+sed "s/^PIN_NAME=.*/PIN_NAME=\"$tpin\"/; s/^PIN_LEN=.*/PIN_LEN=7/" "$del" > "$aux/gaps.sh"
+fresh linked; mkdir -p "$web/old/zq-gone" "$home/notes" "$home/shut/inside"
+echo x > "$home/notes/zq-gone"; echo x > "$home/notes/zq-gon"; echo x > "$home/shut/inside/f.txt"
+printf x > "$home/notes/zq-two
+lines"
+before=$(world); shut=0
+[ "$(id -u)" = 0 ] || { chmod 000 "$home/shut"; shut=1; }   # a user who is not root can be shut out of a folder
+real=$del; del="$aux/gaps.sh"; run gaps; del=$real
+[ "$shut" = 0 ] || chmod 700 "$home/shut"
+check "the look for gaps runs, and writes nothing on the host" '[ $rc -eq 0 ] && [ "$(world)" = "$before" ]'
+check "it counts what could not be listed" 'has "^PUBLIC GAPS: places find said it could not list: $shut\. Listed lines that are not a path: 1\. Folders the account may not read or enter: $shut\.$"'
+check "what, and where, is in the lines printed encrypted only" 'named | grep -qx "not a path${tab}lines" && { [ "$shut" = 0 ] || { named | grep -q "^find said${tab}.*shut" && named | grep -q "^closed folder${tab}.*/shut$"; }; }'
+check "it counts what is named as the retired folder was, by a checksum of the name" 'has "^PUBLIC FOLDER NAME: .* Of those, named as it was: 2\.$" && named | grep -qx "named as the folder${tab}.*/old/zq-gone" && named | grep -qx "named as the folder${tab}.*/notes/zq-gone" && ! named | grep -q "zq-gon$"'
+check "the lines the workflow prints name nothing" 'quiet && [ -z "$errs" ]'
+run gaps
+check "with the script's own checksum, nothing in this account is named so" '[ $rc -eq 0 ] && has "Of those, named as it was: 0\.$" && [ "$(world)" = "$before" ]'
+
 # 8. The runner's side: counts in the clear, names encrypted, and a delete
 #    only against a record that arrived whole.
 mkdir -p "$aux/bin" "$aux/rh"
@@ -279,6 +300,8 @@ step check
 check "runner: the second look sees it gone" '[ $src -eq 0 ] && shown | grep -q "^GONE: "'
 step scan
 check "runner: the look for the same content runs from what the record kept" '[ $src -eq 0 ] && shown | grep -q "^SCAN 3 of 3, archives: " && ! shown | grep -q "zq-"'
+step gaps
+check "runner: the look for gaps prints its counts" '[ $src -eq 0 ] && shown | grep -q "^GAPS: places find said it could not list: " && shown | grep -q "^FOLDER NAME: " && ! shown | grep -q "zq-"'
 step delete
 check "runner: a second delete step does not call that a delete" '[ $src -ne 0 ]'
 
@@ -343,20 +366,22 @@ if command -v mawk > /dev/null 2>&1; then  # the same with another awk
   check "another awk: the delete goes through" '[ $rc -eq 0 ] && [ ! -e "$copy" ]'
   m scan "$mpairs"
   check "another awk: the look for the same content finds the one file" '[ $rc -eq 0 ] && has "with the same content as a deleted file: 1\." && named | grep -qx "same content${tab}.*/old/zq-bravo.js"'
+  m gaps
+  check "another awk: the look for gaps counts the same" '[ $rc -eq 0 ] && has "^PUBLIC GAPS: places find said it could not list: 0\. Listed lines that are not a path: 0\. " && has "named as it was: 0\.$"'
 fi
 
 # 10. What the files themselves say.
 code=$(grep -v '^ *#' "$del")
 check "the server script has no recursive delete, and removes only by find, in the copy" '! printf "%s\n" "$code" | grep -Eq "(^|[^a-z])rm( |$)" && [ "$(printf "%s\n" "$code" | grep -c -- "-delete")" = 2 ] && [ "$(printf "%s\n" "$code" | grep -- "-delete" | grep -c "find \"\$real_dir\" ")" = 2 ]'
-check "it moves and copies nothing, and runs nothing it was handed" '! printf "%s\n" "$code" | grep -Eq "(^|[^a-z])(mv|cp|eval|xargs|source) |-exec"'
+check "it moves and copies nothing, and runs nothing it was handed" '! printf "%s\n" "$code" | grep -Eq "(^|[^a-z])(mv|cp|eval|xargs|source) |-exec |-execdir|-ok |-okdir"'
 check "it has no process substitution and no here-document" '! printf "%s\n" "$code" | grep -Eq "<\(|>\(|<<"'
 check "its find never follows links" '! printf "%s\n" "$code" | grep -Eq "find (-L|-H)|-follow"'
 check "the one place it writes outside a delete is a messages file beside the copy" '[ "$(printf "%s\n" "$code" | grep -c " > \"")" = 1 ] && printf "%s\n" "$code" | grep " > \"" | grep -q "delete-errors.txt"'
 check "the workflow starts by hand only, from main only, and reads the repository only" 'grep -q "^  workflow_dispatch:$" "$flow" && ! grep -Eq "^  (push|pull_request|schedule):" "$flow" && grep -q "if: github.ref == .refs/heads/main." "$flow" && grep -A1 "^permissions:" "$flow" | grep -q "contents: read"'
 order=$(grep -o 'delete_retired_copy_run.sh [a-z]*' "$flow" | cut -d' ' -f2 | tr '\n' ' ')
-check "its steps run in order: record, names, delete, check, scan" '[ "$order" = "record names delete check scan " ]'
+check "its steps run in order: record, names, delete, check, scan, gaps" '[ "$order" = "record names delete check scan gaps " ]'
 check "the delete step runs only when the record found the copy" 'grep -B2 "delete_retired_copy_run.sh delete" "$flow" | grep -q "if: steps.record.outputs.present == .1."'
-check "the two extra looks cannot fail the run" '[ "$(grep -c "continue-on-error: true" "$flow")" = 2 ] && grep -B4 "delete_retired_copy_run.sh names" "$flow" | grep -q "continue-on-error: true" && grep -B4 "delete_retired_copy_run.sh scan" "$flow" | grep -q "continue-on-error: true"'
+check "the three extra looks cannot fail the run" '[ "$(grep -c "continue-on-error: true" "$flow")" = 3 ] && grep -B4 "delete_retired_copy_run.sh names" "$flow" | grep -q "continue-on-error: true" && grep -B4 "delete_retired_copy_run.sh scan" "$flow" | grep -q "continue-on-error: true" && grep -B4 "delete_retired_copy_run.sh gaps" "$flow" | grep -q "continue-on-error: true"'
 check "the deploy key is removed whatever happens" 'grep -A4 "name: Clean up" "$flow" | grep -q "if: always()" && grep -q "rm -f ~/.ssh/deploy_key" "$flow"'
 check "the secrets go to the key step only" '[ "$(grep -c "secrets\." "$flow")" = 2 ]'
 check "the certificate is a certificate, and no key is in the repository beside it" 'grep -q "BEGIN CERTIFICATE" "$cert" && ! grep -l "PRIVATE KEY" "$cert" "$del" "$runner" "$flow" > /dev/null'

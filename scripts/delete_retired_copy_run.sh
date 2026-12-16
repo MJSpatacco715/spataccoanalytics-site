@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs ON THE RUNNER: one step of the one-time "Delete retired demo copy"
 # workflow.
-#   bash scripts/delete_retired_copy_run.sh MODE     (record, names, delete, check or scan)
+#   bash scripts/delete_retired_copy_run.sh MODE     (record, names, delete, check, scan or gaps)
 #
 # Feeds scripts/delete_retired_copy.sh to the host over SSH, with the deploy key
 # a publish uses (scripts/ssh_key.sh, config/hosting.json), and deals with what
@@ -24,7 +24,7 @@
 #   scan     hands the host the sizes and checksums to look for.
 set -euo pipefail
 mode="${1:-}"
-case "$mode" in record|names|delete|check|scan) ;; *) echo "::error::Expected a mode: record, names, delete, check or scan."; exit 1 ;; esac
+case "$mode" in record|names|delete|check|scan|gaps) ;; *) echo "::error::Expected a mode: record, names, delete, check, scan or gaps."; exit 1 ;; esac
 here="$(cd "$(dirname "$0")/.." && pwd)"
 cfg="$here/config/hosting.json"
 script="${RETIRED_COPY_SCRIPT:-$here/scripts/delete_retired_copy.sh}"
@@ -111,7 +111,7 @@ case "$mode" in
       echo "::error::The copy is still on the host, or the look could not be made (status $rc)."; exit 1
     fi
     ;;
-  names|scan)
+  names|scan|gaps)
     [ "$rc" = 0 ] || { echo "::error::This look was not finished (status $rc). It is extra to the delete, which does not depend on it."; exit 1; }
     ;;
 esac
