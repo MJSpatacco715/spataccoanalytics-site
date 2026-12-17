@@ -797,8 +797,9 @@ lives and says which pieces are not in this repo yet.
   architecture" as the term for having no stake in which CRM a firm chooses. The
   page names no certification. The retainer is on the Services page too, as a
   line of its terms, with no price. One is still a DRAFT (`"draft": true`): the
-  whitepaper's findings. The sitemap lists twenty pages now (a published press
-  release adds itself and `/news/`: `tests/pages_test.sh` counts them). A draft is not
+  whitepaper's findings. The sitemap lists the firm's sixteen pages and a page
+  for each LinkedIn update (a published press release adds itself and `/news/`:
+  `tests/pages_test.sh` counts them). A draft is not
   built, linked or listed; nothing is published until the owner approves its
   words, and a published page still needs a way in from Services or the footer,
   since the home page and the menu do not change unasked.

@@ -870,10 +870,20 @@ check "no project price on any of them" '! grep -nE "\\\$[0-9][0-9,]{3,}" "$site
 # it last changed; the film lists and the sports tools are built, linked and indexable, and not on the list.
 sm="$dist/sitemap.xml"
 # A press release that is published is one of the firm's pages too, and so is the index that lists them (/news/).
-# While every file in content/news is a draft there is neither, and the list is the twenty.
+# While every file in content/news is a draft there is neither.
 press=$(python3 -c "import glob, json, sys; n = sum(1 for f in glob.glob(sys.argv[1] + '/*.json') if not json.load(open(f, encoding='utf-8')).get('draft')); print(n + 1 if n else 0)" "$here/content/news")
-listed=$((20 + press))
-check "the sitemap given to search engines lists the firm's twenty pages, a published press release and its index when there is one ($listed in all), and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = "$listed" ] && [ "$(grep -c "<loc>https://spataccoanalytics.com/news/" "$sm")" = "$press" ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
+# Each LinkedIn update in site/data/posts.json has a page of its own on the list, unless its words are a published
+# article's (it names that article as "article"), so the list grows by one with each new update.
+ups=$(python3 -c "
+import glob, json, sys
+arts = set()
+for f in glob.glob(sys.argv[1] + '/*.json'):
+    d = json.load(open(f, encoding='utf-8'))
+    if not d.get('draft'):
+        arts.add(d.get('slug') or f.rsplit('/', 1)[-1][11:-5])
+print(sum(1 for r in json.load(open(sys.argv[2], encoding='utf-8')) if (r.get('article') or '') not in arts))" "$here/content/posts" "$here/site/data/posts.json")
+listed=$((16 + ups + press))
+check "the sitemap given to search engines lists the firm's sixteen pages, a page for each LinkedIn update ($ups), a published press release and its index when there is one ($listed in all), and none of the hobby tools" '[ "$(grep -c "<loc>" "$sm")" = "$listed" ] && [ "$(grep -c "<loc>https://spataccoanalytics.com/news/" "$sm")" = "$press" ] && ! grep -qE "/films/|/tools/football/|afi-tracker|oscar-tracker|card-evaluator|cricket-explainer|curling-explainer" "$sm"'
 check "a hobby page off the list is still built, still has its breadcrumb and is not marked noindex" 'for f in films tools/afi-tracker tools/oscar-tracker tools/card-evaluator tools/cricket-explainer tools/curling-explainer; do [ -s "$dist/$f/index.html" ] && grep -q BreadcrumbList "$dist/$f/index.html" && ! grep -q "name=\"robots\" content=\"noindex" "$dist/$f/index.html" || exit 1; done'
 if [ "$(git -C "$here" rev-parse --is-shallow-repository 2>/dev/null)" = false ]; then
   check "with the history at hand every listed page says the day it last changed" '[ "$(grep -c "<lastmod>20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]</lastmod>" "$sm")" = "$listed" ]'
