@@ -1,8 +1,11 @@
 name: CI
 
+# Once per change, on its pull request. Not on a branch push as well, which ran
+# every job twice, and not again on main after the merge, where the publish
+# builds the site again. It can be started by hand for any branch.
 on:
-  push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:

@@ -270,6 +270,18 @@ ok = ("github.event_name == '"'"'push'"'"'" in step and "continue-on-error: true
       and "https://api.indexnow.org/indexnow" in step and s.index("- name: Verify on the server") < s.index("- name: Tell Bing what changed"))
 sys.exit(0 if ok else 1)
 PY'
+check "the publish is scheduled once a day, and the checks run once per change" 'python3 - "$wf" "$here/.github/workflows/ci.yml" <<'"'"'PY'"'"'
+import re, sys
+pub = open(sys.argv[1], encoding="utf-8").read()
+ci = open(sys.argv[2], encoding="utf-8").read()
+crons = re.findall(r"^\s*- cron:\s*\x27([^\x27]+)\x27", pub, re.M)
+daily = len(crons) == 1 and re.fullmatch(r"\d{1,2} \d{1,2} \* \* \*", crons[0]) is not None
+m = re.search(r"^on:\n((?:[ \t].*\n|\n)+)", ci, re.M)
+on = m.group(1) if m else ""
+once = (re.search(r"^  pull_request:", on, re.M) is not None
+        and re.search(r"^  push:", on, re.M) is None)
+sys.exit(0 if daily and once else 1)
+PY'
 
 # --- the LinkedIn page is tied to the site
 li="https://www.linkedin.com/company/spatacco-analytics/"

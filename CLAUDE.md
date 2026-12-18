@@ -23,6 +23,16 @@ lives and says which pieces are not in this repo yet.
   parallel one for the same pages.
 - Merging to `main` publishes (`.github/workflows/publish.yml`). Nothing is
   live until then, so say "merged" and "live" separately.
+- The scheduled publish runs once a day, and no oftener. The NFL tools are a
+  showcase: their live figures come through the relay, and one rebuild a day
+  keeps the rest current to the day, which is all they need. Each tool page
+  that runs live says so ("refreshed here once a day"). Do not add scheduled
+  runs unasked.
+  CI runs once per change, on its pull request: not on a branch push as well,
+  and not again on `main` after the merge, where the publish builds the site
+  again. It can be started by hand for any branch (`workflow_dispatch`). So a
+  change is checked by opening its pull request. `tests/pages_test.sh` holds
+  both.
 - Site copy and pages are edited in `site/` only. Never on the host.
 - The home page is short on purpose: five screens (buyers and your data,
   prospects and your website, the three pillars, how we work, contact), each
