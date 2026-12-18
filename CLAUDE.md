@@ -922,9 +922,14 @@ lives and says which pieces are not in this repo yet.
   stats page on this site: the counts are read inside the owner's CRM
   (TaccoBox), so `score/feed.php` hands the lines to the CRM with its token
   (`qr` in its answer).
-  "Book a Call" is not on the page yet: set `QR_BOOKING_URL` in `C/index.php`
-  to the owner's Microsoft Bookings address and the third button opens to Book
-  a Call and Email Me. The email address is put together by script; no plain
+  The third button opens to Book a Call and Email Me: `QR_BOOKING_URL` in
+  `C/index.php` is the firm's shared Microsoft Bookings page (open to anyone,
+  no sign-in), its `@` written `%40` so no
+  address is written in the page. The Contact page books at the same address
+  in three places: the Book a Call button in the opening (`.talk-first` from
+  701px wide, `.text-first` on a phone) and the note under the form. An empty
+  `QR_BOOKING_URL` puts Email Me back on its own; change the Contact page with
+  it. The email address is put together by script; no plain
   `mailto:` and no tracker of anyone else is on the page. `tests/qr_test.sh`.
 - Printed material points at `/score/`, never at the scorer's own address.
   If the scorer moves, change `site/score/index.html`, not the print.
