@@ -278,8 +278,8 @@ crons = re.findall(r"^\s*- cron:\s*\x27([^\x27]+)\x27", pub, re.M)
 daily = len(crons) == 1 and re.fullmatch(r"\d{1,2} \d{1,2} \* \* \*", crons[0]) is not None
 m = re.search(r"^on:\n((?:[ \t].*\n|\n)+)", ci, re.M)
 on = m.group(1) if m else ""
-once = (re.search(r"^  push:\n    branches: \[main\]\n", on, re.M) is not None
-        and re.search(r"^  pull_request:", on, re.M) is not None)
+once = (re.search(r"^  pull_request:", on, re.M) is not None
+        and re.search(r"^  push:", on, re.M) is None)
 sys.exit(0 if daily and once else 1)
 PY'
 
