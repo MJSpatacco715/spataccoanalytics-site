@@ -31,7 +31,10 @@ with the text in the page source. They are site/data/posts.json, newest first:
   [{"date": "YYYY-MM-DD", "slug": "words-joined-by-hyphens", "title": "",
     "body": "Paragraphs parted by a blank line.",
     "image": "/img/posts/x.png or empty", "linkedin_url": "the post on LinkedIn, or empty",
-    "article": "optional: the slug of the article that carries the same words"}]
+    "article": "optional: the slug of the article that carries the same words",
+    "description": "optional: the page's search and share description, 80 to 160 characters"}]
+
+An update's description is drawn from its opening unless it names its own.
 
 The file is read at build, not by PHP on each visit: the pages are already
 built into plain HTML and the host's page cache then has nothing to flush. An
@@ -234,7 +237,7 @@ def load_updates(out: Path) -> list[dict]:
         where = f"data/posts.json entry {n}"
         if not isinstance(r, dict):
             fail(f"{where}: not an object")
-        u = {k: str(r.get(k) or "").strip() for k in ("date", "slug", "title", "body", "image", "linkedin_url", "article")}
+        u = {k: str(r.get(k) or "").strip() for k in ("date", "slug", "title", "body", "image", "linkedin_url", "article", "description")}
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", u["date"]):
             fail(f"{where}: date must be YYYY-MM-DD")
         date.fromisoformat(u["date"])
@@ -257,6 +260,13 @@ def load_updates(out: Path) -> list[dict]:
             fail(f"{where}: linkedin_url must be the post's address on linkedin.com")
         if u["article"] and not re.fullmatch(SLUG, u["article"]):
             fail(f"{where}: article must be the slug of the article that carries the same words")
+        if u["description"]:
+            if not 80 <= len(u["description"]) <= 160:
+                fail(f"{where}: description must be 80 to 160 characters")
+            if "\u2014" in u["description"]:
+                fail(f"{where}: no em dashes on the site")
+            if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", u["description"]):
+                fail(f"{where}: an email address is never written into a page as plain text")
         # A LinkedIn post opens on its own headline. On its page that line is the heading, so it is not printed
         # a second time under it: every word is still there once.
         paras = [x.strip() for x in re.split(r"\n\s*\n", u["body"]) if x.strip()]
@@ -303,7 +313,10 @@ def opening(paras: list[str], limit: int) -> str:
 
 
 def describe(u: dict) -> str:
-    """What a search result says under an update's title: its opening, 80 to 160 characters where it has the words."""
+    """What a search result says under an update's title: its own description where it names one, else its
+    opening, 80 to 160 characters where it has the words."""
+    if u["description"]:
+        return u["description"]
     d = opening(u["paras"], 160)
     if len(d) < 80:
         d = opening([f"{u['title'].rstrip('.:!? ')}. {d} From the Spatacco Analytics page on LinkedIn, {long_date(u['date'])}."], 160)
@@ -550,7 +563,7 @@ document.querySelectorAll('.in-filters button').forEach(function (b) {{
   }});
 }});
 </script>"""
-    (root / "index.html").write_text(shell("Insights for Independent Advisors", "Short, sourced observations on advisory practices, markets and business from Spatacco Analytics.", "/insights/", feed_body, linkedin), encoding="utf-8")
+    (root / "index.html").write_text(shell("Insights for Independent Advisors", "Short, sourced notes for independent advisors and RIAs on CRM, client data and websites, from Spatacco Analytics in Bala Cynwyd, PA.", "/insights/", feed_body, linkedin), encoding="utf-8")
 
     items = "".join(
         f"<item><title>{esc(p['title'])}</title><link>{BASE}{p['url']}</link><guid>{BASE}{p['url']}</guid>"
