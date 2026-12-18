@@ -1,0 +1,12 @@
+{
+  "title": "Headline pending owner approval: Advisor Presence Index launch",
+  "summary": "Placeholder for the Advisor Presence Index launch release. The headline, this summary and the text are pending owner approval.",
+  "campaign": "presence-index-launch",
+  "draft": true,
+  "blocks": [
+    {
+      "type": "p",
+      "text": "Release text pending owner approval"
+    }
+  ]
+}

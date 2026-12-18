@@ -47,11 +47,13 @@ $lead = [
     'utm_source' => $who['utm_source'],
     'utm_medium' => $who['utm_medium'],
     'utm_campaign' => $who['utm_campaign'],
+    'via' => $who['via'],
+    'referrer' => $who['referrer'],
+    'landing' => $who['landing'],
 ];
 lead_keep('scorer.jsonl', $lead);
 
 $score = $lead['score'] === null ? 'no score' : $lead['score'] . '/' . ($lead['score_max'] ?? '?') . ' ' . $lead['tier'];
-$via = trim($lead['utm_source'] . ' ' . $lead['utm_medium']);
 lead_notice(
     'Website Scorer lead: ' . ($lead['firm'] !== '' ? $lead['firm'] : $lead['name']) . ' (' . $score . ')',
     [
@@ -60,7 +62,7 @@ lead_notice(
         'Firm:     ' . ($lead['firm'] !== '' ? $lead['firm'] : '(not given)'),
         'Scored:   ' . ($lead['website'] !== '' ? $lead['website'] : $lead['linkedin']) . ' (' . $lead['scope'] . ')',
         'Score:    ' . lead_score_line($lead['score'], $lead['score_max'], $lead['tier'], $lead['held_from']),
-        'Arrived:  ' . ($via !== '' ? $via : 'direct'),
+        'Arrived:  ' . lead_arrived($lead),
         'When:     ' . $lead['at'],
         '',
         'Category scores:',

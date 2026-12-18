@@ -69,12 +69,14 @@
 .form-error{font-size:0.875rem;color:#FFB4A8;margin:1.25rem auto 0;line-height:1.6;text-align:center;max-width:32.5rem}
 .form-submit[disabled]{opacity:.6;cursor:default;transform:none;box-shadow:none}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"ContactPage","@id":"https://spataccoanalytics.com/contact/#webpage","url":"https://spataccoanalytics.com/contact/","name":"Contact Spatacco Analytics","about":{"@id":"https://spataccoanalytics.com/#organization"},"mainEntity":{"@type":"Organization","@id":"https://spataccoanalytics.com/#organization","name":"Spatacco Analytics","telephone":"+1-484-278-1697","email":"mike@spataccoanalytics.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ContactPage","@id":"https://spataccoanalytics.com/contact/#webpage","url":"https://spataccoanalytics.com/contact/","name":"Contact Spatacco Analytics","about":{"@id":"https://spataccoanalytics.com/#organization"},"mainEntity":{"@type":"Organization","@id":"https://spataccoanalytics.com/#organization","name":"Spatacco Analytics","telephone":"+1-484-278-1697","contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+1-484-278-1697","url":"https://spataccoanalytics.com/contact/"}}}</script>
 </head>
 <body>
 <!-- the light / dark choice, before anything is drawn (scripts/theme_css.py, js/theme.js) -->
 <script>try{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script src="/js/theme.js?v=5ba29e60" defer></script>
+<!-- where the visitor came from, kept for the session (js/source.js) -->
+<script src="/js/source.js?v=44b7e638" defer></script>
 
 <nav id="main-nav">
   <a href="/" class="brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="logo" width="520" height="163"></a>
@@ -281,11 +283,13 @@ function submitForm() {
     phone: document.getElementById('contactPhone').value.trim(),
     notes: document.getElementById('contactNotes').value.trim(),
     about: q.get('about') || '',
-    utm_source: q.get('utm_source') || '',
-    utm_medium: q.get('utm_medium') || '',
-    utm_campaign: q.get('utm_campaign') || '',
     company: document.getElementById('contactCompany').value
   };
+
+  // how the visitor arrived: the session's outside source (js/source.js), or this address's own tags without it
+  var src = typeof window.saSource === 'function' ? window.saSource()
+    : { utm_source: q.get('utm_source') || '', utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || '' };
+  for (var k in src) { data[k] = src[k]; }
 
   var btn = document.getElementById('form-send');
   sending = true;

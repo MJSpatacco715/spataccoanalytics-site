@@ -42,11 +42,25 @@ RewriteRule ^tools/website-scorer\.html$ https://spataccoanalytics.com/tools/web
 # and its old address, the file by name, forwards
 RewriteRule ^tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html$ https://spataccoanalytics.com/tools/$1/ [R=301,L]
 RewriteRule ^tools/football/(nfl-lines-tracker|nfl-injury-tracker|nfl-depth-charts)\.html$ https://spataccoanalytics.com/tools/football/$1/ [R=301,L]
-RewriteRule ^unleash/kraken\.html$ https://spataccoanalytics.com/unleash/kraken/ [R=301,L]
+
+# Nothing is under /unleash/ (2026-12-16): the pages that were there are removed, and every address there, the old
+# file names included, answers 410 Gone. A publish removes files and leaves their folders, so without this line the
+# empty folders would answer as forbidden.
+RewriteRule ^unleash(/.*)?$ - [G,L]
 
 # The business card's QR code (2026-11-27) reads /C, in capitals, and is in print. The lower-case spelling goes to it,
 # and the contact card it offers is drawn by a script so that it is never kept and always the right type.
 RewriteRule ^c/?$ https://spataccoanalytics.com/C/ [R=301,QSA,L]
 RewriteRule ^C/mike\.vcf$ C/vcard.php [L]
+
+# The press address (2026-12-13) is in print: /presence-index forwards to the scorer with the release's tags. The
+# forward is answered here, so the outlet that linked is still the referring site when the scorer opens, and it is
+# marked never to be kept, so no copy can outlive a change of tags. presence-index/index.html forwards the same way
+# should this rule ever not be applied.
+RewriteRule ^presence-index/?$ https://spataccoanalytics.com/tools/website-scorer/?utm_source=press&utm_medium=release&utm_campaign=presence-index-launch [R=302,NE,L,E=SA_FORWARD:1]
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store" env=SA_FORWARD
+  Header always set X-Robots-Tag "noindex" env=SA_FORWARD
+</IfModule>
 
 RewriteRule ^_(header|footer)\.php$ https://spataccoanalytics.com/ [R=301,L]

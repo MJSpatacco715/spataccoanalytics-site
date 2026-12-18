@@ -2,16 +2,23 @@
 
 > Spatacco Analytics LLC builds and fixes the digital front office of independent financial advisors and RIAs: websites, CRM, and data. Based in Bala Cynwyd, Pennsylvania.
 
-Spatacco Analytics was founded by a business development and M&A professional with years of experience across financial services: RIAs, PE firms, insurance companies, investment banks, broker-dealers, banks, and trust companies. It works with independent financial advisors, RIAs, and small business owners. The firm runs on Microsoft 365 Business Premium and is fluent in setting it up.
+Spatacco Analytics was founded by Michael J. Spatacco, its Founder and CEO, a business development and M&A professional with years of experience across financial services: RIAs, PE firms, insurance companies, investment banks, broker-dealers, banks, and trust companies. It works with independent financial advisors, RIAs, and small business owners. The firm runs on Microsoft 365 Business Premium and is fluent in setting it up.
 
 ## Services
 
-- [Website & AI Audit](https://spataccoanalytics.com/services/): a free instant website score; an Audit Report covering site, search, and AI visibility with prioritized fixes; a Practice Audit that adds a full CRM Diagnostic.
+- [Website & AI Audit](https://spataccoanalytics.com/services/): a free instant website score (the Advisor Presence Index); an Audit Report covering site, search, and AI visibility with prioritized fixes; a Practice Audit that adds a full CRM Diagnostic.
 - [Website Design](https://spataccoanalytics.com/services/): refresh, redesign, or full rebuild of an advisory firm's website, built to pass compliance review.
 - [CRM Diagnostic & Repair](https://spataccoanalytics.com/services/): diagnostic, repair, and rebuild or migration for any CRM that can export its data. Salesforce specialists.
 - [Managed Hosting](https://spataccoanalytics.com/services/#hosting): flat monthly plans at $160, $240, and $440 per month.
 
 Project pricing is given on request at https://spataccoanalytics.com/services/.
+
+## Questions answered
+
+- [AI Visibility Audit for RIAs and Financial Advisors](https://spataccoanalytics.com/services/ai-visibility-audit/): What an AI visibility audit checks, what an RIA gets back, and why Spatacco Analytics ran it on its own firm before offering it to anyone else.
+- [Preparing CRM Data Before Selling an RIA](https://spataccoanalytics.com/services/crm-data-before-selling-an-ria/): What a buyer asks an RIA's CRM in diligence, where the data usually falls short, and the order to fix it in, well before the firm goes to market.
+- [Salesforce Consultant for Independent RIAs, Philadelphia Area](https://spataccoanalytics.com/services/salesforce-consultant-for-rias/): What a small RIA needs from a Salesforce consultant, the work that usually comes first, and how Spatacco Analytics in Bala Cynwyd, PA scopes it.
+- [CRM and Website Consultant for Financial Advisors: Philadelphia and the Main Line](https://spataccoanalytics.com/philadelphia-main-line/): Spatacco Analytics, in Bala Cynwyd, PA, fixes CRMs, builds websites and runs website and AI audits for advisors and RIAs around Philadelphia.
 
 ## How the firm works
 
@@ -20,12 +27,15 @@ Project pricing is given on request at https://spataccoanalytics.com/services/.
 
 ## Tools
 
-- [Free Website Score](https://spataccoanalytics.com/tools/website-scorer/): scores an advisory firm's website on design, content, navigation, credibility, compliance red flags, team, and contact.
+- [Advisor Presence Index](https://spataccoanalytics.com/tools/website-scorer/): a free website score. It scores an advisory firm's website on design, content, navigation, credibility, compliance red flags, team, and contact.
 - [Resume Parser](https://spataccoanalytics.com/tools/resume-parser/): turns a resume (PDF, Word, photos or pasted text) into structured data, downloadable as Excel or CSV. Two reads free.
 - [All tools](https://spataccoanalytics.com/tools/)
+
+## Insights
+
+- [Insights for Independent Advisors](https://spataccoanalytics.com/insights/): Short, sourced notes for independent advisors and RIAs on CRM, client data and websites, from Spatacco Analytics in Bala Cynwyd, PA.
 
 ## Contact
 
 - [Contact form](https://spataccoanalytics.com/contact/)
-- Email: mike@spataccoanalytics.com
 - Phone: 484 278 1697

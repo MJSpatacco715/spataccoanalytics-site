@@ -17,7 +17,7 @@ trap cleanup EXIT
 
 mkdir -p "$t/home/public_html/score" "$t/home/public_html/lib" "$t/out"
 cp "$here/site/score/run.php" "$here/site/score/lead.php" "$here/site/score/feed.php" "$t/home/public_html/score/"
-cp "$here/site/lib/leads.php" "$t/home/public_html/lib/leads.php"
+cp "$here/site/lib/leads.php" "$here/site/lib/qr.php" "$t/home/public_html/lib/"
 cat > "$t/fake-sendmail" <<EOF
 #!/usr/bin/env bash
 f=\$(mktemp "$t/out/msg.XXXXXX")

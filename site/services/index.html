@@ -197,6 +197,8 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
 <!-- the light / dark choice, before anything is drawn (scripts/theme_css.py, js/theme.js) -->
 <script>try{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script src="/js/theme.js?v=5ba29e60" defer></script>
+<!-- where the visitor came from, kept for the session (js/source.js) -->
+<script src="/js/source.js?v=44b7e638" defer></script>
 
 <nav id="main-nav">
   <a href="/" class="brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="logo" width="520" height="163"></a>
@@ -233,7 +235,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
 
     <div class="sv-start reveal">
       <div>
-        <h2>Start with a free website score.</h2>
+        <h2>Start with a free Advisor Presence Index.</h2>
         <p>Enter your site and see how it measures up. No call, no commitment.</p>
       </div>
       <a class="btn-primary" href="/tools/website-scorer/?scope=website&amp;utm_source=services">Score my website</a>
@@ -256,7 +258,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
       <legend class="sv-hp">Website and AI Audit</legend>
       <div class="sv-card-head">
         <h3>Website &amp; AI Audit</h3>
-        <p>How your firm shows up on its own site, in search, and in AI answers, and what to fix first.</p>
+        <p>How your firm shows up on its own site, in search, and in AI answers, and what to fix first. <a href="/services/ai-visibility-audit/" style="color:inherit;text-underline-offset:.1875rem">What an AI visibility audit is</a></p>
       </div>
       <div class="sv-row">
         <!-- The free level is the website scorer itself. The owner, 2026-11-26, having tapped it
@@ -271,7 +273,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
              puts the score in the plan. The script below ticks it by itself once any project
              level is picked. -->
         <div class="sv-opt sv-opt-go">
-          <span class="sv-name"><span class="sv-tick" aria-hidden="true"></span>Website Score<span class="sv-hp sv-in" hidden>, in your plan</span><span class="sv-tier-tag">Essential</span></span>
+          <span class="sv-name"><span class="sv-tick" aria-hidden="true"></span>Advisor Presence Index<span class="sv-hp sv-in" hidden>, in your plan</span><span class="sv-tier-tag">Essential</span></span>
           <span class="sv-desc">Instant overall score for your site. Included with every project.</span>
           <button type="button" class="sv-add" id="sv-score-add" aria-pressed="false">Bundle with other services</button>
           <span class="sv-foot"><span class="sv-price">Free</span><a class="sv-go" href="/tools/website-scorer/?scope=website&amp;utm_source=services">Score my site</a><span class="sv-time">Instant</span></span>
@@ -325,7 +327,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
       <legend class="sv-hp">CRM Diagnostic and Repair</legend>
       <div class="sv-card-head">
         <h3>CRM Diagnostic &amp; Repair</h3>
-        <p>Any CRM that can export its data. Salesforce specialists.</p>
+        <p>Any CRM that can export its data. Salesforce specialists. <a href="/services/crm-data-before-selling-an-ria/" style="color:inherit;text-underline-offset:.1875rem">Preparing CRM data before a sale</a> &middot; <a href="/services/salesforce-consultant-for-rias/" style="color:inherit;text-underline-offset:.1875rem">Choosing a Salesforce consultant</a></p>
       </div>
       <div class="sv-row">
         <label class="sv-opt"><input type="radio" name="crm" value="essential">
@@ -425,6 +427,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
       <li>Audit and Diagnostic fees are credited in full toward a project signed within 30 days.</li>
       <li>Hosting: 25% off for website design clients, 10% off for audit clients.</li>
       <li>Any CRM that can export its data. Salesforce specialists.</li>
+      <li>After a project, a retainer is available for firms that want someone on call for small fixes, new reports and questions.</li>
       <li>We run our own firm on Microsoft 365 Business Premium and are fluent in setting it up.</li>
       <li>Built to pass compliance review; your CCO has final approval. Third-party costs (licenses, stock assets, archiving) billed at cost.</li>
     </ul>
@@ -487,7 +490,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
   // this copy lets the page show the price again without asking. A soft limit.
   var look = null;
   var busy = false;
-  var bundled = false;    // the free Website Score, put in the plan by its own button
+  var bundled = false;    // the free Advisor Presence Index, put in the plan by its own button
 
   var $ = function (id) { return document.getElementById(id); };
   var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
@@ -563,7 +566,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
     ['audit', 'design', 'crm', 'hosting'].forEach(function (n) {
       var b = document.querySelector('[data-clear="' + n + '"]'); if (b) b.hidden = !picked(n);
     });
-    // The free Website Score. It comes with every project, so once a project
+    // The free Advisor Presence Index. It comes with every project, so once a project
     // level is picked (an audit, a design or a CRM level) it is in the plan by
     // itself and its button only says so. A hosting plan alone does not bring
     // it in: the owner, asked, "Project work only". With no project level
@@ -580,8 +583,8 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
       p.textContent = 'Nothing picked yet. Choose a level in any service above and it shows up here.';
       box.appendChild(p); $('sv-note').textContent = ''; return;
     }
-    if (inPlan) box.appendChild(line(work ? 'Website Score (included)' : 'Website Score', 'Free', 'inc'));
-    if (!work && !host) { $('sv-note').textContent = 'The Website Score is free. Choose a level in any service above to bundle it with.'; return; }
+    if (inPlan) box.appendChild(line(work ? 'Advisor Presence Index (included)' : 'Advisor Presence Index', 'Free', 'inc'));
+    if (!work && !host) { $('sv-note').textContent = 'The Advisor Presence Index is free. Choose a level in any service above to bundle it with.'; return; }
     var oneTime = 0, anyFrom = false, missing = false;
     function cost(service, tier) {
       if (service === 'audit' && tier === 'essential') return 0;
@@ -652,13 +655,16 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
   }
 
   function ask(person, items, knownFrom) {
+    var src = typeof window.saSource === 'function' ? window.saSource()
+      : { utm_source: arrived('utm_source'), utm_medium: arrived('utm_medium'), utm_campaign: arrived('utm_campaign') };
     return post({
       name: person.name, email: person.email, firm: person.firm || '',
       items: items || [],
       unveiled: look && look.item ? look.item : '',
       picks: { audit: picked('audit'), design: picked('design'), crm: picked('crm'), hosting: picked('hosting') },
       known_from: knownFrom || '',
-      utm_source: arrived('utm_source'), utm_medium: arrived('utm_medium'), utm_campaign: arrived('utm_campaign'),
+      utm_source: src.utm_source, utm_medium: src.utm_medium, utm_campaign: src.utm_campaign,
+      via: src.via || '', referrer: src.referrer || '', landing: src.landing || '',
       company: $('sv-company').value
     });
   }
@@ -776,7 +782,7 @@ button.sv-price.locked:disabled{cursor:default;opacity:.7}
       else { pending = true; unlocked('pending'); $('sv-ask-form').hidden = true; $('sv-ask-done').hidden = false; }
     }).catch(function (e) {
       btn.disabled = false; btn.textContent = 'Show pricing';
-      fail(e && e.message && e.message.indexOf('Failed') !== 0 ? e.message : 'We could not reach the server. Please try again, or email mike@spataccoanalytics.com.');
+      fail(e && e.message && e.message.indexOf('Failed') !== 0 ? e.message : 'We could not reach the server. Please try again, or call or text 484 278 1697.');
     });
   });
   ['sv-name', 'sv-email', 'sv-firm'].forEach(function (id) {

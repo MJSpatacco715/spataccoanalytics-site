@@ -80,6 +80,14 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
         check(path + ' at ' + w + 'px: on a phone the headline is one line, both colours kept, inside the page, with its label under it (' + one.lines + ' line, ' + one.size + 'px)', one.lines === 1 && one.inside && one.blue === 'rgb(61, 216, 216)' && one.white && one.tagUnder && one.size >= 13);
         continue;
       }
+      // the second exception: the Insights headline is one row where there is the width, so that the row it gives up
+      // brings the first row of cards onto the first screen; on a phone its blue part keeps a line of its own
+      if (path === '/insights/' && w > 560) {
+        const one = await page.evaluate(() => { const h = document.querySelector('.page-hero h1'), em = h.querySelector('em'), g = document.createRange(); g.selectNodeContents(h); const t = g.getBoundingClientRect(), first = document.createRange(); first.selectNodeContents(h.firstChild);
+          return { lines: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)), inside: t.right <= window.innerWidth - 12, after: em.getBoundingClientRect().left >= first.getBoundingClientRect().right - 1, blue: getComputedStyle(em).color, white: getComputedStyle(h).color !== getComputedStyle(em).color, last: h.lastChild === em }; });
+        check(path + ' at ' + w + 'px: the headline is one row, the white part then the blue, both colours kept, inside the page (' + one.lines + ' line)', one.lines === 1 && one.inside && one.after && one.blue === 'rgb(61, 216, 216)' && one.white && one.last);
+        continue;
+      }
       check(path + ' at ' + w + 'px: the blue part of the headline is on its own line, from the left edge', !!b && b.below && b.atLeft && b.blue === 'rgb(61, 216, 216)');
       if (path === '/tools/') {
         // the white line as the owner chose it, the question in blue; each on one line where there is the width
@@ -127,7 +135,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     await ctx.close();
   }
 
-  // --- the free Website Score on the Services page: a tap opens the scorer, one button bundles it
+  // --- the free Advisor Presence Index on the Services page: a tap opens the scorer, one button bundles it
   // The owner, in three asks: "This should (obviously) link to the web scorer"; "Add it to the
   // builder. Essentially will be auto-checked on all paid engagements"; "Maybe an option to
   // add/bundle with other services or other option to go to the scorer" (two buttons, the
@@ -149,8 +157,8 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
       const u = new URL(page.url());
       if (u.pathname === '/tools/website-scorer/' && u.searchParams.get('scope') === 'website' && u.searchParams.get('utm_source') === 'services') went.push(part);
     }
-    check('/services/ at ' + w + ' by ' + h + ': the free Website Score opens the scorer wherever it is pressed but on its bundle button (' + went.length + ' of 5)', went.length === 5);
-    check('and the scorer is what opens', /Website Score/.test(await page.title()) && (await page.locator('input').count()) > 0);
+    check('/services/ at ' + w + ' by ' + h + ': the free Advisor Presence Index opens the scorer wherever it is pressed but on its bundle button (' + went.length + ' of 5)', went.length === 5);
+    check('and the scorer is what opens', /Advisor Presence Index/.test(await page.title()) && (await page.locator('input').count()) > 0);
 
     const plan = () => page.evaluate(() => {
       const o = document.querySelector('.sv-opt-go'), a = document.getElementById('sv-score-add'), t = getComputedStyle(o.querySelector('.sv-tick'));
@@ -163,7 +171,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     check('/services/ at ' + w + ' by ' + h + ': to begin with it is not in the plan, and its button offers to bundle it', !start.ticked && !start.said && start.btn === 'Bundle with other services' && !start.pressed && !start.off && start.empty);
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const bundled = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': its button bundles it: ticked, in the plan free, and the page stays put', bundled.ticked && bundled.said && bundled.pressed && bundled.btn === 'In your plan: remove' && bundled.lines.join('|') === 'Website Score=Free' && bundled.path === '/services/');
+    check('/services/ at ' + w + ' by ' + h + ': its button bundles it: ticked, in the plan free, and the page stays put', bundled.ticked && bundled.said && bundled.pressed && bundled.btn === 'In your plan: remove' && bundled.lines.join('|') === 'Advisor Presence Index=Free' && bundled.path === '/services/');
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const out = await plan();
     check('/services/ at ' + w + ' by ' + h + ': and takes it out again', !out.ticked && !out.pressed && out.btn === 'Bundle with other services' && out.empty);
@@ -171,10 +179,10 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     await press('#audit .sv-opt.rec .sv-desc'); await page.waitForTimeout(200);
     const paid = await plan();
     check('/services/ at ' + w + ' by ' + h + ': the audit levels beside it still tick into the plan and stay on the page', paid.picked === 'professional' && paid.lines.some((l) => /Audit Report/.test(l)) && paid.path === '/services/');
-    check('/services/ at ' + w + ' by ' + h + ': with a project level picked the Website Score is in the plan by itself, first and free, and its button only says so', paid.ticked && paid.said && paid.lines[0] === 'Website Score (included)=Free' && paid.btn === 'Included in your plan' && paid.off);
+    check('/services/ at ' + w + ' by ' + h + ': with a project level picked the Advisor Presence Index is in the plan by itself, first and free, and its button only says so', paid.ticked && paid.said && paid.lines[0] === 'Advisor Presence Index (included)=Free' && paid.btn === 'Included in your plan' && paid.off);
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const still = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': pressing its button then changes nothing and goes nowhere', still.ticked && still.lines[0] === 'Website Score (included)=Free' && still.path === '/services/');
+    check('/services/ at ' + w + ' by ' + h + ': pressing its button then changes nothing and goes nowhere', still.ticked && still.lines[0] === 'Advisor Presence Index (included)=Free' && still.path === '/services/');
     await press('[data-clear="audit"]'); await page.waitForTimeout(200);
     const none = await plan();
     check('/services/ at ' + w + ' by ' + h + ': with the project level removed it is out of the plan again', !none.ticked && !none.said && none.empty && none.btn === 'Bundle with other services' && !none.off);
@@ -182,10 +190,10 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     // A hosting plan alone does not bring it in (the owner, asked: "Project work only"): the plan
     // is the hosting, and its button still offers to bundle it.
     const host = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': hosting alone does not put the Website Score in the plan, and its button still offers to bundle it', !host.ticked && !host.said && !host.off && host.btn === 'Bundle with other services' && host.lines.length >= 1 && host.lines.every((l) => !/Website Score/.test(l)) && host.lines.some((l) => /^Managed Hosting/.test(l)));
+    check('/services/ at ' + w + ' by ' + h + ': hosting alone does not put the Advisor Presence Index in the plan, and its button still offers to bundle it', !host.ticked && !host.said && !host.off && host.btn === 'Bundle with other services' && host.lines.length >= 1 && host.lines.every((l) => !/Advisor Presence Index/.test(l)) && host.lines.some((l) => /^Managed Hosting/.test(l)));
     await press('#sv-score-add'); await page.waitForTimeout(200);
     const both = await plan();
-    check('/services/ at ' + w + ' by ' + h + ': bundled with a hosting plan it leads the plan, free, and can be taken out again', both.ticked && both.lines[0] === 'Website Score=Free' && both.lines.some((l) => /^Managed Hosting/.test(l)) && both.btn === 'In your plan: remove' && !both.off);
+    check('/services/ at ' + w + ' by ' + h + ': bundled with a hosting plan it leads the plan, free, and can be taken out again', both.ticked && both.lines[0] === 'Advisor Presence Index=Free' && both.lines.some((l) => /^Managed Hosting/.test(l)) && both.btn === 'In your plan: remove' && !both.off);
     // ticked, the card still opens the scorer
     await Promise.all([page.waitForURL(/\/tools\/website-scorer\//, { timeout: 8000 }).catch(() => {}), press('.sv-opt-go .sv-desc')]);
     check('/services/ at ' + w + ' by ' + h + ': ticked, a tap on it still opens the scorer', new URL(page.url()).pathname === '/tools/website-scorer/');
@@ -351,7 +359,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
       b[0].group.live && b[1].group.live && !b[2].group.live && b[2].group.said.startsWith('BUILT TO ORDER') && b[2].dashed && !b[0].dashed && (!mobile || b[2].group.px >= 13)
       && b[2].group.top > b[0].group.top && b[2].top >= Math.max(b[0].bottom, b[1].bottom) && b[2].caret && !b[0].caret && b[2].height <= b[0].height * 0.75 && b[2].tag === ''
       && (mobile || (b[0].group.said.startsWith('INTERACTIVE') && Math.abs(b[2].group.left - b[0].group.left) < 2)));
-    check('/tools/ at ' + w + ' by ' + h + ': the scorecard is named as the rest of the site names it, the free website score, and says which scorecard it is (' + b[0].name + ')', b[0].name === 'Free Website Score' && /RIA Digital Presence Scorecard/.test(b[0].text));
+    check('/tools/ at ' + w + ' by ' + h + ': the scorer is named as the rest of the site names it, the Advisor Presence Index, with no second name under it (' + b[0].name + ')', b[0].name === 'Advisor Presence Index' && !/Digital Presence Scorecard/.test(b[0].text));
     check('/tools/ at ' + w + ' by ' + h + ': each icon is drawn, square and in its badge, with the name beside it and not cut', b.every((x) => x.drawn && x.square && x.ico >= 24 && x.nameIn && !/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/u.test(x.text)));
     if (mobile) await page.tap('.tl-chip[data-kind="sports"]'); else await page.click('.tl-chip[data-kind="sports"]');
     await page.waitForTimeout(250);
@@ -375,6 +383,56 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     await page.waitForTimeout(1800);
     const f = await tools(page);
     check('/tools/ at ' + w + ' by ' + h + ', a small phone: the three kinds, the Business tools and the figure are on the first screen and the strip closes it (strip ' + f.strip.top + ' to ' + f.strip.bottom + ' of ' + f.vh + ')', f.tiles.length === 3 && f.tiles.every((t) => whole(t, f)) && f.chips.every((c) => c.inView && c.r.top >= f.navBottom) && f.statBottom <= f.strip.top && f.strip.bottom === f.vh && f.pageWide);
+    await ctx.close();
+  }
+
+  // --- the Insights page: the newest piece is on the first screen, and the rest are cards
+  // The first screen is never a headline alone over boxes of full text: under a slim top it holds the newest piece
+  // (its picture, its title, its opening lines and the way in), the others follow as cards three across, each post has
+  // a page of its own, and the headline is the line that closes the firm's posts, on one row. The top is kept short
+  // so that a 1920 by 1080 window (the owner's, at 100%) also shows about half of each picture in the first row of
+  // cards, which is where a picture carries its title: a visitor sees what else there is before scrolling.
+  const insights = (page) => page.evaluate(() => {
+    const box = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height }; };
+    const h1 = document.querySelector('.page-hero h1'), em = h1.querySelector('em');
+    return { nav: box('#main-nav'), hero: box('.page-hero'), lead: box('.in-lead'), pic: box('.in-lead-pic img'), title: box('.in-lead h2'), go: box('.in-lead-go .btn-primary'),
+      rows: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)),
+      peek: (() => { const t = document.querySelector('.in-grid .in-tile'); if (!t) return 0; const q = t.getBoundingClientRect(); return (window.innerHeight - q.top) / q.width; })(),
+      vh: window.innerHeight, wide: document.documentElement.scrollWidth <= window.innerWidth, says: h1.firstChild.textContent.trim() + ' | ' + (em ? em.textContent : ''),
+      to: document.querySelector('.in-lead h2 a').getAttribute('href'), goTo: document.querySelector('.in-lead-go .btn-primary').getAttribute('href'),
+      tiles: [...document.querySelectorAll('.in-grid .in-tile')].map((t) => { const r = t.getBoundingClientRect(); return { top: Math.round(r.top + window.scrollY), left: Math.round(r.left), w: Math.round(r.width), square: (() => { const q = t.firstElementChild.getBoundingClientRect(); return Math.abs(q.width - q.height) < 2; })() }; }) };
+  });
+  for (const [w, h] of [[1255, 607], [1886, 910], [1440, 900], [1920, 1080]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    await page.goto(base + '/insights/', { waitUntil: 'load' });
+    await page.waitForTimeout(1700);        // the opening animation
+    const f = await insights(page);
+    check('/insights/ at ' + w + ' by ' + h + ': the newest piece is whole on the first screen under a slim top: its picture, its title and the way in (it ends at ' + Math.round(f.lead.bottom) + ' of ' + f.vh + ')',
+      f.lead.top >= f.hero.bottom - 1 && f.lead.bottom <= f.vh && f.pic.top >= f.nav.bottom && f.pic.bottom <= f.vh && f.title.bottom <= f.vh && f.go.bottom <= f.vh && f.hero.bottom <= f.vh * 0.42 && f.wide);
+    check('/insights/ at ' + w + ' by ' + h + ': its picture stands beside its title, both lead to its own page, and the others are cards three across, each a square on top',
+      f.pic.right <= f.title.left && /^\/insights\/[a-z0-9-]+\/$/.test(f.to) && f.goTo === f.to && f.tiles.length >= 3 && f.tiles[0].top === f.tiles[1].top && f.tiles[1].top === f.tiles[2].top && f.tiles[0].left < f.tiles[1].left && f.tiles[1].left < f.tiles[2].left && (f.tiles.length < 4 || f.tiles[3].top > f.tiles[0].top) && f.tiles.every((t) => t.square));
+    check('/insights/ at ' + w + ' by ' + h + ': the headline is one row (' + f.rows + ')', f.rows === 1);
+    if (w === 1920) check('/insights/ at 1920 by 1080: the first row of cards shows about half of each picture, its title included, under the newest piece (' + Math.round(f.peek * 100) + '% of a picture)', f.peek >= 0.47 && f.lead.bottom < f.vh);
+    if (w === 1255) {
+      check('/insights/: the headline is the line that closes the firm\'s posts', f.says === 'Making advisor technology | fit the practice.');
+      // a post's own page: its title and its first words on the first screen, its picture beside them
+      await page.goto(base + f.to, { waitUntil: 'load' });
+      await page.waitForTimeout(1700);
+      const u = await page.evaluate(() => { const box = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+        return { h1: box('.page-hero h1'), words: box('.in-upd-words'), first: box('.in-upd-words p'), pic: box('.in-upd-pic'), nav: box('#main-nav'), vh: window.innerHeight, wide: document.documentElement.scrollWidth <= window.innerWidth, more: document.querySelectorAll('.in-more-row .in-tile').length, back: !!document.querySelector('.page-hero-tag a[href="/insights/"]') }; });
+      check(f.to + ' at ' + w + ' by ' + h + ': its title and first words are on the first screen, its picture beside the words, and other pieces under it', u.h1.top >= u.nav.bottom && u.first.bottom <= u.vh && (!u.pic || (u.pic.left >= u.words.right && u.pic.top < u.vh)) && u.more >= 1 && u.more <= 3 && u.back && u.wide);
+    }
+    await ctx.close();
+  }
+  for (const [w, h] of [[390, 664], [430, 744], [360, 640]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.goto(base + '/insights/', { waitUntil: 'load' });
+    await page.waitForTimeout(1700);
+    const f = await insights(page);
+    check('/insights/ at ' + w + ' by ' + h + ', a phone: under the headline the newest piece\'s title is whole on the first screen and most of its picture with it, one thing under another (the picture from ' + Math.round(f.pic.top) + ' of ' + f.vh + ')',
+      f.title.top >= f.hero.bottom && f.title.bottom <= f.vh && f.pic.top >= f.title.bottom && f.vh - f.pic.top >= f.pic.h * 0.6 && f.wide && f.tiles.every((t) => t.left === f.tiles[0].left));
     await ctx.close();
   }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Free Website Score for Financial Advisors | Spatacco Analytics</title>
+<title>Advisor Presence Index: Free Website Score for Financial Advisors | Spatacco Analytics</title>
 <meta name="description" content="Score your advisory firm's website in minutes: design, content, navigation, credibility, compliance red flags, team and contact. Free, from Spatacco Analytics.">
 <link rel="canonical" href="https://spataccoanalytics.com/tools/website-scorer/">
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180x180.png?v=2">
 <meta property="og:site_name" content="Spatacco Analytics">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Free Website Score for Financial Advisors | Spatacco Analytics">
+<meta property="og:title" content="Advisor Presence Index: Free Website Score for Financial Advisors | Spatacco Analytics">
 <meta property="og:description" content="Score your advisory firm's website in minutes: design, content, navigation, credibility, compliance red flags, team and contact. Free, from Spatacco Analytics.">
 <meta property="og:url" content="https://spataccoanalytics.com/tools/website-scorer/">
 <meta property="og:image" content="https://spataccoanalytics.com/img/social-card.png?v=fa9978ce">
@@ -205,7 +205,7 @@
     .sc-hero .page-hero-sub, #legend-bar, #screen-input > .card-label, #screen-input .scope-desc, #screen-input .btn-hint, #inp-opt { display: none; }
     /* the box says what to type; its label is still read out */
     #field-website label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    /* the headline is one line here, both colours kept, and leads; "Free Website Score" stands under it (the owner,
+    /* the headline is one line here, both colours kept, and leads; "Advisor Presence Index" stands under it (the owner,
        2026-12-01: "keep colors but make it one line!") */
     .sc-hero.page-hero h1 { grid-row: 1; font-size: clamp(0.8125rem, 4.75vw, 1.5rem); line-height: 1.25; margin-bottom: 0.25rem; white-space: nowrap; }
     .sc-hero.page-hero h1 em { display: inline; }
@@ -580,12 +580,14 @@
     #screen-input:not(.ind) > .scope-section { margin-bottom: 1rem; }
   }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Free Website Score for Financial Advisors","alternateName":"The RIA Digital Presence Scorecard","url":"https://spataccoanalytics.com/tools/website-scorer/","applicationCategory":"BusinessApplication","operatingSystem":"Any","description":"Score your advisory firm's website in minutes: design, content, navigation, credibility, compliance red flags, team and contact. Free, from Spatacco Analytics.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"provider":{"@id":"https://spataccoanalytics.com/#organization"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Advisor Presence Index","alternateName":"Free Website Score for Financial Advisors","url":"https://spataccoanalytics.com/tools/website-scorer/","applicationCategory":"BusinessApplication","operatingSystem":"Any","description":"Score your advisory firm's website in minutes: design, content, navigation, credibility, compliance red flags, team and contact. Free, from Spatacco Analytics.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"provider":{"@id":"https://spataccoanalytics.com/#organization"}}</script>
 </head>
 <body>
 <!-- the light / dark choice, before anything is drawn (scripts/theme_css.py, js/theme.js) -->
 <script>try{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script src="/js/theme.js?v=5ba29e60" defer></script>
+<!-- where the visitor came from, kept for the session (js/source.js) -->
+<script src="/js/source.js?v=44b7e638" defer></script>
 
 <nav id="main-nav">
   <a href="/" class="brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="logo" width="520" height="163"></a>
@@ -606,7 +608,7 @@
 
 <section class="page-hero sc-hero" id="screen-hero">
   <div class="page-hero-inner">
-    <div class="page-hero-tag">Free Website Score</div>
+    <div class="page-hero-tag">Advisor Presence Index</div>
     <h1>See how your digital presence <em>actually stacks up.</em></h1>
     <p class="page-hero-sub">Choose what you'd like scored, enter your website or your firm's name, and get a specific, actionable report card in minutes.</p>
     <!-- how the hundred points are made up: the hundred, then where it goes. Two drawings of the traces: .h under
@@ -651,7 +653,7 @@
       <li style="color:var(--teal)"><b>70+</b>Strong</li>
       <li style="color:var(--gold)"><b>55+</b>Adequate</li>
       <li style="color:var(--amber)"><b>40+</b>Needs Work</li>
-      <li style="color:var(--red)"><b>&lt;40</b>Red Flags and Violations</li>
+      <li style="color:var(--red)"><b>&lt;40</b><!--lowest-rating:begin-->Red Flags<!--lowest-rating:end--></li>
     </ul>
   </div>
 </section>
@@ -664,7 +666,7 @@
     <span class="legend-item" style="background:var(--teal-pale);border-color:var(--teal-border);color:var(--teal);"><span class="legend-dot" style="background:var(--teal);"></span>70–84 &nbsp;Strong</span>
     <span class="legend-item" style="background:var(--gold-pale);border-color:var(--gold-border);color:var(--gold);"><span class="legend-dot" style="background:var(--gold);"></span>55–69 &nbsp;Adequate</span>
     <span class="legend-item" style="background:var(--amber-pale);border-color:var(--amber-border);color:var(--amber);"><span class="legend-dot" style="background:var(--amber);"></span>40–54 &nbsp;Needs Work</span>
-    <span class="legend-item" style="background:var(--red-pale);border-color:var(--red-border);color:var(--red);"><span class="legend-dot" style="background:var(--red);"></span>&lt;40 &nbsp;Red Flags and Violations</span>
+    <span class="legend-item" style="background:var(--red-pale);border-color:var(--red-border);color:var(--red);"><span class="legend-dot" style="background:var(--red);"></span>&lt;40 &nbsp;<!--lowest-rating:begin-->Red Flags<!--lowest-rating:end--></span>
     <span class="legend-note">A site with a serious compliance red flag is rated no higher than Adequate.</span>
   </div>
 
@@ -935,6 +937,11 @@ const FLAG_KINDS = {
   other:        { label:"Other",                         serious:false },
 };
 const HELD_AT = "Adequate";      // the highest rating a site with a serious flag is given
+// The name of the fifth rating (under 40 of the 100). It is written once, here: getTier, the PDF, the record and the
+// notices read it, and scripts/relay_rubric.py copies it into the two legends above and into the relay. A rating is
+// about the points and never says that a rule was broken: no rating's name may say "violation". It is also not the
+// Compliance Red Flags category: a site is rated this on points alone, with or without a flag found.
+const LOWEST_RATING = "Red Flags";
 const FLAG_CAVEAT = "Possible red flags, read from the public pages. Not legal or compliance advice: review each with your compliance officer.";
 // One flag as the answer gave it, made safe: a kind this page knows, and a sentence of text.
 function readFlag(f) {
@@ -1053,16 +1060,16 @@ const WEBSITE_GROUPS = {
 };
 const LINKEDIN_GROUP = { linkedin: { label:"LinkedIn", max:20, color:"#B8860B" } };
 
-// The five ratings, by the share of the points earned. The owner named them on 2026-11-27 ("I don't love the category
-// titles Distinction ...Poor": "Excellent, Strong, Adequate, Needs Work, Red Flags and Violations"). The names here,
-// the legend over the form and the PDF are the same five: change one and change the others.
+// The five ratings, by the share of the points earned: Excellent, Strong, Adequate, Needs Work and LOWEST_RATING.
+// The names here, the legend over the form and the PDF are the same five: change one of the first four and change
+// the others. The fifth is LOWEST_RATING alone: change it there and run scripts/relay_rubric.py.
 function getTier(s, max) {
   const pct = s / max * 100;
   if (pct >= 85) return { label:"Excellent",   color:"#1A6B40", bg:"#EAF5EE", border:"#A8D8BC" };
   if (pct >= 70) return { label:"Strong",      color:"#1FA8A8", bg:"#EAF6F6", border:"#B2E0E0" };
   if (pct >= 55) return { label:"Adequate",    color:"#B8860B", bg:"#FDF6E3", border:"#E8D080" };
   if (pct >= 40) return { label:"Needs Work",  color:"#8C5A10", bg:"#FDF4E8", border:"#E0C090" };
-  return               { label:"Red Flags and Violations", color:"#B83232", bg:"#FDF0F0", border:"#E8AAAA" };
+  return               { label:LOWEST_RATING, color:"#B83232", bg:"#FDF0F0", border:"#E8AAAA" };
 }
 // The rating a result is given. On points alone it is getTier's; with a serious compliance red flag it is no higher
 // than Adequate, and `held` names the rating the points alone would have earned, so the page and the PDF can say so.
@@ -1159,12 +1166,19 @@ function rememberLead(name, email, firm) {
   try { localStorage.setItem(KNOWN_KEY, JSON.stringify({ name, email, firm, at:Date.now() })); } catch {}
 }
 
-// How the visitor arrived: /score/ (the printed QR code) adds these.
+// How the visitor arrived: /score/ (the printed QR code) and /presence-index (the press address) add these.
 const ARRIVED = (() => {
   const q = new URLSearchParams(location.search);
   const pick = k => (q.get(k) || "").slice(0, 60);
   return { source: pick("utm_source"), medium: pick("utm_medium"), campaign: pick("utm_campaign"), scope: pick("scope") };
 })();
+// What is sent with every record and lead: the outside source of this browser session (js/source.js: the tags, a
+// link inside this site as "via", the referring site's host, the first page). Without that script, this address's
+// own tags, as before. Asked for when something is sent, never earlier: the script is deferred.
+function arrivedBy() {
+  try { if (typeof window.saSource === "function") return window.saSource(); } catch (e) {}
+  return { utm_source: ARRIVED.source, utm_medium: ARRIVED.medium, utm_campaign: ARRIVED.campaign, via: "", referrer: "", landing: "" };
+}
 
 // ── SCOPE LOGIC ──────────────────────────────────────────────────
 function getScope() {
@@ -2699,11 +2713,23 @@ let runTyped = "";        // what was typed that began this run: a firm's name, 
 let runFound = "typed";   // "lookup" once a firm is chosen from the matches
 function track(kind, data) {
   try {
-    const body = JSON.stringify({ kind, run: runId, scope: getScope(), typed: runTyped,
-      utm_source: ARRIVED.source, utm_medium: ARRIVED.medium, utm_campaign: ARRIVED.campaign, ...data });
+    const body = JSON.stringify({ kind, run: runId, scope: getScope(), typed: runTyped, ...arrivedBy(), ...data });
     fetch(RUN_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body, keepalive:true }).catch(() => {});
   } catch (e) { /* the record is the owner's convenience, never the visitor's problem */ }
 }
+// Every load of this page is one arrival, told once, with the run id the first lookup, choice, score and lead of
+// the visit share. It waits for the page to be read whole, so the deferred js/source.js has run. A page brought
+// back from the browser's own history is not a new load and is not told again.
+let arrivalTold = false;
+function tellArrival() {
+  if (arrivalTold) return;
+  arrivalTold = true;
+  try {
+    const body = JSON.stringify({ kind:"arrive", run: runId, ...arrivedBy() });
+    fetch(RUN_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body, keepalive:true }).catch(() => {});
+  } catch (e) {}
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tellArrival); else setTimeout(tellArrival, 0);
 
 // ── LEAD CAPTURE ─────────────────────────────────────────────────
 // Records the lead on this site (score/lead.php). The visitor is never held
@@ -2717,7 +2743,7 @@ async function sendLead(name,email,firm) {
     score: appState.total, score_max: appState.totalMax, tier: appState.tier, held_from: appState.held || "",
     flags: (r.flags || []).map(f => appState.scope === "individual" ? { kind:f.kind } : { kind:f.kind, text:f.text }), profile: r.profile || {},
     scores: r.scores || {},
-    utm_source: ARRIVED.source, utm_medium: ARRIVED.medium, utm_campaign: ARRIVED.campaign,
+    ...arrivedBy(),
     company: $("gate-website2").value,
   };
   try {

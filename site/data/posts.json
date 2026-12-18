@@ -1,6 +1,23 @@
 [
   {
+    "date": "2026-12-17",
+    "slug": "if-your-customer-list-lives-in-three-places",
+    "title": "If your customer list lives in three places, you don't have one",
+    "body": "If your customer list lives in three places, you don't have one.\n\nYou have three partial lists.\n\nOne is in the spreadsheet you started years ago.\nOne is in your phone and your inbox.\nOne is in your invoicing or booking tool.\n\nEach one has something the others are missing: a new phone number, a second address, the customer who stopped ordering last spring, a do-not-call request.\n\nSo when you want to send a holiday note, call last year's best customers, or see who hasn't been back, you end up stitching lists together by hand. Or you skip it. And the do-not-call request that only lives in one list is easy to miss.\n\nThe fix usually isn't new software. It's picking one home for every customer and having the other tools feed it.\n\nTry this: count how many places one customer's phone number lives at your business right now.\n\nHow many did you find?\n\nFollow Spatacco Analytics for more on making technology fit how your business already works.",
+    "image": "/img/posts/2026-12-17-customer-list.png",
+    "linkedin_url": "https://www.linkedin.com/feed/update/urn:li:activity:7539442875139338240/"
+  },
+  {
+    "date": "2026-12-15",
+    "slug": "a-five-minute-check-for-any-advisory-firm",
+    "title": "A five-minute check for any advisory firm",
+    "body": "A five-minute check for any advisory firm:\n\nFill out the contact form on your own website. Then find out where that message landed, and who saw it.\n\nForms get set up once and forgotten. They end up routed to an inbox nobody watches, a former employee, or a vendor's default address. The prospect on the other end assumes you ignored them.\n\nIf the answer isn't \"the right person, the same day,\" fix the routing before you spend another marketing dollar.\n\nWhat did you find when you tested yours?\n\nFollow Spatacco Analytics for more on making advisor technology fit the practice.",
+    "image": "/img/posts/2026-12-15-contact-form-check.png",
+    "linkedin_url": "https://www.linkedin.com/feed/update/urn:li:activity:7538747263867760643/"
+  },
+  {
     "date": "2026-12-08",
+    "slug": "what-if-your-data-understood-your-business",
     "title": "What if your data understood your business?",
     "body": "What if your data understood your business?\n\nMost advisory firms aren't short on data. It sits in the CRM, the custodian portal, the planning software, and a billing spreadsheet. Each one knows a piece of the client. None of them knows the firm.\n\nIn Orion's 2026 survey of 571 advisors, only 3% said their firm's data is fully unified across its systems. Another 60% said it is mostly unified but still takes manual steps.\n\nThose manual steps are where the time goes. Simple questions turn into a project:\n\n• Which households grew this year, and which shrank?\n• Who hasn't heard from us in six months?\n• How much of our revenue sits with our top 20 clients?\n\nThe answers are already in there. They live in four places, and nobody ever tied them together.\n\nWe start with the questions you ask every month. Then we map where the answers live and where they break, and build the reporting around the systems you already run. The answer becomes a report, not an afternoon.\n\nYour data should be ready before anyone asks.\n\nBuilt by someone who's been in your seat.\n\nFollow Spatacco Analytics for more on making advisor technology fit the practice.",
     "image": "/img/posts/2026-12-08-data-understood.png",
@@ -8,23 +25,29 @@
   },
   {
     "date": "2026-12-03",
+    "slug": "what-if-your-website-actually-did-something-for-you",
     "title": "What if your website actually did something for you?",
     "body": "What if your website actually did something for you?\n\nMost advisor websites are brochures. They say who the firm is, list the services, and wait.\n\nA prospect who lands there is looking for one of three things:\n\n• To know if you work with people like them\n• To see how you work\n• To book a conversation\n\nMost sites make all three harder than they should be.\n\nThat is rarely a design problem. More likely, nobody ever decided what the site was supposed to do.\n\nWe start there. Decide what you need from your site, then what you would like to get from it. Then we build the site to do it, delivered in files that work with the systems you already run.\n\nA website should earn its keep.\n\nBuilt by someone who's been in your seat.\n\nFollow Spatacco Analytics for more on making advisor technology fit the practice.",
     "image": "/img/posts/2026-12-03-website-question.png",
-    "linkedin_url": "https://www.linkedin.com/feed/update/urn:li:activity:7534353274116751361/"
+    "linkedin_url": "https://www.linkedin.com/feed/update/urn:li:activity:7534353274116751361/",
+    "description": "Most advisor websites are brochures. A prospect wants three things: to know you fit, to see how you work, and to book a call. Build the site around that."
   },
   {
     "date": "2026-12-01",
+    "slug": "what-if-your-crm-understood-your-business",
     "title": "What if your CRM understood your business?",
     "body": "What if your CRM understood your business?\n\nMost RIA CRMs are generic contact databases, set up by people who never sat in an investment review or succession conversation.\n\nSo the real system lives somewhere else: a spreadsheet or Google Sheet, sticky notes, a shared inbox. It works well enough that nobody wants to give it up.\n\nPeople say a messy system that gets used beats a clean one that doesn't. True, but they're not mutually exclusive.\n\nWe build the clean version around the workflow your team already follows. Nothing to retrain. Nothing to resist.\n\nAdoption shouldn't be a battle. It should be a non-event.\n\nBuilt by someone who's been in your seat.\n\nFollow Spatacco Analytics for more on making advisor technology fit the practice.",
     "image": "/img/posts/2026-12-01-crm-understood.png",
-    "linkedin_url": "https://www.linkedin.com/feed/update/urn:li:activity:7533643680834834432/"
+    "linkedin_url": "https://www.linkedin.com/feed/update/urn:li:activity:7533643680834834432/",
+    "description": "Most RIA CRMs are generic contact databases, so the real system lives in spreadsheets and inboxes. Build the clean version around how your team works."
   },
   {
     "date": "2026-11-24",
+    "slug": "spatacco-analytics-is-now-on-linkedin",
     "title": "Spatacco Analytics is now on LinkedIn",
     "body": "Spatacco Analytics is now on LinkedIn.\n\nWe work with financial advisors and small business owners on three things: the CRM they already pay for, the website that should be winning them clients, and the data sitting between the two.\n\nMost firms don't need more software. They need the software they have to work the way they do.\n\nMore here soon on what we're building and what we're seeing in the field.",
     "image": "",
-    "linkedin_url": ""
+    "linkedin_url": "",
+    "article": "most-firms-dont-need-more-software"
   }
 ]

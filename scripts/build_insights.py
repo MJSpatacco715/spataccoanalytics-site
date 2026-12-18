@@ -25,17 +25,32 @@ Categories: practice (for advisors; the only one shown on the homepage),
 markets, business, sports. A stat must carry its source: a post with a
 number and no source does not build.
 
-The Insights page also carries the firm's LinkedIn posts, word for word (the
-owner's brief, 2026-12-01: a LinkedIn "Updates" feed, the text in the page
-source). They are site/data/posts.json, newest first:
+The Insights section also carries the firm's LinkedIn posts, word for word,
+with the text in the page source. They are site/data/posts.json, newest first:
 
-  [{"date": "YYYY-MM-DD", "title": "", "body": "Paragraphs parted by a blank line.",
-    "image": "/img/posts/x.png or empty", "linkedin_url": "the post on LinkedIn, or empty"}]
+  [{"date": "YYYY-MM-DD", "slug": "words-joined-by-hyphens", "title": "",
+    "body": "Paragraphs parted by a blank line.",
+    "image": "/img/posts/x.png or empty", "linkedin_url": "the post on LinkedIn, or empty",
+    "article": "optional: the slug of the article that carries the same words",
+    "description": "optional: the page's search and share description, 80 to 160 characters"}]
 
-The brief asked for PHP reading that file on each visit; asked, the owner chose
-this build instead, since the pages are already built into plain HTML and the
-host's page cache then has nothing to flush. An update with no linkedin_url
-shows no "View on LinkedIn" link.
+An update's description is drawn from its opening unless it names its own.
+
+The file is read at build, not by PHP on each visit: the pages are already
+built into plain HTML and the host's page cache then has nothing to flush. An
+update with no linkedin_url shows no "View on LinkedIn" link.
+
+Each update has a page of its own, /insights/<slug>/, with its words in full.
+The slug is that page's address and is for good: a title can be reworded, an
+address cannot. The Insights page shows the newest piece on its first screen
+(its picture, its title, its opening lines and the way in) and the rest as
+cards, three across; the full words are in the source of the piece's own page,
+not on the Insights page.
+
+An update whose words are also published as an article names that article's
+slug as "article". While that article is published, the update's page gives
+the article's address as its canonical address and is left out of the sitemap,
+so search engines are not handed the same words at two addresses.
 
 With no published posts nothing is written, and the site is exactly as it
 was. `python3 scripts/build_insights.py --linkedin SLUG` prints the words to
@@ -57,6 +72,9 @@ BASE = "https://spataccoanalytics.com"
 CATEGORIES = {"practice": "For advisors", "markets": "Markets", "business": "Business", "sports": "Sports"}
 HOME_MARK = "<!-- sa-insights -->"
 HOME_COUNT = 3
+SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+UPDATE = "Update"          # what a LinkedIn post is called on its card and on its page
+MORE_COUNT = 3             # other pieces offered under a piece
 
 
 def esc(v) -> str:
@@ -110,6 +128,11 @@ def load(posts_dir: Path, drafts: bool = False) -> list[dict]:
     return sorted(posts, key=lambda p: (p["date"], p["slug"]), reverse=True)
 
 
+def ld_json(d: dict) -> str:
+    """Structured data as it is written into a page. A title is text there too: it cannot close the script it sits in."""
+    return json.dumps(d, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e")
+
+
 def long_date(ymd: str) -> str:
     d = date.fromisoformat(ymd)
     return f"{d.strftime('%B')} {d.day}, {d.year}"
@@ -143,7 +166,7 @@ def block(b: dict, where: str) -> str:
     return ""
 
 
-def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head: str = "", image: str = "/img/social-card.png?v=fa9978ce") -> str:
+def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head: str = "", image: str = "/img/social-card.png?v=fa9978ce", canonical: str = "") -> str:
     follow = f' &middot; {sign_off_link(linkedin, "LinkedIn")}' if linkedin else ""
     return f"""<!DOCTYPE html>
 <html lang="en" class="sa-scale">
@@ -152,7 +175,7 @@ def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{esc(title)} | Spatacco Analytics</title>
 <meta name="description" content="{esc(desc)}">
-<link rel="canonical" href="{BASE}{path}">
+<link rel="canonical" href="{BASE}{canonical or path}">
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180x180.png?v=2">
@@ -160,7 +183,7 @@ def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head
 <meta property="og:site_name" content="Spatacco Analytics">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
-<meta property="og:url" content="{BASE}{path}">
+<meta property="og:url" content="{BASE}{canonical or path}">
 <meta property="og:image" content="{BASE}{esc(image)}">
 <meta name="twitter:card" content="summary_large_image">
 {extra_head}<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,11 +191,13 @@ def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/shared.css?v=86097631">
 <link rel="stylesheet" href="/css/cite.css?v=91d0411c">
-<link rel="stylesheet" href="/css/insights.css?v=3cdc7de3">
+<link rel="stylesheet" href="/css/insights.css?v=4e0df453">
 </head>
 <body>
 <script>try{{if(localStorage.getItem("sa_theme")==="light")document.documentElement.setAttribute("data-theme","light")}}catch(e){{}}</script>
 <script src="/js/theme.js?v=5ba29e60" defer></script>
+<!-- where the visitor came from, kept for the session (js/source.js) -->
+<script src="/js/source.js?v=44b7e638" defer></script>
 <nav id="main-nav">
   <a href="/" class="brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="logo" width="520" height="163"></a>
   <div class="nav-links">
@@ -186,7 +211,7 @@ def shell(title: str, desc: str, path: str, body: str, linkedin: str, extra_head
 {body}
 <footer>
   <a href="/" class="footer-brand"><img src="/img/wordmark-on-dark.png?v=da9b4528" alt="Spatacco Analytics" class="footer-logo" width="520" height="163"></a>
-  <div class="footer-text">Bala Cynwyd, PA &middot; &copy; 2026 Spatacco Analytics LLC &middot; {sign_off_link("/insights/", "Insights")}{follow} &middot; {sign_off_link("/faq/", "FAQ")} &middot; {sign_off_link("/privacy/", "Privacy")}</div>
+  <div class="footer-text">Bala Cynwyd, PA &middot; &copy; 2026 Spatacco Analytics LLC &middot; {sign_off_link("/insights/", "Insights")}{follow} &middot; {sign_off_link("/philadelphia-main-line/", "Philadelphia")} &middot; {sign_off_link("/faq/", "FAQ")} &middot; {sign_off_link("/privacy/", "Privacy")}</div>
   <img src="/img/logo-square.png" alt="" class="footer-mark" width="512" height="512">
 </footer>
 <script src="/js/shared.js"></script>
@@ -212,12 +237,16 @@ def load_updates(out: Path) -> list[dict]:
         where = f"data/posts.json entry {n}"
         if not isinstance(r, dict):
             fail(f"{where}: not an object")
-        u = {k: str(r.get(k) or "").strip() for k in ("date", "title", "body", "image", "linkedin_url")}
+        u = {k: str(r.get(k) or "").strip() for k in ("date", "slug", "title", "body", "image", "linkedin_url", "article", "description")}
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", u["date"]):
             fail(f"{where}: date must be YYYY-MM-DD")
         date.fromisoformat(u["date"])
         if not u["title"] or not u["body"]:
             fail(f"{where}: needs a title and a body")
+        if not re.fullmatch(SLUG, u["slug"]):
+            fail(f"{where}: needs a slug, lower case with its words joined by hyphens: it is the address of the post's own page, /insights/<slug>/, and is for good")
+        if any(x["slug"] == u["slug"] for x in ups):
+            fail(f"{where}: another update already has the slug {u['slug']}")
         if "\u2014" in u["title"] + u["body"]:
             fail(f"{where}: no em dashes on the site")
         if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", u["title"] + u["body"]):
@@ -229,19 +258,120 @@ def load_updates(out: Path) -> list[dict]:
                 fail(f"{where}: its image {u['image']} is not in site/img/posts/")
         if u["linkedin_url"] and not re.fullmatch(r"https://(?:www\.)?linkedin\.com/[^\s\"<>]+", u["linkedin_url"]):
             fail(f"{where}: linkedin_url must be the post's address on linkedin.com")
+        if u["article"] and not re.fullmatch(SLUG, u["article"]):
+            fail(f"{where}: article must be the slug of the article that carries the same words")
+        if u["description"]:
+            if not 80 <= len(u["description"]) <= 160:
+                fail(f"{where}: description must be 80 to 160 characters")
+            if "\u2014" in u["description"]:
+                fail(f"{where}: no em dashes on the site")
+            if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", u["description"]):
+                fail(f"{where}: an email address is never written into a page as plain text")
+        # A LinkedIn post opens on its own headline. On its page that line is the heading, so it is not printed
+        # a second time under it: every word is still there once.
+        paras = [x.strip() for x in re.split(r"\n\s*\n", u["body"]) if x.strip()]
+        u["paras"] = paras[1:] if len(paras) > 1 and same_line(paras[0], u["title"]) else paras
+        u["url"] = f"/insights/{u['slug']}/"
         ups.append(u)
     return sorted(ups, key=lambda u: u["date"], reverse=True)
 
 
-def update(u: dict) -> str:
-    # a paragraph's own line breaks are kept (a short list, one item a line)
-    paras = "".join("<p>" + "<br>".join(esc(l.strip()) for l in x.strip().split("\n")) + "</p>"
-                    for x in re.split(r"\n\s*\n", u["body"]) if x.strip())
-    img = f'<img class="in-up-img" src="{esc(u["image"])}" alt="" loading="lazy">' if u["image"] else ""
-    link = (f'<p><a class="in-link" href="{esc(u["linkedin_url"])}" target="_blank" rel="noopener">View on LinkedIn &rarr;</a></p>'
-            if u["linkedin_url"] else "")
-    return (f'<article class="in-up"><time class="in-date" datetime="{u["date"]}">{long_date(u["date"])}</time>'
-            f'<h3>{esc(u["title"])}</h3>{img}<div class="in-up-body">{paras}</div>{link}</article>')
+def slug_of(title: str) -> str:
+    """A title as an address. Only for a row written before rows named their own slug: scripts/sitemap_finish.py
+    reads the posts file's history to say when a post last changed."""
+    return re.sub(r"[^a-z0-9]+", "-", html.unescape(str(title)).lower().replace("'", "").replace("\u2019", "")).strip("-")
+
+
+def same_line(a: str, b: str) -> bool:
+    """Two lines that say the same thing, whatever closes them ("A check:" and "A check")."""
+    tidy = lambda x: re.sub(r"[\s.:!?]+$", "", re.sub(r"\s+", " ", x)).strip().lower()
+    return tidy(a) == tidy(b)
+
+
+def sentences(paras: list[str]) -> list[str]:
+    """The opening of a piece as whole sentences, up to its first list."""
+    out: list[str] = []
+    for x in paras:
+        if "\u2022" in x or re.search(r"(?m)^\s*[-*]\s", x):
+            break
+        out += [y for y in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", x).strip()) if y]
+    return out
+
+
+def opening(paras: list[str], limit: int) -> str:
+    """As many whole sentences from the start as fit in `limit` characters. It does not close on a sentence that
+    only leads into a list (one ending on a colon), and a first sentence longer than the limit is cut at a word."""
+    got = ""
+    for y in sentences(paras):
+        if (y.endswith(":") and got) or len((got + " " + y).strip()) > limit:
+            break
+        got = (got + " " + y).strip()
+    if not got:
+        first = (sentences(paras) or [""])[0]
+        got = first if len(first) <= limit else first[: limit - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+    return got
+
+
+def describe(u: dict) -> str:
+    """What a search result says under an update's title: its own description where it names one, else its
+    opening, 80 to 160 characters where it has the words."""
+    if u["description"]:
+        return u["description"]
+    d = opening(u["paras"], 160)
+    if len(d) < 80:
+        d = opening([f"{u['title'].rstrip('.:!? ')}. {d} From the Spatacco Analytics page on LinkedIn, {long_date(u['date'])}."], 160)
+    return d
+
+
+def pic_size(f: Path) -> str:
+    """A picture's width and height as attributes, so the page keeps its place while it loads (a PNG says both
+    in its first bytes; anything else goes without)."""
+    try:
+        b = f.read_bytes()[:26]
+        if b[:8] == b"\x89PNG\r\n\x1a\n":
+            return f' width="{int.from_bytes(b[16:20], "big")}" height="{int.from_bytes(b[20:24], "big")}"'
+    except OSError:
+        pass
+    return ""
+
+
+def tile(it: dict) -> str:
+    """A piece on the Insights page: its picture, or its title drawn where a picture would be, then what it is."""
+    tag = f'<span class="in-tag">{esc(it["tag"])}</span>'
+    when = f'<time class="in-date" datetime="{it["date"]}">{long_date(it["date"])}</time>'
+    words = f'<p>{esc(it["excerpt"])}</p>' if it["excerpt"] else ""
+    if it["image"]:
+        top = f'<img class="in-tile-pic" src="{esc(it["image"])}" alt=""{it["size"]} loading="lazy">'
+        text = f'{tag}<h3>{esc(it["title"])}</h3>{words}{when}'
+    else:   # no picture: the title is set where the picture would be, on the pictures' own navy in both versions
+        top = f'<div class="in-tile-cover sa-dark">{tag}<h3>{esc(it["title"])}</h3></div>'
+        text = f'{words}{when}'
+    return f'<a class="in-tile" href="{it["url"]}" data-category="{it["kind"]}">{top}<div class="in-tile-text">{text}</div></a>'
+
+
+def lead(it: dict) -> str:
+    """The newest piece, on the first screen: its picture beside its title and opening lines."""
+    pic = (f'<a class="in-lead-pic sa-dark" href="{it["url"]}" tabindex="-1" aria-hidden="true">'
+           f'<img src="{esc(it["image"])}" alt=""{it["size"]} fetchpriority="high"></a>') if it["image"] else ""
+    there = (f'<a class="in-link" href="{esc(it["linkedin_url"])}" target="_blank" rel="noopener">View on LinkedIn &rarr;</a>'
+             if it.get("linkedin_url") else "")
+    go = "Read the post" if it["kind"] == "update" else "Read the article"
+    return (f'<article class="in-lead{"" if it["image"] else " in-lead-plain"}">'
+            f'<div class="in-lead-head"><div class="in-meta"><span class="in-tag">{esc(it["tag"])}</span>'
+            f'<time class="in-date" datetime="{it["date"]}">{long_date(it["date"])}</time></div>'
+            f'<h2><a href="{it["url"]}">{esc(it["title"])}</a></h2></div>{pic}'
+            f'<div class="in-lead-rest"><p class="in-lead-words">{esc(it["lead"])}</p>'
+            f'<p class="in-lead-go"><a class="btn-primary" href="{it["url"]}">{go}</a>{there}</p></div></article>')
+
+
+def more(pieces: list[dict], url: str) -> str:
+    """Under a piece: the newest of the others, and the way back to all of them."""
+    rest = [it for it in pieces if it["url"] != url][:MORE_COUNT]
+    if not rest:
+        return ""
+    return ('<div class="in-feed in-more-row"><h2 class="in-h">Keep reading</h2>'
+            f'<div class="in-grid">{"".join(tile(it) for it in rest)}</div>'
+            '<p class="in-more"><a class="in-link" href="/insights/">All insights &rarr;</a></p></div>')
 
 
 def card(p: dict) -> str:
@@ -285,18 +415,21 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
     # LinkedIn page. The home page also tells search engines the page is the firm's.
     tail = (f' &middot; {sign_off_link("/insights/", "Insights")}' if posts else "") + \
            (f' &middot; {sign_off_link(linkedin, "LinkedIn")}' if linkedin else "") + \
-           f' &middot; {sign_off_link("/faq/", "FAQ")} &middot; {sign_off_link("/privacy/", "Privacy")}'
+           f' &middot; {sign_off_link("/philadelphia-main-line/", "Philadelphia")} &middot; {sign_off_link("/faq/", "FAQ")} &middot; {sign_off_link("/privacy/", "Privacy")}'
     if tail:
         sign = "&copy; 2026 Spatacco Analytics LLC"
         for f in out.rglob("*.html"):
             s = f.read_text(encoding="utf-8")
             if sign in s and sign + tail not in s:
                 f.write_text(s.replace(sign, sign + tail), encoding="utf-8")
+    # The organization's sameAs is written here, at build, and nowhere else: site/index.html carries none of its own
+    # (only the founder's), so the built page is the one to read. It lists the firm's LinkedIn page (content/site.json).
+    # The Google Business Profile address joins this list once the profile is verified.
     if linkedin:
         home = out / "index.html"
         s = home.read_text(encoding="utf-8")
         mark = '"@type":"ProfessionalService",'
-        if mark in s and '"sameAs"' not in s:
+        if mark in s and mark + '"sameAs"' not in s:   # the founder inside it has a sameAs of his own
             home.write_text(s.replace(mark, mark + '"sameAs":[' + json.dumps(linkedin) + '],', 1), encoding="utf-8")
     if not posts:
         return 0
@@ -305,19 +438,38 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
     root.mkdir(parents=True, exist_ok=True)
     follow = (f'<p class="in-follow">New pieces are posted on <a href="{esc(linkedin)}" target="_blank" rel="noopener">LinkedIn</a> as they go up.</p>'
               if linkedin else "")
+    ups = load_updates(out)
+    for u in ups:
+        if any(p["slug"] == u["slug"] for p in posts) or u["slug"] in ("feed", "index"):
+            fail(f"data/posts.json: the slug {u['slug']} is already an address under /insights/")
+        # The same words at two addresses: search engines are given the article's. The update keeps its page and its
+        # card, for a reader; the page names the article as its canonical address and stays out of the sitemap. While
+        # that article is not published (a draft, or a build from other posts) the update's page stands for itself.
+        twin = [p for p in posts if p["slug"] == u["article"]]
+        u["canonical"] = twin[0]["url"] if twin else ""
+    # every piece, an update or an article, as the Insights page shows it; on one day the updates come first
+    pieces = sorted(
+        [{"kind": "update", "tag": UPDATE, "date": u["date"], "title": u["title"], "url": u["url"], "image": u["image"],
+          "size": pic_size(out / u["image"].lstrip("/")) if u["image"] else "", "linkedin_url": u["linkedin_url"],
+          "excerpt": opening(u["paras"], 240), "lead": opening(u["paras"], 330), "listed": not u["canonical"]} for u in ups] +
+        [{"kind": p["category"], "tag": CATEGORIES[p["category"]], "date": p["date"], "title": p["title"], "url": p["url"],
+          "image": "", "size": "", "linkedin_url": "", "excerpt": p["summary"], "lead": p["summary"], "listed": True} for p in posts],
+        key=lambda it: it["date"], reverse=True)
     for p in posts:
         where = f"{p['date']}-{p['slug']}"
-        ld = json.dumps({"@context": "https://schema.org", "@type": "Article", "headline": p["title"], "description": p["summary"],
+        ld = ld_json({"@context": "https://schema.org", "@type": "Article", "headline": p["title"], "description": p["summary"],
                          "datePublished": p["date"], "mainEntityOfPage": BASE + p["url"],
-                         "author": {"@id": BASE + "/#organization"}, "publisher": {"@id": BASE + "/#organization"}}, separators=(",", ":"))
-        body = f"""<section class="page-hero">
+                         "author": {"@type": "Person", "@id": BASE + "/about/#founder", "name": "Michael J. Spatacco",
+                                    "jobTitle": "Founder & CEO", "url": BASE + "/about/"},
+                         "publisher": {"@id": BASE + "/#organization"}})
+        body = f"""<section class="page-hero in-top">
   <div class="page-hero-inner">
     <div class="page-hero-tag"><a href="/insights/">Insights</a> &middot; {esc(CATEGORIES[p['category']])}</div>
     <h1>{esc(p['title'])}</h1>
-    <p class="page-hero-sub">{long_date(p['date'])}</p>
+    <p class="page-hero-sub">{long_date(p['date'])} &middot; By <a href="/about/" style="color:inherit">Michael J. Spatacco</a></p>
   </div>
 </section>
-<section class="section-light">
+<section class="section-light in-body">
   <article class="in-post">
     <p class="in-summary">{esc(p['summary'])}</p>
     {''.join(block(b, where) for b in p['blocks'])}
@@ -327,6 +479,7 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
       {follow}
     </div>
   </article>
+  {more(pieces, p["url"])}
 </section>"""
         d = root / p["slug"]
         d.mkdir(parents=True, exist_ok=True)
@@ -337,24 +490,67 @@ def build(out: Path, posts_dir: Path | None = None, drafts: bool = False) -> int
             image = p["card"]
         (d / "index.html").write_text(shell(p["title"], p["summary"], p["url"], body, linkedin, f'<script type="application/ld+json">{ld}</script>\n', image), encoding="utf-8")
 
-    used = [c for c in CATEGORIES if any(p["category"] == c for p in posts)]
-    filters = ('<div class="in-filters" role="group" aria-label="Show"><button type="button" class="on" data-show="all">All</button>'
-               + "".join(f'<button type="button" data-show="{c}">{esc(CATEGORIES[c])}</button>' for c in used) + "</div>") if len(used) > 1 else ""
-    ups = load_updates(out)
-    updates_html = ('<div class="in-ups" id="updates"><div class="section-tag">Updates</div>'
-                    '<h2 class="in-h">From our LinkedIn page</h2>' + "".join(update(u) for u in ups) + '</div>'
-                    '<div class="section-tag in-tag-gap">Articles</div>') if ups else ""
-    feed_body = f"""<section class="page-hero">
+    # an update's own page: its words in full, its picture, and where it was posted
+    for u in ups:
+        desc = describe(u)
+        words = "".join("<p>" + "<br>".join(esc(l.strip()) for l in x.split("\n")) + "</p>" for x in u["paras"])   # a paragraph's own line breaks are kept (a short list, one item a line)
+        there = (f'<p class="in-there"><a class="in-link" href="{esc(u["linkedin_url"])}" target="_blank" rel="noopener">View on LinkedIn &rarr;</a></p>'
+                 if u["linkedin_url"] else "")
+        pic = (f'<figure class="in-upd-pic"><img src="{esc(u["image"])}" alt=""{pic_size(out / u["image"].lstrip("/"))}></figure>'
+               if u["image"] else "")
+        ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": u["title"], "description": desc,
+              "datePublished": u["date"], "mainEntityOfPage": BASE + u["url"],
+              "author": {"@type": "Organization", "@id": BASE + "/#organization", "name": "Spatacco Analytics", "url": BASE + "/"},
+              "publisher": {"@id": BASE + "/#organization"}}
+        if u["image"]:
+            ld["image"] = BASE + u["image"]
+        if u["linkedin_url"]:
+            ld["sameAs"] = u["linkedin_url"]
+        body = f"""<section class="page-hero in-top">
   <div class="page-hero-inner">
-    <div class="page-hero-tag">Insights</div>
-    <h1>What the data says. <em>Briefly.</em></h1>
-    <p class="page-hero-sub">Short, sourced observations on advisory practices, markets, business, and now and then sports.</p>
+    <div class="page-hero-tag"><a href="/insights/">Insights</a> &middot; {UPDATE}</div>
+    <h1>{esc(u['title'])}</h1>
+    <p class="page-hero-sub"><time datetime="{u['date']}">{long_date(u['date'])}</time> &middot; From our LinkedIn page</p>
   </div>
 </section>
-<section class="section-light">
+<section class="section-light in-body">
+  <article class="in-upd{'' if u['image'] else ' in-upd-plain'}">
+    <div class="in-upd-words">
+      {words}
+      {there}
+      <div class="in-end">
+        <p>Spatacco Analytics builds and fixes the digital front office of independent advisory firms: websites, CRM, and data.</p>
+        <p><a class="btn-primary" href="/tools/website-scorer/?scope=website&amp;utm_source=insights">Score your website, free</a> <a class="in-link" href="/services/?utm_source=insights">See services &rarr;</a></p>
+      </div>
+    </div>
+    {pic}
+  </article>
+  {more(pieces, u["url"])}
+</section>"""
+        d = root / u["slug"]
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(shell(u["title"], desc, u["url"], body, linkedin,
+                                            "" if u["canonical"] else f'<script type="application/ld+json">{ld_json(ld)}</script>\n',
+                                            u["image"] or "/img/social-card.png?v=fa9978ce", u["canonical"]), encoding="utf-8")
+
+    # the Insights page: a slim top, the newest piece on the first screen, the rest as cards
+    used = [c for c in CATEGORIES if any(p["category"] == c for p in posts)]
+    filters = ('<div class="in-filters" role="group" aria-label="Show"><button type="button" class="on" data-show="all">All</button>'
+               + ('<button type="button" data-show="update">Updates</button>' if ups else "")
+               + "".join(f'<button type="button" data-show="{c}">{esc(CATEGORIES[c])}</button>' for c in used) + "</div>") if len(used) > 1 else ""
+    first, rest = pieces[0], pieces[1:]
+    grid = f'<div class="in-grid">{"".join(tile(it) for it in rest)}</div>' if rest else ""
+    feed_body = f"""<section class="page-hero in-top">
+  <div class="page-hero-inner">
+    <div class="page-hero-tag">Insights</div>
+    <h1>Making advisor technology <em>fit the practice.</em></h1>
+  </div>
+</section>
+<section class="section-light in-body">
   <div class="in-feed">
-    {updates_html}{filters}
-    <div class="in-grid">{''.join(card(p) for p in posts)}</div>
+    {lead(first)}
+    {filters}
+    {grid}
     {follow}
   </div>
 </section>
@@ -363,11 +559,11 @@ document.querySelectorAll('.in-filters button').forEach(function (b) {{
   b.addEventListener('click', function () {{
     document.querySelectorAll('.in-filters button').forEach(function (x) {{ x.classList.toggle('on', x === b); }});
     var show = b.getAttribute('data-show');
-    document.querySelectorAll('.in-card').forEach(function (c) {{ c.hidden = show !== 'all' && c.getAttribute('data-category') !== show; }});
+    document.querySelectorAll('.in-grid .in-tile').forEach(function (c) {{ c.hidden = show !== 'all' && c.getAttribute('data-category') !== show; }});
   }});
 }});
 </script>"""
-    (root / "index.html").write_text(shell("Insights for Independent Advisors", "Short, sourced observations on advisory practices, markets, business and sports from Spatacco Analytics.", "/insights/", feed_body, linkedin), encoding="utf-8")
+    (root / "index.html").write_text(shell("Insights for Independent Advisors", "Short, sourced notes for independent advisors and RIAs on CRM, client data and websites, from Spatacco Analytics in Bala Cynwyd, PA.", "/insights/", feed_body, linkedin), encoding="utf-8")
 
     items = "".join(
         f"<item><title>{esc(p['title'])}</title><link>{BASE}{p['url']}</link><guid>{BASE}{p['url']}</guid>"
@@ -383,7 +579,7 @@ document.querySelectorAll('.in-filters button').forEach(function (b) {{
     s = home.read_text(encoding="utf-8")
     front = [p for p in posts if p["category"] == "practice"][:HOME_COUNT]
     if HOME_MARK in s and front:
-        teaser = ('<link rel="stylesheet" href="/css/insights.css?v=3cdc7de3"><section class="section-light in-home"><div class="section-inner">'
+        teaser = ('<link rel="stylesheet" href="/css/insights.css?v=4e0df453"><section class="section-light in-home"><div class="section-inner">'
                   '<div class="section-tag">Insights</div><h2 class="section-heading section-heading-light">What the data says about practices like yours.</h2>'
                   f'<div class="accent-line"></div><div class="in-grid">{"".join(card(p) for p in front)}</div>'
                   '<p class="in-more"><a class="in-link" href="/insights/">All insights &rarr;</a></p></div></section>')
@@ -392,7 +588,7 @@ document.querySelectorAll('.in-filters button').forEach(function (b) {{
     sm = out / "sitemap.xml"
     if sm.is_file():
         s = sm.read_text(encoding="utf-8")
-        add = "".join(f"  <url><loc>{BASE}{u}</loc></url>\n" for u in ["/insights/"] + [p["url"] for p in posts] if f"<loc>{BASE}{u}</loc>" not in s)
+        add = "".join(f"  <url><loc>{BASE}{u}</loc></url>\n" for u in ["/insights/"] + [it["url"] for it in pieces if it["listed"]] if f"<loc>{BASE}{u}</loc>" not in s)
         sm.write_text(s.replace("</urlset>", add + "</urlset>"), encoding="utf-8")
     return len(posts)
 

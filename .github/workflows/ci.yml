@@ -1,8 +1,11 @@
 name: CI
 
+# Once per change, on its pull request. Not on a branch push as well, which ran
+# every job twice, and not again on main after the merge, where the publish
+# builds the site again. It can be started by hand for any branch.
 on:
-  push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
@@ -49,6 +52,8 @@ jobs:
 
       - name: The scorer's own record is kept for the owner, and only the CRM can read it
         run: bash tests/run_test.sh
+      - name: Arrivals at the scorer and the press address
+        run: bash tests/arrive_test.sh
       - name: The business card's QR page
         run: bash tests/qr_test.sh
 
@@ -81,6 +86,12 @@ jobs:
 
       - name: The owner's film list builds into a read-only page
         run: bash tests/films_test.sh
+      - name: Answer pages
+        run: bash tests/answers_test.sh
+      - name: Press releases build at their own address, and a draft stays out
+        run: bash tests/news_test.sh
+      - name: Whitepaper gate
+        run: bash tests/paper_test.sh
 
       - name: No project price is in the site's files
         run: |
@@ -97,6 +108,7 @@ jobs:
           php -l site/score/run.php
           php -l site/score/feed.php
           php -l site/contact/submit.php
+          php -l site/papers/get.php
           php -l site/bank/api.php
           php -l site/lib/bank.php
           php -l site/lib/leads.php
@@ -115,6 +127,8 @@ jobs:
           node --check site/js/ticker.js
           node --check tests/ticker_browser.cjs
           node --check site/js/theme.js
+          node --check site/js/source.js
+          node --check tests/source_browser.cjs
           node --check tests/theme_browser.cjs
           bash -n scripts/remote_deploy.sh scripts/ssh_key.sh
 
@@ -168,7 +182,14 @@ jobs:
       - name: Open them in a browser
         if: steps.src.outputs.ok == 'true'
         run: |
-          npx --yes playwright@1.48.2 install --with-deps chromium
+          # The browser's system packages come over apt. A package mirror refusing once fails the whole step,
+          # so it is tried three times with a pause between.
+          for try in 1 2 3; do
+            npx --yes playwright@1.48.2 install --with-deps chromium && break
+            if [ "$try" = 3 ]; then echo "::error::The browser could not be installed after 3 tries."; exit 1; fi
+            echo "::warning::Browser install failed (try $try of 3). Waiting, then trying again."
+            sleep $((try * 20))
+          done
           node live/smoke.mjs --live build/live
 
       - name: The tool pages carry them, and follow the house rules
