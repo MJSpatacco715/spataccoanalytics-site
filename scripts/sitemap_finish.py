@@ -66,7 +66,7 @@ def _updates_at(repo: str, sha: str, rel: str) -> dict:
         rows = json.loads(git(Path(repo), "show", f"{sha}:{rel}") or "[]")
     except ValueError:
         return {}
-    said = ("date", "title", "body", "image", "linkedin_url")
+    said = ("date", "title", "body", "image", "linkedin_url", "description")
     return {str(r.get("slug") or slug_of(r.get("title", ""))): json.dumps([r.get(k) or "" for k in said])
             for r in rows if isinstance(r, dict)} if isinstance(rows, list) else {}
 
