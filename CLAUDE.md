@@ -923,8 +923,8 @@ lives and says which pieces are not in this repo yet.
   (TaccoBox), so `score/feed.php` hands the lines to the CRM with its token
   (`qr` in its answer).
   The third button opens to Book a Call and Email Me: `QR_BOOKING_URL` in
-  `C/index.php` is the owner's Microsoft Bookings page (Bookings with me, which
-  a visitor opens as a guest with no sign-in), its `@` written `%40` so no
+  `C/index.php` is the firm's shared Microsoft Bookings page (open to anyone,
+  no sign-in), its `@` written `%40` so no
   address is written in the page. The Contact page books at the same address
   in three places: the Book a Call button in the opening (`.talk-first` from
   701px wide, `.text-first` on a phone) and the note under the form. An empty
