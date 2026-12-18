@@ -9,8 +9,9 @@
 # do not build or do not pass the browser check, the pages show fresh
 # screenshots instead for that run. Nothing is written to the source platform.
 #
-# Cadence follows the source platform: hourly, and every 15 minutes through
-# Sunday afternoon and evening and the Monday and Thursday night games.
+# Cadence: once a day, and on every merge. The tools' live figures do not wait
+# for it: they come through the relay. The daily run keeps the tools' own code
+# and the files built beside them (depth charts, ratings) current to the day.
 # GitHub may start scheduled runs late; nothing depends on exact timing.
 #
 # Secrets: DEPLOY_SSH_KEY and DEPLOY_SSH_PASSPHRASE (the same key the
@@ -23,11 +24,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'           # hourly
-    - cron: '2,32,47 16-23 * * 0'  # Sunday, noon to 8 PM ET (with :17, every 15 min)
-    - cron: '2,32,47 0-4 * * 1'    # Sunday night game
-    - cron: '2,32,47 23 * * 1,4'   # Monday and Thursday night games
-    - cron: '2,32,47 0-3 * * 2,5'
+    - cron: '17 9 * * *'   # once a day, 09:17 UTC (about 4 or 5 AM Eastern)
 
 concurrency:
   group: publish

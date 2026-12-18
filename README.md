@@ -80,11 +80,10 @@ either page is not asked again on the other for 30 days.
 - **Nothing is written to the source platform.** Its repository is read with a
   read-only token, and the relay makes only the four public read calls the
   pages make for a signed-out visitor.
-- **Free.** No AI runs on a schedule. The repository is public, so GitHub
-  Actions minutes cost nothing.
-- **As current as the source.** The live data is a minute behind it at most.
-  Publish rebuilds the rest hourly, and every 15 minutes through Sunday
-  afternoons and evenings and the Monday and Thursday night games.
+- **Free.** No AI runs on a schedule. The one scheduled job is a rebuild a
+  day, and the checks run once per change.
+- **As current as it needs to be.** The live data is a minute behind the
+  source at most. Publish rebuilds the rest once a day and on every merge.
 - **Private names stay private.** Every built file is checked against the
   denylist in `config/hosting.json` plus the source site's host name (taken
   from its secret at run time), and the build fails on a hit. The relay drops
