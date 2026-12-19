@@ -160,7 +160,6 @@ for f in "$home" "$site/services/index.html" "$site/tools/index.html" "$site/con
 done
 check "the scorer carries the same menu, in the same order" '[ "$(ask "$site/tools/website-scorer/index.html" nav | sed "s#^/,##")" = "$want" ]'
 check "posts carry the same menu, in the same order" '[ "$(ask "$dist/insights/index.html" nav | sed "s#^/,##")" = "$want" ] && [ "$(ask "$dist/insights/most-firms-dont-need-more-software/index.html" nav | sed "s#^/,##")" = "$want" ]'
-check "and so does each tool page, which is built with the tools page menu" '[ "$(ask "$dist/tools/football/nfl-lines-tracker/index.html" nav | sed "s#^/,##")" = "$want" ]'
 check "nothing points at a section that left the home page" '! grep -rnE "/#(approach|about)|href=\"#(approach|about|contact)\"" "$site" "$here/scripts" --include=*.html --include=*.py --include=*.txt --include=.htaccess'
 check "the earlier site's pages go to the new ones" 'grep -q "^RewriteRule \^about\\\\.php\$ https://spataccoanalytics.com/about/ \[R=301,QSD,L\]" "$site/.htaccess" && grep -q "^RewriteRule \^approach\\\\.php\$ https://spataccoanalytics.com/approach/ \[R=301,QSD,L\]" "$site/.htaccess"'
 
@@ -185,19 +184,36 @@ check "nothing that is published still points at the old address" '! grep -rq "w
 check "the page names its folder as its own address, and the printed code forwards there" 'grep -q "<link rel=\"canonical\" href=\"https://spataccoanalytics.com/tools/website-scorer/\">" "$site/tools/website-scorer/index.html" && grep -q "url=https://spataccoanalytics.com/tools/website-scorer/?scope=website&amp;utm_source=leave-behind&amp;utm_medium=qr" "$site/score/index.html"'
 # Every tool's own page has a folder address too. Shown the nine still addressed by file name and three ways to deal
 # with them, the owner, 2026-11-27: "re the decision: A" (move them, the old addresses forwarding).
-check "every page in the build is its folder's index: none is addressed by file name (the framed live tools apart)" '[ -z "$(cd "$dist" && find . -name "*.html" ! -name index.html ! -path "./tools/football/live/*")" ]'
-check "each tool's old address forwards to its folder: the five in tools/ and the three NFL tools" 'grep -qF "RewriteRule ^tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html\$ https://spataccoanalytics.com/tools/\$1/ [R=301,L]" "$site/.htaccess" && grep -qF "RewriteRule ^tools/football/(nfl-lines-tracker|nfl-injury-tracker|nfl-depth-charts)\.html\$ https://spataccoanalytics.com/tools/football/\$1/ [R=301,L]" "$site/.htaccess"'
-check "nothing that is published points at an old tool address, and every tool the Tools page links is there" '! grep -rqE "/tools/(football/nfl-[a-z-]+|afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html" "$dist" --include="*.html" --include="*.xml" --include="*.txt" --include="*.json" --include="*.js" && for h in $(grep -oE "href=\"/tools/[a-z/-]+/\"" "$dist/tools/index.html" | sort -u | sed "s/^href=\"//; s/\"\$//"); do [ -s "$dist${h}index.html" ] || exit 1; done'
+check "every page in the build is its folder's index: none is addressed by file name" '[ -z "$(cd "$dist" && find . -name "*.html" ! -name index.html)" ]'
+check "each tool's old address forwards to its folder: the five in tools/" 'grep -qF "RewriteRule ^tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html\$ https://spataccoanalytics.com/tools/\$1/ [R=301,L]" "$site/.htaccess"'
+check "nothing that is published points at an old tool address, and every tool the Tools page links is there" '! grep -rqE "/tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html" "$dist" --include="*.html" --include="*.xml" --include="*.txt" --include="*.json" --include="*.js" && for h in $(grep -oE "href=\"/tools/[a-z/-]+/\"" "$dist/tools/index.html" | sort -u | sed "s/^href=\"//; s/\"\$//"); do [ -s "$dist${h}index.html" ] || exit 1; done'
 # Nothing is under /unleash/. The two unlisted pages that were there were removed on 2026-12-16. Every address there
 # answers 410 Gone from site/.htaccess, the old file names included: a publish removes files and leaves their folders,
 # and an empty folder would otherwise answer as forbidden. Neither the source nor the build has the folder, and
 # nothing that is published links there or names it to a search engine.
 check "nothing is under /unleash/: no page in the source or the build, no link to one, every address there answers Gone, and the publish looks on the host" '[ ! -e "$site/unleash" ] && [ ! -e "$dist/unleash" ] && ! grep -rqE "/unleash" "$dist" --include="*.html" --include="*.xml" --include="*.txt" --include="*.json" --include="*.js" --include="*.php" && grep -qF "RewriteRule ^unleash(/.*)?\$ - [G,L]" "$site/.htaccess" && ! grep -q "RewriteRule ^unleash.*R=30" "$site/.htaccess" && ! grep -qi "unleash" "$dist/sitemap.xml" "$dist/robots.txt" "$dist/llms.txt" && grep -q "file(s) are still under unleash/ on the host" "$here/.github/workflows/publish.yml"'
-# A framed live tool is still a file the host hands out by name, so the page that frames it names it by its whole
-# address with the file's own version: when the tool changes, the address changes. (A stand-in for the live build.)
-mkdir -p "$t/live" && for a in lines injuries depth-charts; do printf '<html><body>%s</body></html>' "$a" > "$t/live/$a.html"; done
-python3 "$here/scripts/build_site.py" --site "$site" --out "$t/dist-live" --live "$t/live" >/dev/null 2>&1
-check "a tool page frames its live tool by its whole address and the file's version, carries what follows the question mark into it, and opens on the tool itself: no hero and no full-screen step before it" 'v=$(sha1sum "$t/live/lines.html" | cut -c1-8); f="$t/dist-live/tools/football/nfl-lines-tracker/index.html"; grep -q "<iframe id=\"nfl-app\" src=\"/tools/football/live/lines.html?v=$v\"" "$f" && grep -q "<a id=\"nfl-app-full\" href=\"/tools/football/live/lines.html?v=$v\" target=\"_blank\" rel=\"noopener\">Own tab" "$f" && ! grep -q "Open full screen" "$f" && [ "$(grep -c "<h1>" "$f")" = 1 ] && [ "$(awk "/class=\"nfl-top\"/{a=NR} /id=\"nfl-app\" src/{b=NR} /class=\"section-light\"/{c=NR} END{print (a&&b&&c&&a<b&&b<c)}" "$f")" = 1 ] && ! grep -q "<section class=\"page-hero\">" "$f" && grep -qF "s.indexOf(\"?\")<0?q:\"&\"+q.slice(1)" "$f" && [ -s "$t/dist-live/tools/football/live/lines.html" ]'
+# The NFL tools were removed on 2026-12-19, and with them the daily rebuild that kept them current. Every address
+# under /tools/football/ forwards to the Tools page, the old file names included: a publish removes files and leaves
+# their folders, and the host hands out a file asked for by name itself, so the publish also looks on the host that
+# no file is left there. Nothing in the repository builds them any more.
+check "the NFL tools are gone: no page in the source or the build, no link to one, every address there forwards to the Tools page, nothing builds them, and the publish looks on the host" '[ ! -e "$site/tools/football" ] && [ ! -e "$dist/tools/football" ] && ! grep -rqE "/tools/football" "$dist" --include="*.html" --include="*.xml" --include="*.txt" --include="*.json" --include="*.js" --include="*.php" && grep -qF "RewriteRule ^tools/football(/.*)?\$ https://spataccoanalytics.com/tools/ [R=301,QSD,L]" "$site/.htaccess" && grep -q "file(s) are still under tools/football/ on the host" "$here/.github/workflows/publish.yml" && [ ! -e "$here/live" ] && [ ! -e "$here/showcase" ] && [ ! -e "$here/capture" ] && ! grep -qF -- "--live" "$here/scripts/build_site.py"'
+# Private names stay private (config/hosting.json, denylist): no built file a visitor can be served carries one. The
+# vendored libraries are other people's code and are left out: a number inside one is not a name.
+check "no built file carries a private name from the denylist" 'python3 - "$here/config/hosting.json" "$dist" <<'"'"'PY'"'"'
+import json, pathlib, re, sys
+pats = [re.compile(p, re.I) for p in json.load(open(sys.argv[1], encoding="utf-8"))["denylist"]]
+root = pathlib.Path(sys.argv[2]); bad = set()
+for f in root.rglob("*"):
+    rel = f.relative_to(root).as_posix()
+    if not f.is_file() or rel.startswith("js/vendor/") or f.suffix.lower() not in {".html", ".xml", ".txt", ".json", ".js", ".css", ".php", ".vcf"}:
+        continue
+    s = f.read_text(encoding="utf-8", errors="replace")
+    if any(p.search(s) for p in pats):
+        bad.add(rel)
+if bad:
+    print("  a private name is in: " + ", ".join(sorted(bad)[:5]))
+sys.exit(1 if bad else 0)
+PY'
 check "the summary for AI tools lists both new pages" 'grep -q "https://spataccoanalytics.com/approach/" "$site/llms.txt" && grep -q "https://spataccoanalytics.com/about/" "$site/llms.txt"'
 # site/llms.txt is kept by hand, so it is read against what it describes. Every published answer page
 # (content/answers) is listed once, by its own title and summary; a draft is not listed at all; Insights is listed by
@@ -259,7 +275,6 @@ check "a post that is not published names nothing, not even the Insights page" '
 python3 "$here/scripts/build_site.py" --site "$site" --out "$t/withposts" --posts "$here/tests/fixtures/posts" >/dev/null 2>&1
 check "a published post is named by its own address, without the date in its file name, with the Insights page" '[[ "$(printf "%s\n" content/posts/2026-01-05-sample-practice.json content/posts/2026-01-07-sample-draft.json | python3 "$here/scripts/indexnow.py" --site "$site" --dist "$t/withposts")" == *"\"urlList\": [\"https://spataccoanalytics.com/insights/sample-practice/\", \"https://spataccoanalytics.com/insights/\"]"* ]]'
 check "the site settings file names the home page, where search engines read the firm's details" '[[ "$(tell content/site.json)" == *"\"urlList\": [\"https://spataccoanalytics.com/\"]"* ]]'
-check "the showcase file names the tools page" '[[ "$(tell showcase/tools.json)" == *"\"urlList\": [\"https://spataccoanalytics.com/tools/\"]"* ]]'
 wf="$here/.github/workflows/publish.yml"
 check "the publish tells Bing after a merge only, and can never fail on it" 'python3 - "$wf" <<'"'"'PY'"'"'
 import re, sys
@@ -270,17 +285,21 @@ ok = ("github.event_name == '"'"'push'"'"'" in step and "continue-on-error: true
       and "https://api.indexnow.org/indexnow" in step and s.index("- name: Verify on the server") < s.index("- name: Tell Bing what changed"))
 sys.exit(0 if ok else 1)
 PY'
-check "the publish is scheduled once a day, and the checks run once per change" 'python3 - "$wf" "$here/.github/workflows/ci.yml" <<'"'"'PY'"'"'
-import re, sys
-pub = open(sys.argv[1], encoding="utf-8").read()
-ci = open(sys.argv[2], encoding="utf-8").read()
-crons = re.findall(r"^\s*- cron:\s*\x27([^\x27]+)\x27", pub, re.M)
-daily = len(crons) == 1 and re.fullmatch(r"\d{1,2} \d{1,2} \* \* \*", crons[0]) is not None
-m = re.search(r"^on:\n((?:[ \t].*\n|\n)+)", ci, re.M)
-on = m.group(1) if m else ""
-once = (re.search(r"^  pull_request:", on, re.M) is not None
-        and re.search(r"^  push:", on, re.M) is None)
-sys.exit(0 if daily and once else 1)
+check "nothing runs on a schedule: the publish runs on a merge to main or by hand, and the checks only when started by hand" 'python3 - "$here/.github/workflows" <<'"'"'PY'"'"'
+import pathlib, re, sys
+d = pathlib.Path(sys.argv[1])
+ok = True
+for f in d.glob("*.y*ml"):
+    s = f.read_text(encoding="utf-8")
+    ok = ok and not re.search(r"^\s*schedule:", s, re.M) and not re.search(r"^\s*-\s*cron:", s, re.M)
+def on(name):
+    m = re.search(r"^on:\n((?:[ \t].*\n|\n)+)", (d / name).read_text(encoding="utf-8"), re.M)
+    return m.group(1) if m else ""
+ci, pub = on("ci.yml"), on("publish.yml")
+ok = ok and re.search(r"^  workflow_dispatch:", ci, re.M) is not None and re.search(r"^  (pull_request|pull_request_target|push|schedule)", ci, re.M) is None
+ok = ok and re.search(r"^  push:\n    branches: \[main\]\n", pub, re.M) is not None and re.search(r"^  workflow_dispatch:", pub, re.M) is not None
+ok = ok and re.search(r"^  (pull_request|pull_request_target|schedule)", pub, re.M) is None
+sys.exit(0 if ok else 1)
 PY'
 
 # --- the LinkedIn page is tied to the site
@@ -558,7 +577,7 @@ tiles = re.findall(r"<a class=\"tl-tile tl-(?:live|see)\" href=\"([^\"]+)\" data
 # the tools the page itself shows: the two that launch, the three kinds of card below them, and the platforms described
 shown = set(re.findall(r"<a href=\"(/tools/[^\"]+)\" class=\"(?:tool-link|scorecard|playbill|tradingcard)\"", rest))
 shown |= {"#" + i for i in re.findall(r"class=\"tool-card build-card[^\"]*\" id=\"([a-z-]+)\"", rest)}
-ok = len(tiles) == h.count("class=\"tl-tile ") and len(tiles) == len(set(t[0] for t in tiles)) and set(t[0] for t in tiles) == shown and len(shown) >= 13
+ok = len(tiles) == h.count("class=\"tl-tile ") and len(tiles) == len(set(t[0] for t in tiles)) and set(t[0] for t in tiles) == shown and len(shown) >= 10
 chips = re.findall(r"<button type=\"button\" class=\"tl-chip( on)?\" data-kind=\"([a-z]+)\" aria-pressed=\"(true|false)\">[^<]+<span>(\d+)</span>", h)
 ok = ok and len(chips) == len(re.findall(r"class=\"tl-chip[ \"]", h)) and [c[1] for c in chips] == ["business", "sports", "movies"]
 ok = ok and [(c[0], c[2]) for c in chips] == [(" on", "true"), ("", "false"), ("", "false")]
@@ -584,7 +603,7 @@ ok = ok and [(g[0], g[1]) for g in groups] == [("live", "Interactive"), ("see", 
 for kind, _, _, inside in groups:
     kinds = re.findall(r"<a class=\"tl-tile tl-(live|see)\"", inside)
     ok = ok and len(kinds) > 0 and set(kinds) == {kind}                    # every tile is in the group that says what it is
-ok = ok and sum(len(re.findall(r"<a class=\"tl-tile ", g[3])) for g in groups) == 13
+ok = ok and sum(len(re.findall(r"<a class=\"tl-tile ", g[3])) for g in groups) == 10
 ok = ok and ".tl-see{border-style:dashed" in s and ".tl-group[hidden]{display:none}" in s
 ok = ok and groups[1][2] == "open one to read about it"
 ok = ok and ".tl-tiles{display:grid;grid-template-columns:minmax(0,1fr);" in s and "minmax(0,3fr) minmax(0,1fr)" not in s    # one under the other
@@ -623,7 +642,7 @@ fun = fun[:fun.index("</section>")]
 heads = re.findall(r"<h3 class=\"subgroup-title\">([^<]+)</h3>", fun)
 ok = ok and heads == ["Sports", "Movies"]
 cards = re.findall(r"<a href=\"(/tools/[^\"]+)\" class=\"(scorecard|playbill|tradingcard)\">(.*?)</a>", fun, re.S)
-ok = ok and len(cards) == 8
+ok = ok and len(cards) == 5
 for href, kind, inside in cards:                                             # the same parts, in the same order, on every card
     parts = [m.start() for m in (re.search(p, inside) for p in (r"<svg class=\"[a-z]+-icon\" aria-hidden=\"true\"><use href=\"#i-[a-z]+\"/></svg>", r"<h4>[^<]+</h4>", r"<p>.+?</p>", r"<span class=\"scorecard-stat\">Interactive[^<]*</span>", r"<span class=\"scorecard-launch\">(Open|See it)</span>")) if m]
     ok = ok and len(parts) == 5 and parts == sorted(parts)
@@ -659,7 +678,7 @@ import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 h = re.search(r"<section class=\"page-hero tl-hero\">.*?</section>", s, re.S).group(0)
 tiles = re.findall(r"<a class=\"tl-tile tl-(live|see)\" href=\"([^\"]+)\" data-kind=\"([a-z]+)\"(?: hidden)?>(.*?)</a>", h, re.S)
-ok = len(tiles) == 13
+ok = len(tiles) == 10
 for how, href, kind, inside in tiles:
     ok = ok and (how == "see") == href.startswith("#built-")                       # described lower down, or a tool of its own
     tag = re.search(r"<span class=\"tl-tag\">(.*?)</span>(?:</span>)?<span class=\"tl-go\"", inside, re.S)
@@ -680,13 +699,13 @@ import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 have = set(re.findall(r"<symbol id=\"(i-[a-z]+)\" viewBox=\"0 0 24 24\">", s))
 used = re.findall(r"<svg class=\"(tl-ico|tool-icon|scorecard-icon|playbill-icon|tradingcard-icon)\" aria-hidden=\"true\"><use href=\"#(i-[a-z]+)\"/></svg>", s)
-ok = len(have) == 13 and len(used) == 13 + 13 and all(i in have for _, i in used) and {i for _, i in used} == have
-ok = ok and sum(1 for c, _ in used if c == "tl-ico") == 13
+ok = len(have) == 10 and len(used) == 10 + 10 and all(i in have for _, i in used) and {i for _, i in used} == have
+ok = ok and sum(1 for c, _ in used if c == "tl-ico") == 10
 ok = ok and not re.search(r"class=\"(?:tl-ico|tool-icon|scorecard-icon|playbill-icon|tradingcard-icon)\"[^>]*>[^<]", s)   # no text or emoji in an icon
 ok = ok and not re.search(r"&#(?:1[0-9]{4,5}|9[0-9]{3});", s)                    # no emoji entity left on the page
 sys.exit(0 if ok else 1)
 PY'
-check "the rules for its first section are for that section alone: a tool page, built with the same head, opens on a plain one with no tiles" 'f="$dist/tools/football/nfl-lines-tracker/index.html"; grep -q "<section class=\"page-hero\">" "$f" && ! grep -q "class=\"page-hero tl-hero\"" "$f" && ! grep -q "class=\"tl-tile" "$f" && ! grep -E "^\.tl-[a-z]+" "$site/tools/index.html" | grep -vqE "^\.tl-(hero|chips|chip|tiles|tile|ico|text|name|kind|tag|go|live|see|more|group|caret)(-[a-z]+)?[ .:,{\[]"'
+check "the rules for its first section are for that section alone" '! grep -E "^\.tl-[a-z]+" "$site/tools/index.html" | grep -vqE "^\.tl-(hero|chips|chip|tiles|tile|ico|text|name|kind|tag|go|live|see|more|group|caret)(-[a-z]+)?[ .:,{\[]"'
 
 # --- every inner page opens on a supporting figure with its source
 # The owner, 2026-11-26: "each of the page heros should be consistent. white
@@ -746,7 +765,7 @@ sys.exit(0 if clear and w >= 450 and w > h * 2.5 and len(b) < 60000 else 1)
 PY'
 check "the tool that makes it from the logo file is kept with it" '[ -s "$here/scripts/logo_cutout.py" ] && grep -q "site. / .img. / .logo.jpg" "$here/scripts/logo_cutout.py" && [ -s "$site/img/logo.jpg" ]'
 logos_ok=0; logo_pages=0
-for f in "$dist/index.html" "$dist/services/index.html" "$dist/approach/index.html" "$dist/tools/index.html" "$dist/about/index.html" "$dist/contact/index.html" "$dist/insights/index.html" "$dist/insights/most-firms-dont-need-more-software/index.html" "$dist/tools/football/nfl-lines-tracker/index.html"; do
+for f in "$dist/index.html" "$dist/services/index.html" "$dist/approach/index.html" "$dist/tools/index.html" "$dist/about/index.html" "$dist/contact/index.html" "$dist/insights/index.html" "$dist/insights/most-firms-dont-need-more-software/index.html"; do
   logo_pages=$((logo_pages+1))
   if python3 - "$f" "$vword" $dims <<'PY'
 import re, sys
@@ -806,7 +825,7 @@ check "every page that uses the shared stylesheet asks for its current version (
 # The same goes for every stylesheet and script the pages share (scripts/asset_versions.py):
 # the source cards' and the Insights pages' had no version at all until November 2026.
 check "every shared stylesheet and script is asked for by its current version: $(python3 "$here/scripts/asset_versions.py" --check 2>&1 | head -1)" 'python3 "$here/scripts/asset_versions.py" --check >/dev/null'
-check "and the built pages carry those versions, the Insights pages and each tool page included" 'v1=$(sha1sum "$site/css/cite.css" | cut -c1-8); v2=$(sha1sum "$site/css/insights.css" | cut -c1-8); ! grep -rlE "href=\"/css/(cite|insights)\.css\"" "$dist" --include=*.html | grep -q . && grep -q "href=\"/css/cite.css?v=$v1\"" "$dist/insights/index.html" && grep -q "href=\"/css/insights.css?v=$v2\"" "$dist/insights/index.html" && grep -q "href=\"/css/cite.css?v=$v1\"" "$dist/tools/football/nfl-lines-tracker/index.html"'
+check "and the built pages carry those versions, the Insights pages included" 'v1=$(sha1sum "$site/css/cite.css" | cut -c1-8); v2=$(sha1sum "$site/css/insights.css" | cut -c1-8); ! grep -rlE "href=\"/css/(cite|insights)\.css\"" "$dist" --include=*.html | grep -q . && grep -q "href=\"/css/cite.css?v=$v1\"" "$dist/insights/index.html" && grep -q "href=\"/css/insights.css?v=$v2\"" "$dist/insights/index.html"'
 
 # --- the page grows with the window (scripts/scale_css.py)
 # The owner, 2026-11-27, with the site at 100% beside the same page at 150%: "the site looks
@@ -815,12 +834,12 @@ check "and the built pages carry those versions, the Insights pages and each too
 check "every size on the main pages, the scorer and the Insights pages is in rem, and each says it grows: $(python3 "$here/scripts/scale_css.py" --check 2>&1 | head -1)" 'python3 "$here/scripts/scale_css.py" --check >/dev/null'
 check "the rule that grows them is the one written down, in the shared stylesheet and on the home page, which does not use it" 'r="html.sa-scale{font-size:clamp(16px,min(calc(100vw / 78.4375),calc(100vh / 37.9375)),28px)}"; grep -qF "$r" "$site/css/shared.css" && grep -qF "$r" "$home" && grep -q "href=\"/css/shared.css?v=" "$site/tools/website-scorer/index.html"'
 check "on a phone no text is under 13px: the floor is set in the same two places" 'f="@media(max-width:760px){:root{--tfloor:0.8125rem}}"; grep -qF "$f" "$site/css/shared.css" && grep -qF "$f" "$home"'
-check "the Insights pages grow too, and a tool page built with the tools head does not until its own styles are in rem" 'grep -q "<html lang=\"en\" class=\"sa-scale\">" "$dist/insights/index.html" && ! grep -q "sa-scale" "$dist/tools/football/nfl-lines-tracker/index.html"'
+check "the Insights pages grow too" 'grep -q "<html lang=\"en\" class=\"sa-scale\">" "$dist/insights/index.html"'
 # --- the light and the dark version (scripts/theme_css.py, site/js/theme.js)
 # The owner, 2026-11-27: "Spatacco analytics should have a light/dark option ... sun/moon. I would like the sun to
 # have sunglasses on and be in the top right corner of the box".
 check "the colours of the main pages, the scorer and the Insights stylesheet are on the shared variables, so each has a light counterpart: $(python3 "$here/scripts/theme_css.py" --check 2>&1 | head -1)" 'python3 "$here/scripts/theme_css.py" --check >/dev/null'
-check "every main page, and the Insights shell, sets the chosen version in its first line after body and loads the switch by its version; a tool page built with the tools head does neither" 'v=$(sha1sum "$site/js/theme.js" | cut -c1-8); for f in "$home" "$site/services/index.html" "$site/approach/index.html" "$site/about/index.html" "$site/contact/index.html" "$site/tools/index.html" "$site/tools/website-scorer/index.html" "$dist/insights/index.html"; do grep -A3 "^<body>" "$f" | grep -q "localStorage.getItem(\"sa_theme\")===\"light\"" && grep -q "<script src=\"/js/theme.js?v=$v\" defer></script>" "$f" || exit 1; done; ! grep -q "theme.js\|sa_theme" "$dist/tools/football/nfl-lines-tracker/index.html"'
+check "every main page, and the Insights shell, sets the chosen version in its first line after body and loads the switch by its version" 'v=$(sha1sum "$site/js/theme.js" | cut -c1-8); for f in "$home" "$site/services/index.html" "$site/approach/index.html" "$site/about/index.html" "$site/contact/index.html" "$site/tools/index.html" "$site/tools/website-scorer/index.html" "$dist/insights/index.html"; do grep -A3 "^<body>" "$f" | grep -q "localStorage.getItem(\"sa_theme\")===\"light\"" && grep -q "<script src=\"/js/theme.js?v=$v\" defer></script>" "$f" || exit 1; done'
 check "the two palettes are declared in the shared stylesheet and on the home page, which carries its own styles, and the menu, the footer and a section that was light from the start keep their first colours" 'for f in "$site/css/shared.css" "$home"; do grep -q "^:root\[data-theme=\"light\"\]{--navy:#F6F8FB;" "$f" && grep -q "^:root\[data-theme=\"light\"\] nav,:root\[data-theme=\"light\"\] footer,:root\[data-theme=\"light\"\] .sa-dark,:root\[data-theme=\"light\"\] .section-light{--navy:#0F1B2D;" "$f" || exit 1; done'
 check "the site says that we build both versions, in the owner's chosen words: under Website Design, on the Tools page, and on the switch" 'l="Every site we build comes in a light version and a dark one. A screen in a bright office and a phone at night are different rooms. Try the switch at the top of this page."; grep -qF "<p class=\"sv-both\">$l</p>" "$site/services/index.html" && grep -qF "<p class=\"built-note\">$l</p>" "$site/tools/index.html" && grep -qF "Every site we build comes in a light version and a dark one." "$site/js/theme.js"'
 if node -e "require('playwright')" 2>/dev/null; then

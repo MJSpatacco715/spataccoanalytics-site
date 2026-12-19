@@ -21,22 +21,22 @@ stage() {  # stage <dir> : tar the dir's files as the incoming set
 run() { HOME="$home" bash "$here/scripts/remote_deploy.sh" "www/example.com/public_html" "private/spa-site" "saratoga .well-known tools/kept-out" >/dev/null 2>&1; }
 
 # 1. First deploy: replaces the tools page, adds a new page, backs up the old one.
-src=$(mktemp -d); mkdir -p "$src/tools/football"
+src=$(mktemp -d); mkdir -p "$src/tools/sample"
 echo "new tools page" > "$src/tools/index.html"
-echo "lines" > "$src/tools/football/nfl-lines-tracker.html"
+echo "sample" > "$src/tools/sample/page.html"
 stage "$src"; run; rc=$?
 check "first deploy succeeds" '[ $rc -eq 0 ]'
 check "tools page replaced" 'grep -q "new tools page" "$web/tools/index.html"'
-check "new page added" '[ -f "$web/tools/football/nfl-lines-tracker.html" ]'
+check "new page added" '[ -f "$web/tools/sample/page.html" ]'
 check "old tools page backed up" 'tar -tzf "$(ls "$priv"/backups/*.tgz | head -1)" | grep -qx "tools/index.html"'
 check "other project untouched" 'grep -q "someone else" "$web/saratoga/index.php"'
 check "unmanaged file untouched" '[ -f "$web/notes.txt" ]'
 
 # 2. A page dropped from the repo is removed, but only because we deployed it.
-rm "$src/tools/football/nfl-lines-tracker.html"
+rm "$src/tools/sample/page.html"
 stage "$src"; sleep 1; run; rc=$?
 check "second deploy succeeds" '[ $rc -eq 0 ]'
-check "dropped page removed" '[ ! -f "$web/tools/football/nfl-lines-tracker.html" ]'
+check "dropped page removed" '[ ! -f "$web/tools/sample/page.html" ]'
 check "unmanaged file still untouched" '[ -f "$web/notes.txt" ]'
 
 # 3. Refuses to write under a directory another project owns.

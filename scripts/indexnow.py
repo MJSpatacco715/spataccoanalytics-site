@@ -57,8 +57,6 @@ def pages_for(path: str) -> list[str]:
         return [f"/news/{m.group(1)}/", "/news/"]
     if path == "site/data/posts.json":
         return ["/insights/"]   # the LinkedIn updates: the Insights page, and each changed update's own page (main)
-    if path.startswith("showcase/"):
-        return ["/tools/"]
     if path == "content/site.json":
         return ["/"]          # the firm's details in what search engines read on the home page
     if not path.startswith("site/") or not path.endswith(".html"):

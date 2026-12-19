@@ -170,8 +170,7 @@
    to the top (visible on first glance) the tools that meet the criteria. Sports Movies
    Business, etc". And of the first cut, which had five kinds and every tool at once:
    "This is too many categories/tiles/chips". So three kinds, and the tools of the kind
-   chosen. Every rule here is for this page's opening section only (.tl-hero): each
-   tool's own page is built with this head and has a plain one. */
+   chosen. Every rule here is for this page's opening section only (.tl-hero). */
 /* The opening section is as tall as the first screen less the market strip, which comes
    next in the page: the strip then sits along the bottom of the first screen. The owner,
    2026-11-26: "I want the scroll to show bottom of first visible screen". (svh is the
@@ -290,8 +289,7 @@
    themed panels (a stadium, a cinema, a trading card): "this section is out of keeping with the style and should be
    better organized and displayed". So: one grid, every card the site's panel with the same parts in the same order
    (its drawn icon, its name, two sentences, that it is interactive, and Open), under the two kinds the top of the page
-   names, Sports and Movies. The rules are scoped to this section (.fun-band): each tool's own page is built with
-   this head and still shows the old Sports Desk panel, which is its own look. */
+   names, Sports and Movies. The rules are scoped to this section (.fun-band). */
 .fun-band .fun-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:2rem}
 .fun-band .subgroup,.fun-band .subgroup-grid{display:contents}
 .fun-band .subgroup::before,.fun-band .subgroup::after{content:none}
@@ -427,9 +425,6 @@
   <symbol id="i-score" viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4.2-5.6"/><circle cx="12" cy="17" r="1.1"/><path d="M4 20.5h16"/></symbol>
   <symbol id="i-resume" viewBox="0 0 24 24"><path d="M7 3h7.5L18 6.5V21H7z"/><path d="M14.5 3v3.5H18"/><circle cx="12.5" cy="10.5" r="1.6"/><path d="M9.8 15h5.4M9.8 17.8h5.4"/></symbol>
   <symbol id="i-crm" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.8" cy="10.6" r="2"/><path d="M5.6 16c.5-1.6 1.7-2.4 3.2-2.4s2.7.8 3.2 2.4"/><path d="M14.8 10h3.6M14.8 13.4h3.6"/></symbol>
-  <symbol id="i-lines" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.2-4 3 2.4L19 7"/><path d="M16 7h3v3"/></symbol>
-  <symbol id="i-injury" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.4v7.2M8.4 12h7.2"/></symbol>
-  <symbol id="i-depth" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="4.5" rx="1"/><rect x="3" y="16" width="6" height="4.5" rx="1"/><rect x="15" y="16" width="6" height="4.5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
   <symbol id="i-league" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.2A2.8 2.8 0 0 0 8 9M16 5.5h2.8A2.8 2.8 0 0 1 16 9"/><path d="M12 13v3.5M9 20h6M10 16.5h4"/></symbol>
   <symbol id="i-golf" viewBox="0 0 24 24"><path d="M10 19V3.5l7.5 3.2L10 10"/><ellipse cx="11" cy="19.5" rx="6.5" ry="1.6"/></symbol>
   <symbol id="i-cricket" viewBox="0 0 24 24"><path d="M5 19l3.6-3.6"/><path d="M8.2 13.3L16.5 5a1.6 1.6 0 0 1 2.3 0l.2.2a1.6 1.6 0 0 1 0 2.3l-8.3 8.3z"/><circle cx="18.2" cy="18.2" r="2.1"/></symbol>
@@ -464,7 +459,7 @@
     <div class="tl-chips" role="group" aria-label="Show tools by category">
       <span class="tl-chips-label">Browse by category</span>
       <button type="button" class="tl-chip on" data-kind="business" aria-pressed="true">Business <span>3</span></button>
-      <button type="button" class="tl-chip" data-kind="sports" aria-pressed="false">Sports <span>8</span></button>
+      <button type="button" class="tl-chip" data-kind="sports" aria-pressed="false">Sports <span>5</span></button>
       <button type="button" class="tl-chip" data-kind="movies" aria-pressed="false">Movies <span>2</span></button>
     </div>
     <div class="tl-tiles few" id="tl-tiles">
@@ -473,9 +468,6 @@
         <div class="tl-group-tiles">
           <a class="tl-tile tl-live" href="/tools/website-scorer/" data-kind="business"><svg class="tl-ico" aria-hidden="true"><use href="#i-score"/></svg><span class="tl-text"><span class="tl-name">Advisor Presence Index</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
           <a class="tl-tile tl-live" href="/tools/resume-parser/" data-kind="business"><svg class="tl-ico" aria-hidden="true"><use href="#i-resume"/></svg><span class="tl-text"><span class="tl-name">Resume Parser</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
-          <a class="tl-tile tl-live" href="/tools/football/nfl-lines-tracker/" data-kind="sports" hidden><svg class="tl-ico" aria-hidden="true"><use href="#i-lines"/></svg><span class="tl-text"><span class="tl-name">NFL Lines Tracker</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
-          <a class="tl-tile tl-live" href="/tools/football/nfl-injury-tracker/" data-kind="sports" hidden><svg class="tl-ico" aria-hidden="true"><use href="#i-injury"/></svg><span class="tl-text"><span class="tl-name">NFL Injury Tracker</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
-          <a class="tl-tile tl-live" href="/tools/football/nfl-depth-charts/" data-kind="sports" hidden><svg class="tl-ico" aria-hidden="true"><use href="#i-depth"/></svg><span class="tl-text"><span class="tl-name">NFL Depth Charts</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
           <a class="tl-tile tl-live" href="/tools/cricket-explainer/" data-kind="sports" hidden><svg class="tl-ico" aria-hidden="true"><use href="#i-cricket"/></svg><span class="tl-text"><span class="tl-name">Cricket vs. Baseball</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
           <a class="tl-tile tl-live" href="/tools/curling-explainer/" data-kind="sports" hidden><svg class="tl-ico" aria-hidden="true"><use href="#i-curling"/></svg><span class="tl-text"><span class="tl-name">Curling Explainer</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
           <a class="tl-tile tl-live" href="/tools/card-evaluator/" data-kind="sports" hidden><svg class="tl-ico" aria-hidden="true"><use href="#i-card"/></svg><span class="tl-text"><span class="tl-name">Card Evaluator</span><span class="tl-tag">Interactive &middot; try it now</span></span><span class="tl-go" aria-hidden="true"><i>Open</i> &rarr;</span></a>
@@ -565,8 +557,7 @@
 <!-- The market strip: a working example between the opening copy and the tools.
      It scrolls with the page until it reaches the menu, then stays pinned under it.
      It is the page's own child (inside a section it could not stay pinned past that
-     section). Its styles and script are here, not in the head or after the footer,
-     because the build reuses this page's head, menu and footer for each tool's own page. -->
+     section). Its styles and script sit beside it, so the strip is one piece. -->
 <link rel="stylesheet" href="/css/ticker.css?v=37f4a0f9">
 <aside class="sa-tk" id="sa-ticker" aria-label="Market figures" hidden></aside>
 <script src="/js/ticker.js?v=63d9974f" defer></script>

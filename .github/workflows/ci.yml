@@ -1,10 +1,10 @@
 name: CI
 
-# Once per change, on its pull request. Not on a branch push as well, which ran
-# every job twice, and not again on main after the merge, where the publish
-# builds the site again. It can be started by hand for any branch.
+# Started by hand only (Actions, CI, Run workflow, on any branch). Every session
+# runs these same checks before it pushes (CLAUDE.md, "Checks before a push"),
+# and the publish builds the site again before every deploy, so a run here is a
+# second opinion when one is wanted, not a toll on every change.
 on:
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -16,7 +16,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install jsonschema==4.23.0 pillow==11.0.0
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -26,26 +25,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Tool content matches the schema and the house rules
-        run: python scripts/validate_showcase.py showcase/tools.json
-
       - name: Build against the reference copy of the live site
         run: |
           site=site
           [ -f site/tools/index.html ] || site=reference/live
           python scripts/build_site.py --site "$site" --out dist
 
-      - name: Generated pages follow the house rules
-        run: python scripts/validate_showcase.py --html dist/tools/football
-
       - name: Deploy script stays inside its lane
         run: bash tests/remote_deploy_test.sh
 
       - name: Deploy key opens however the secrets were pasted
         run: bash tests/ssh_key_test.sh
-
-      - name: The live relay passes on only what it should, and no member
-        run: bash tests/feed_test.sh
 
       - name: The scorer's lead endpoint keeps real leads and nothing else
         run: bash tests/lead_test.sh
@@ -102,8 +92,6 @@ jobs:
 
       - name: Lint
         run: |
-          php -l capture/stub_api.php
-          php -l live/feed.php
           php -l site/score/lead.php
           php -l site/score/run.php
           php -l site/score/feed.php
@@ -119,10 +107,6 @@ jobs:
           php -l site/C/index.php
           php -l site/C/log.php
           php -l site/C/vcard.php
-          node --check capture/capture.mjs
-          node --check live/build.mjs
-          node --check live/smoke.mjs
-          node --check live/shim.js
           node --check worker/ria-scorer.js
           node --check site/js/ticker.js
           node --check tests/ticker_browser.cjs
@@ -131,73 +115,3 @@ jobs:
           node --check tests/source_browser.cjs
           node --check tests/theme_browser.cjs
           bash -n scripts/remote_deploy.sh scripts/ssh_key.sh
-
-  # The working tools, built from the source platform's current code and
-  # opened in a browser, as Publish does before every deploy. Needs the
-  # read-only source token; without it (a fork) this says so and stops.
-  live:
-    runs-on: ubuntu-latest
-    env:
-      HAS_SOURCE: ${{ secrets.SOURCE_REPO_TOKEN != '' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Source access
-        id: src
-        run: |
-          if [ "$HAS_SOURCE" != "true" ]; then echo "::notice::No source token here; the live tools are checked by Publish."; fi
-          echo "ok=$HAS_SOURCE" >> "$GITHUB_OUTPUT"
-          echo "repo=$(jq -r .source.repo config/hosting.json)" >> "$GITHUB_OUTPUT"
-          list=$(jq -r '.denylist | join(",")' config/hosting.json)
-          echo "COPY_DENYLIST=$list" >> "$GITHUB_ENV"
-
-      - name: Check out the source platform (read-only)
-        if: steps.src.outputs.ok == 'true'
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.src.outputs.repo }}
-          token: ${{ secrets.SOURCE_REPO_TOKEN }}
-          path: source
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        if: steps.src.outputs.ok == 'true'
-        with:
-          node-version: '22'
-      - uses: shivammathur/setup-php@v2
-        if: steps.src.outputs.ok == 'true'
-        with:
-          php-version: '8.2'
-      - uses: actions/setup-python@v5
-        if: steps.src.outputs.ok == 'true'
-        with:
-          python-version: '3.12'
-
-      - name: Build the public editions
-        if: steps.src.outputs.ok == 'true'
-        run: |
-          npm install --prefix live --no-audit --no-fund
-          node live/build.mjs --source source --out build/live
-
-      - name: Open them in a browser
-        if: steps.src.outputs.ok == 'true'
-        run: |
-          # The browser's system packages come over apt. A package mirror refusing once fails the whole step,
-          # so it is tried three times with a pause between.
-          for try in 1 2 3; do
-            npx --yes playwright@1.48.2 install --with-deps chromium && break
-            if [ "$try" = 3 ]; then echo "::error::The browser could not be installed after 3 tries."; exit 1; fi
-            echo "::warning::Browser install failed (try $try of 3). Waiting, then trying again."
-            sleep $((try * 20))
-          done
-          node live/smoke.mjs --live build/live
-
-      - name: The tool pages carry them, and follow the house rules
-        if: steps.src.outputs.ok == 'true'
-        run: |
-          pip install jsonschema==4.23.0 pillow==11.0.0
-          site=site
-          [ -f site/tools/index.html ] || site=reference/live
-          python scripts/build_site.py --site "$site" --out dist --live build/live
-          grep -q 'class="nfl-app"' dist/tools/football/nfl-depth-charts/index.html
-          python scripts/validate_showcase.py --html dist/tools/football

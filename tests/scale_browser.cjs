@@ -115,14 +115,6 @@ const places = (page) => page.evaluate(() => {
     check('the scorer\'s results, which its script writes, grow with the rest (' + now.list.length + ' pieces; not: ' + left.slice(0, 4).join('; ') + ')', was.list.length === now.list.length && now.list.some((x) => /cat-card/.test(x.what)) && left.length === 0);
   }
 
-  // --- a page that has not been converted is left exactly as it was
-  {
-    const { ctx, page } = await open(1880, 910, '/tools/football/nfl-lines-tracker/');
-    const m = await page.evaluate(() => ({ root: parseFloat(getComputedStyle(document.documentElement).fontSize), nav: document.getElementById('main-nav').offsetHeight, link: parseFloat(getComputedStyle(document.querySelector('#main-nav .nav-links a')).fontSize) }));
-    check('a tool\'s own page, not converted yet, is drawn as it always was: no big menu over small text (menu ' + m.nav + 'px, its links ' + m.link + 'px)', m.root === 16 && m.nav <= 80 && m.link === 14);
-    await ctx.close();
-  }
-
   // --- a phone: nothing a visitor can read is under 13px
   for (const [w, h] of [[430, 744], [390, 664], [360, 640]]) {
     for (const path of PAGES) {

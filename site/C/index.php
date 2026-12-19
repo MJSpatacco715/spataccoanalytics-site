@@ -67,7 +67,6 @@ footer a{color:inherit;text-underline-offset:0.1875rem}
     <a class="act" data-event="scorer" href="/tools/website-scorer/?src=qr-<?= $src ?>">Score Your Firm&rsquo;s Website</a>
     <button class="act" type="button" data-open="tools" data-opens="tools" aria-expanded="false" aria-controls="tools">Other Tools</button>
     <div class="more" id="tools" hidden>
-      <a class="act" data-event="lines" href="/tools/football/nfl-lines-tracker/">NFL Lines Tracker</a>
       <a class="act" data-event="resume" href="/tools/resume-parser/">Resume Parser</a>
       <a class="act" data-event="alltools" href="/tools/">All Tools</a>
     </div>

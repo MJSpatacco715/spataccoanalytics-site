@@ -1,5 +1,5 @@
 {
-  "_note": "Approved copy edits and the NFL card markers, applied to the main site's files at build time. Each is idempotent: if the new text is already present the edit is skipped. If neither old nor new text is found the build fails, so a page rewritten elsewhere is noticed instead of silently left half-edited. Once the live site is imported into site/, these can be folded into the files themselves.",
+  "_note": "Approved copy edits, applied to the main site's files at build time. Each is idempotent: if the new text is already present the edit is skipped. If neither old nor new text is found the build fails, so a page rewritten elsewhere is noticed instead of silently left half-edited. Once the live site is imported into site/, these can be folded into the files themselves.",
   "edits": [
     {
       "file": "tools/index.html",
@@ -9,39 +9,21 @@
     },
     {
       "file": "tools/index.html",
-      "why": "Sports Desk now leads with live NFL tools",
+      "why": "The Sports and Movies section names its two kinds",
       "find": "<h3 class=\"subgroup-title\">Things I tried to understand.</h3>",
       "replace": "<h3 class=\"subgroup-title\">Sports</h3>"
     },
     {
       "file": "tools/index.html",
-      "why": "Sports Desk now leads with live NFL tools",
+      "why": "Sports tagline for the Sports and Movies section",
       "find": "Two attempts at making foreign sports make sense to American eyes.",
-      "replace": "Live NFL tools built on real-time odds, injury and roster data, plus visual guides to sports Americans rarely see explained."
+      "replace": "Visual guides to sports Americans rarely see explained."
     },
     {
       "file": "tools/index.html",
-      "why": "Anchor for the tool pages' back link",
+      "why": "Anchor for links to the Sports group",
       "find": "<div class=\"subgroup subgroup-stadium\">",
       "replace": "<div class=\"subgroup subgroup-stadium\" id=\"sports-desk\">"
-    },
-    {
-      "file": "tools/index.html",
-      "why": "Cricket moves to fourth behind the three NFL tools",
-      "find": "<span class=\"scorecard-num\">Sport &middot; 01</span>\n            <svg class=\"scorecard-icon\" aria-hidden=\"true\"><use href=\"#i-cricket\"/></svg>",
-      "replace": "<span class=\"scorecard-num\">Sport &middot; 04</span>\n            <svg class=\"scorecard-icon\" aria-hidden=\"true\"><use href=\"#i-cricket\"/></svg>"
-    },
-    {
-      "file": "tools/index.html",
-      "why": "Curling moves to fifth",
-      "find": "<span class=\"scorecard-num\">Sport &middot; 02</span>\n            <svg class=\"scorecard-icon\" aria-hidden=\"true\"><use href=\"#i-curling\"/></svg>",
-      "replace": "<span class=\"scorecard-num\">Sport &middot; 05</span>\n            <svg class=\"scorecard-icon\" aria-hidden=\"true\"><use href=\"#i-curling\"/></svg>"
-    },
-    {
-      "file": "tools/index.html",
-      "why": "Where the generated NFL cards go: the top of the Sports Desk grid",
-      "find": "<div class=\"subgroup-grid\">\n          <a href=\"/tools/cricket-explainer/\" class=\"scorecard\">",
-      "replace": "<div class=\"subgroup-grid\">\n<!-- sa-tools:nfl-cards:start -->\n<!-- sa-tools:nfl-cards:end -->\n          <a href=\"/tools/cricket-explainer/\" class=\"scorecard\">"
     }
   ]
 }
