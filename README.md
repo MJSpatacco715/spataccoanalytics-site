@@ -1,7 +1,6 @@
 # spataccoanalytics-site
 
-The source of spataccoanalytics.com's main pages, and the pipeline that keeps
-the live NFL tools on [/tools/](https://spataccoanalytics.com/tools/) current.
+The source of spataccoanalytics.com, and the workflow that publishes it.
 
 ## Where everything lives
 
@@ -43,7 +42,6 @@ and one pull request at a time; merging to `main` is what publishes.
 | Service menu (one page, print and PDF) | Claude Design canvas "Service Menu" | Not in this repo: it is edited on the canvas. Its QR code and its link both go to `/score/`. |
 | Scoring relay (`ria-scorer` Cloudflare Worker) | `worker/ria-scorer.js` | Holds the API key. Passes on only the five requests the scorer and the resume parser make (a website score, a LinkedIn score, a firm's name looked up for its website, an answer rewritten in its shape, a resume read), counts each visitor per day and caps the day. Cloudflare runs what was last pasted into its editor: deploy steps are in `worker/README.md`. |
 | Contact form | `site/contact/index.html`, `site/contact/submit.php` | Keeps every message in `sa-leads/contact.jsonl` and mails a notice, with the same checks as the scorer's gate. The form thanks the visitor only when the message was kept. A link with `?about=crm`, `league` or `golf` (the Built to Order cards on the tools page) names the build asked about. |
-| NFL tools | Source platform's repository, built here by `live/` | Read-only. See below. |
 | Plan and decisions | Roadmap and Business Plan docs, Notion Session Log | Reference, not source. Where they disagree with this repo, this repo is what is live. |
 
 How a visitor moves: printed menu (QR) or PDF menu (link) > `/score/` >
@@ -57,79 +55,49 @@ either page is not asked again on the other for 30 days.
 ## What it does
 
 ```
- source platform (private repo + live site)        this repo                         spataccoanalytics.com
- ──────────────────────────────────────────        ─────────                         ─────────────────────
- code and data files ── read-only token ──────►    Publish workflow                  /tools/  (Sports Desk:
-                                                    1. live numbers and dates         three NFL cards on top)
-                                                    2. the working tools, built       /tools/football/<tool>/
-                                                       and opened in a browser          (the tool, running, framed
-                                                    3. build site/ + generated  ──►     by what it is and how it
-                                                    4. deploy over SSH                  is built)
- public data calls  ◄──── server to server ─────────────────────────────────────────   /tools/football/live/feed.php
+ this repo                                      spataccoanalytics.com
+ ─────────                                      ─────────────────────
+ merge to main ──► Publish workflow
+                    1. build site/ into dist/
+                    2. deploy over SSH  ──────►  pages, styles, scripts, pictures
 ```
 
-- **The tools work, they are not pictures.** Each tool page carries the
-  platform's own page for it, running, on the first screen, with a link to open it in a tab of its own. The
-  build (`live/build.mjs`) copies the pages and the scripts they load, strips
-  comments, renames the platform, swaps its site script for the few drawing
-  helpers the tools use, and writes the depth chart and Madden ratings beside
-  them. Game lines, the line's path, the injury report and referee
-  assignments come live through `live/feed.php`, which asks the source at
-  most once a minute per call and serves the last good answer if the source
-  cannot be read. Sign-in, league rosters and alerts stay on the platform.
-- **Nothing is written to the source platform.** Its repository is read with a
-  read-only token, and the relay makes only the four public read calls the
-  pages make for a signed-out visitor.
-- **Free.** No AI runs on a schedule. The one scheduled job is a rebuild a
-  day, and the checks run once per change.
-- **As current as it needs to be.** The live data is a minute behind the
-  source at most. Publish rebuilds the rest once a day and on every merge.
+- **Runs only when something changes.** Publish runs on a merge to `main`, or
+  when started by hand. Nothing runs on a schedule. CI runs only when started
+  by hand, because every session runs the same checks before it pushes.
 - **Private names stay private.** Every built file is checked against the
-  denylist in `config/hosting.json` plus the source site's host name (taken
-  from its secret at run time), and the build fails on a hit. The relay drops
-  the fields that name a league member and refuses an answer carrying a
-  denylisted word. Screenshots cut the same words.
-- **Checked before it ships.** Each Publish run opens every tool in a browser,
-  full screen and framed, and fails it on any error or empty page; a failed
-  build or check falls back to fresh screenshots for that run.
+  denylist in `config/hosting.json` (`tests/pages_test.sh`).
 - **Safe to deploy.** It writes only the files this repo manages. It backs up
   anything it replaces, and never touches `saratoga/` or other directories
   listed in `config/hosting.json`.
+- **The NFL tools are gone.** They were removed on 2026-12-19, with the daily
+  rebuild that kept them current. Every address under `/tools/football/`
+  forwards to `/tools/`.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
 | `site/` | The main site's files, imported from the host (see setup step 3). This is where the site is edited from now on. |
-| `showcase/tools.json` | Each NFL tool's copy: name, tagline, summary, highlights, stack. Metrics with a `key` are filled with live numbers at build time. |
-| `showcase/img/` | Baseline screenshots, used when the live tools and a fresh capture both fail. |
-| `live/` | The working tools: `build.mjs` (public editions from the source), `shim.js` (stands in for the platform behind the pages), `feed.php` (the live data relay), `smoke.mjs` (the browser check). |
 | `site/score/` | The short address a printed QR code points at (`index.html`), the scorer's lead endpoint (`lead.php`), the owner's record of what goes into the scorer (`run.php`) and the feed the CRM reads it from (`feed.php`). |
 | `menu/` | The QR code used on the service menu. |
-| `site-edits.json` | The approved copy edits and the card markers on `tools/index.html`. They are applied at build time and are safe to re-run. |
-| `scripts/build_site.py` | Builds `dist/`: site files, edits, NFL cards, tool pages, images. |
-| `scripts/source_metrics.py` | Live numbers and "last improved" / "data as of" dates from the source repo. |
-| `capture/` | Screenshot script and the local stand-in API used to render the depth chart page. |
+| `site-edits.json` | The approved copy edits on `tools/index.html`. They are applied at build time and are safe to re-run. |
+| `scripts/build_site.py` | Builds `dist/`: the site's files, the copy edits, the Insights pages, the answer pages, the press releases, the film lists, the breadcrumbs and the sitemap. |
 | `scripts/remote_deploy.sh` | Runs on the host during a deploy. It only writes the paths it is given, with backups. |
 | `reference/live/` | A read-only copy of the live pages (fetched by Site probe), used by CI and for previews before the import. |
 
 ## Setup (once)
 
-The repository is public, which is what makes the scheduled runs free.
-
-1. **Add five secrets** (Settings > Secrets and variables > Actions). GitHub
+1. **Add the secrets** (Settings > Secrets and variables > Actions). GitHub
    never lets one repository read another's secrets, so the SSH key is pasted
    here once even though the Saratoga repository already holds it. Everything
-   else (SSH host, user and port, the source repository's name, the denylist)
-   is plain configuration in `config/hosting.json`, as in the Saratoga and
-   family-site repositories.
+   else (SSH host, user and port, the denylist) is plain configuration in
+   `config/hosting.json`, as in the Saratoga and family-site repositories.
 
    | Secret | Value |
    |---|---|
    | `DEPLOY_SSH_KEY` | The same private key the Saratoga dashboard deploys with (SiteGround Site Tools > Devs > SSH Keys Manager) |
    | `DEPLOY_SSH_PASSPHRASE` | That key's passphrase |
-   | `SOURCE_REPO_TOKEN` | Fine-grained token: the source repository only, Contents read-only (the token the source server already pulls with works) |
-   | `SOURCE_SITE_URL` | The source platform's public address, ending in `/`. A secret only so the address is not published here |
 | `SERVICE_PRICING` | The project prices as JSON, whole dollars: `{"audit":{"professional":0,"complete":0},"design":{"essential":0,"professional":0,"complete":0},"crm":{"essential":0,"professional":0,"complete":0}}`. Without it the services page still takes pricing requests and says pricing follows by email |
 | `BANK_PASSWORD` | What the owner types to open the stat bank at `/bank/`. At least 10 characters. Without it the bank is closed to everyone |
 | `BANK_TOKEN` | A long random string (24 characters or more) the weekly routine sends to read the bank. The same value is saved once on the cloud environment as the credential for `spataccoanalytics.com`, header `X-Bank-Token` |
@@ -139,7 +107,7 @@ The repository is public, which is what makes the scheduled runs free.
    copies the main site's pages, styles, scripts and images into `site/`,
    scans them for credentials, and opens a pull request. It does not change
    the live site. Merge that pull request.
-3. **Publish.** The next scheduled run deploys. You can also start one by hand:
+3. **Publish.** A merge to `main` deploys. You can also start one by hand:
    Actions > Publish > Run workflow.
 
 Until steps 1 and 2 are done, Publish skips itself with a notice. It does not fail.
@@ -149,36 +117,25 @@ Until steps 1 and 2 are done, Publish skips itself with a notice. It does not fa
 - **Site copy or layout:** edit the files in `site/` and merge to `main`.
   Publish deploys it. A file changed on the host by hand is overwritten on
   the next run, and the replaced copy is kept in the host's backups.
-- **A tool's copy:** edit `showcase/tools.json`.
-- **Adding a tool:** add an entry to `showcase/tools.json`, a capture in
-  `capture/capture.mjs`, and its paths in `scripts/source_metrics.py`. To run
-  it live, add its page to `PAGES` in `live/build.mjs` (and `shim.js`), name
-  it in the entry's `live`, and give `live/smoke.mjs` a check for it.
-- **When the source changes shape:** the live build fails on anything it
-  expected and did not find (a text it rewrites, a script it does not know,
-  a helper it lifts from the site script), and Publish shows screenshots until
-  it is fixed. The run's warning names what moved.
 
 ## Checks
 
+The full list is "Checks before a push" in `CLAUDE.md`, and every session runs
+it before it pushes. The main ones:
+
 ```
-python3 scripts/validate_showcase.py                        # schema + house rules (no em dashes, no denylisted names)
-python3 scripts/build_site.py --site reference/live --out dist && \
-  python3 scripts/validate_showcase.py --html dist/tools/football
+python3 scripts/build_site.py --site site --out dist         # the site builds
 bash tests/remote_deploy_test.sh                            # the deploy never leaves its lane
-bash tests/feed_test.sh                                     # the relay passes on only what it should
 bash tests/lead_test.sh                                     # the lead endpoint keeps real leads and nothing else
 bash tests/run_test.sh                                      # the scorer's own record, its notice, and who may read it
 bash tests/contact_test.sh                                  # the contact form keeps real messages and nothing else
 bash tests/notice_test.sh                                   # the notice mail goes out as the firm, and a visitor cannot add to it
 bash tests/bank_test.sh                                     # the stat bank is private, and keeps only pictures, PDFs and text
 bash tests/card_test.sh                                     # a statistic card is drawn only for a number with a source
+bash tests/pages_test.sh                                    # every page's shape, links, versions and private names
 bash tests/pricing_test.sh                                  # one price free per browser, the rest only to a visitor who left an email
 node tests/worker_test.mjs                                  # the relay passes on the tools' own requests and nothing else
 bash tests/insights_test.sh                                 # posts build into pages, sourced and escaped
-npm install --prefix live && \
-  node live/build.mjs --source <source checkout> --out build/live && \
-  node live/smoke.mjs --live build/live                     # the working tools, built and opened
 ```
 
-CI runs the first eight on every push, and the last when it has the source token.
+CI runs the same checks when started by hand: Actions > CI > Run workflow.

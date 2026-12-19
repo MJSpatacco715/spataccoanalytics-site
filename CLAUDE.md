@@ -23,16 +23,15 @@ lives and says which pieces are not in this repo yet.
   parallel one for the same pages.
 - Merging to `main` publishes (`.github/workflows/publish.yml`). Nothing is
   live until then, so say "merged" and "live" separately.
-- The scheduled publish runs once a day, and no oftener. The NFL tools are a
-  showcase: their live figures come through the relay, and one rebuild a day
-  keeps the rest current to the day, which is all they need. Each tool page
-  that runs live says so ("refreshed here once a day"). Do not add scheduled
-  runs unasked.
-  CI runs once per change, on its pull request: not on a branch push as well,
-  and not again on `main` after the merge, where the publish builds the site
-  again. It can be started by hand for any branch (`workflow_dispatch`). So a
-  change is checked by opening its pull request. `tests/pages_test.sh` holds
-  both.
+- Nothing runs on a schedule. The publish runs on a merge to `main` or when
+  started by hand, and CI runs only when started by hand (`workflow_dispatch`:
+  Actions, CI, Run workflow, on any branch). A pull request does not start it:
+  every session runs "Checks before a push" below before it pushes, which is
+  what CI runs. The daily rebuild was for the NFL tools; they were removed on
+  2026-12-19, and nothing else changes between merges. In a private
+  repository every Actions minute is billed, so do not add a scheduled run, a
+  push trigger or a pull request trigger unasked. `tests/pages_test.sh` holds
+  it.
 - Site copy and pages are edited in `site/` only. Never on the host.
 - The home page is short on purpose: five screens (buyers and your data,
   prospects and your website, the three pillars, how we work, contact), each
@@ -141,8 +140,8 @@ lives and says which pieces are not in this repo yet.
   and `tests/hero_browser.cjs` pass a pointer over one (nothing opens) and rest
   on one (it opens).
 - The menu reads Services, Approach, Tools, About, Contact, in that order, on
-  every page, in the posts' shell (`scripts/build_insights.py`) and so on every
-  tool page. `tests/pages_test.sh` holds it.
+  every main page, on the scorer and in the posts' shell
+  (`scripts/build_insights.py`). `tests/pages_test.sh` holds it.
 - Headlines. The blue part of a headline is the last thing in it and sits on a
   line of its own, on every page. The shared stylesheet does it for the inner
   pages (`.page-hero h1 em`), the home page for its own two. There are two
@@ -258,10 +257,9 @@ lives and says which pieces are not in this repo yet.
   scorer's `WEBSITE_CATS`, and holds `llms.txt`, the scorer's own description
   and the FAQ to a list of as many. Change a category on the scorer and those
   four change with it.
-  Icons are drawn, not emoji: thirteen symbols at the top of
+  Icons are drawn, not emoji: ten symbols at the top of
   `site/tools/index.html`, one a tool, used by its tile and by its card lower
-  down. A card the build adds takes its icon from `CARD_ICONS` in
-  `scripts/build_site.py`. No emoji stands in for an icon on that page.
+  down. No emoji stands in for an icon on that page.
   That section is as tall as the first screen less the market strip, which comes
   next in the page, so the strip lies along the bottom of the first screen, all
   of it showing (`min-height` in `svh`, the screen as a phone shows it with its
@@ -271,9 +269,8 @@ lives and says which pieces are not in this repo yet.
   move the row just pressed. `tests/hero_browser.cjs` opens it at the owner's
   window (1255 by 607), the owner's phone (430 by 744) and the commonest phone
   (390 by 664); a phone that shows less height gets the same screen set tighter
-  (two rules by `max-height`), and on the smallest the eight Sports tiles push
-  the strip just under. The rules for that section are scoped to it
-  (`.tl-hero`), because each tool's own page is built with the same head.
+  (two rules by `max-height`). The rules for that section are scoped to it
+  (`.tl-hero`).
   The figure's source card on that first screen opens up and to the right of
   the figure, over the empty side of the headline, and covers no category and no
   tool. On a phone it opens in place, as on every page.
@@ -285,9 +282,9 @@ lives and says which pieces are not in this repo yet.
   "Interactive", "Open"), under the two kinds the top of the page names, Sports
   and Movies, the card evaluator filed with Sports. Do not bring back themed
   panels there (a stadium, a cinema, a trading card): they are out of keeping
-  with the site's style. Those rules are scoped to that section (`.fun-band`),
-  because each tool's own page is built with the same head and still shows the
-  old Sports Desk panel, which is that page's own look.
+  with the site's style. Those rules are scoped to that section (`.fun-band`).
+  Sports holds five: the cricket and curling explainers, the card evaluator,
+  and the two platforms that run privately. The NFL tools are gone (below).
 - The Services page opens on its services, not on talk. The four sit in the
   first section, beside the headline from 1000px wide and under it on a phone,
   each going to its own part of the page, and all four are on the first screen
@@ -367,13 +364,10 @@ lives and says which pieces are not in this repo yet.
   `site/.htaccess`, which works because the old file is gone and the request
   reaches Apache. `tests/pages_test.sh` holds that no sitemap address ends in
   `.html` and that nothing published points at the old one.
-  Every tool's own page has a folder address as well (five in `/tools/` and
-  the three NFL tools). Each is
-  `<name>/index.html`, the build writes each NFL tool's page to
-  `tools/football/<id>/index.html`, and the old addresses forward from
+  Every tool's own page has a folder address as well (the five in `/tools/`).
+  Each is `<name>/index.html`, and the old addresses forward from
   `site/.htaccess`. `tests/pages_test.sh` holds that no page in the build is
-  addressed by file name, and the publish checks on the host that the old
-  files are gone.
+  addressed by file name.
   Nothing is under `/unleash/`. The two unlisted pages that were there (a
   gate and the page behind it) were removed on 2026-12-16 and do not come
   back. Every address there answers 410 Gone from `site/.htaccess`, the old
@@ -383,16 +377,17 @@ lives and says which pieces are not in this repo yet.
   as forbidden. `tests/pages_test.sh` fails if the folder returns, if
   anything published links there, or if the line is gone, and every publish
   looks on the host and fails if a file is under that folder there.
-  What is still a file asked for by name: the live NFL tools a page frames
-  (`/tools/football/live/*.html`) and the scripts and data beside them, which
-  the football folder's own `.htaccess` marks "ask before reuse" and the host
-  hands out for months all the same. The page that frames one names it by its
-  whole address with the file's version (`?v=`, `scripts/build_site.py`), so
-  a tool that changes is fetched afresh. Its scripts are named by version too
-  (`live/build.mjs`, `?v=` on every script tag a page carries): on 2026-11-28
-  a changed `shim.js` was still the day-old copy at its bare address, kept for
-  a year by the host and Cloudflare. A script another script loads later by
-  itself (the player card) is still asked for by its bare name.
+  Nothing is under `/tools/football/` either. The three NFL tools (the Lines
+  Tracker, the Injury Tracker and the Depth Charts) were removed on
+  2026-12-19, with the daily rebuild that kept them current and the relay
+  that fed them. Every address there, the old file names included, forwards
+  to `/tools/` (301, the query dropped) from `site/.htaccess`, and that line
+  also answers for the empty folders a publish leaves. The relay's config and
+  cache beside the web root (`sa-feed.json`, `sa-feed-cache/`) are removed by
+  the publish. `tests/pages_test.sh` fails if the folder returns, if anything
+  published links there, if the line is gone or if anything here builds them
+  again, and every publish looks on the host and fails if a file is under
+  that folder there.
   Turning NGINX Direct Delivery off for the site (Site Tools > Speed >
   Caching) would put every address under the site's rules; that is the
   owner's setting, and before it is turned off the long life of scripts,
@@ -429,29 +424,6 @@ lives and says which pieces are not in this repo yet.
   named `www-forward` sits in the account bound to no route. To check from a
   session, ask as plain curl or a real browser: the host answers 520 to a script
   that claims to be a browser.
-- An NFL tool's page opens on the tool: no button or "open full screen" step
-  stands between a visitor and it. Where a tool runs live
-  (`scripts/build_site.py`, `.nfl-top`) there is no hero: under the menu come
-  one slim line (the tool's name, how to use it, a quiet "Own tab" link), the
-  Sports Desk tabs, and the frame, edge to edge, filling the rest of the first
-  screen (its height is the screen less where it starts, `--nfl-at`, measured by
-  the page). What it does and how it is built follow below. Nothing goes between
-  the tabs and the frame. A build with no live tools still draws the old page
-  with a screenshot. `tests/pages_test.sh` holds the order.
-  Inside the frame the tool wears the site's colours and leads with its table,
-  so the games are not a screen of scrolling down. The source names its colours
-  as variables, so `live/shim.js` gives them the site's navy, cyan and greys
-  (and its light palette for a full-screen reader who picks light; inside a tool
-  page it is always navy, like the page round it), sets DM Sans, and, framed,
-  reorders the page: the tabs, the week strip, the filters and the games first,
-  the season's summary, the "as of" bar and the opening words under them.
-  `live/build.mjs` turns the white lettering on an accent fill into
-  `--on-accent`, navy on the cyan. Nothing in the source is edited; a new block
-  in the source lands after the table until it is placed.
-  On a phone the Lines Tracker's filter chips are one row to swipe: wrapped,
-  they took four rows and pushed the first game under the first screen. The team
-  picker is fixed to the window there, since a row that scrolls cuts off what
-  hangs out of it.
 - No em dashes in anything written to the site, the docs or commit messages.
 - Pull request titles, pull request descriptions and commit messages describe
   the change in neutral technical terms only. The repository is public and its
@@ -461,7 +433,8 @@ lives and says which pieces are not in this repo yet.
   changed in which files and how it was checked. Existing pull requests and
   history are left as they are: do not edit or delete them.
 - Private names stay private: the denylist in `config/hosting.json` applies
-  to every built file.
+  to every built file (`tests/pages_test.sh` reads every one against it, the
+  vendored libraries apart).
 - Project prices never go in this repository: not in a page, a test, a
   commit message or a pull request. The repository is public. They live in
   the `SERVICE_PRICING` secret only. Hosting prices are public and are in
@@ -706,8 +679,8 @@ lives and says which pieces are not in this repo yet.
   In `site/tools/index.html` it is the page's own child, between those two
   sections, never inside one: inside a section it would stop being pinned when
   that section scrolled away, and its cards would be cut off. Its stylesheet and
-  script tags sit beside it, not in the head or after the footer, because the
-  build reuses that page's head, menu and footer for each tool's own page.
+  script tags sit beside it, not in the head or after the footer, so the strip
+  is one piece.
   A card always shows whole. Pinned, it opens below the strip. At the start,
   where the strip lies along the bottom of the first screen, it opens above it,
   and where there is not the height for that (the owner's own window, 607px
@@ -758,8 +731,6 @@ lives and says which pieces are not in this repo yet.
   share tags (the hobby tools left the sitemap on 2026-12-11, below).
   The phone number, 484 278 1697, is on the Contact page, in the home page's
   structured data and in `llms.txt`.
-  Structured data is not put in the Tools page's head: each NFL tool's page is
-  built with that head and would claim it.
   Cloudflare keeps `robots.txt`, `sitemap.xml` and `llms.txt` for months unless
   the owner's cache rule bypasses them.
 - Being named by AI assistants is a goal of its own. A baseline was measured;
@@ -767,8 +738,8 @@ lives and says which pieces are not in this repo yet.
   What is in place:
   The sitemap is finished by `scripts/sitemap_finish.py`, last in the build:
   the firm's pages, each with `<lastmod>` from the last commit that changed its
-  own source by more than a `?v=`. The film lists, the sports tools, the two
-  explainers and the card evaluator (`UNLISTED`) are off it and nothing else:
+  own source by more than a `?v=`. The film lists, the two explainers and the
+  card evaluator (`UNLISTED`) are off it and nothing else:
   still built, linked, with breadcrumbs, and NOT noindex (sitemap removal only).
   IndexNow names only what the sitemap lists, so they are no longer sent to Bing
   either. A shallow checkout writes no dates; the publish fetches the whole
@@ -908,9 +879,10 @@ lives and says which pieces are not in this repo yet.
   The Contact page offers the same: on a phone a Text a Question box stands
   in the opening, under the first paragraph (`.text-first`, shown to 700px only,
   since texting has priority on a phone), and the note under the form reads Call
-  or text. Last, Other Tools, opens under itself to the NFL Lines Tracker, the
-  Resume Parser and All Tools; opening it and each choice is counted (`tools`,
-  `lines`, `resume`, `alltools`). `/c` forwards to `/C/`. `?s=<slug>` says which
+  or text. Last, Other Tools, opens under itself to the Resume Parser and All
+  Tools; opening it and each choice is counted (`tools`, `resume`,
+  `alltools`). Lines already kept as `lines` (the NFL Lines Tracker, removed
+  2026-12-19) stay in the record as they are. `/c` forwards to `/C/`. `?s=<slug>` says which
   printing a scan came from: none is the card, and anything that is not
   lower-case letters, digits and hyphens is kept as "unknown" and never drawn.
   Each scan and each press is one line in `sa-leads/qr-events.jsonl`, off the
@@ -1353,14 +1325,12 @@ lives and says which pieces are not in this repo yet.
 ## Checks before a push
 
 ```
-python3 scripts/validate_showcase.py showcase/tools.json
 python3 scripts/scale_css.py --check
 python3 scripts/theme_css.py --check
 python3 scripts/relay_rubric.py --check
 python3 scripts/asset_versions.py --check
 python3 scripts/build_site.py --site site --out dist
 bash tests/remote_deploy_test.sh
-bash tests/feed_test.sh
 bash tests/lead_test.sh
 bash tests/run_test.sh
 bash tests/arrive_test.sh

@@ -257,14 +257,14 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     await page.waitForSelector('#sa-ticker.on', { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(1800);        // the opening animation
     const f = await tools(page);
-    check('/tools/ at ' + w + ' by ' + h + ': three kinds to choose from, Business chosen, each saying how many tools it has, all thirteen between them', f.chips.map((c) => c.kind).join(',') === 'business,sports,movies' && f.chips.every((c) => c.inView && c.says === c.has) && f.chips[0].on && f.chips.slice(1).every((c) => !c.on) && f.chips.reduce((a, c) => a + c.says, 0) === 13 && f.all === 13);
+    check('/tools/ at ' + w + ' by ' + h + ': three kinds to choose from, Business chosen, each saying how many tools it has, all ten between them', f.chips.map((c) => c.kind).join(',') === 'business,sports,movies' && f.chips.every((c) => c.inView && c.says === c.has) && f.chips[0].on && f.chips.slice(1).every((c) => !c.on) && f.chips.reduce((a, c) => a + c.says, 0) === 10 && f.all === 10);
     check('/tools/ at ' + w + ' by ' + h + ': only the Business tools show, whole, under the kinds and the menu (' + f.tiles.length + ' showing)', f.tiles.length === 3 && f.tiles.every((t) => t.kind === 'business' && whole(t, f)) && f.chips.every((c) => c.r.bottom <= f.tiles[0].top) && f.pageWide);
     check('/tools/ at ' + w + ' by ' + h + ': the market strip lies along the bottom of the first screen, all of it showing, straight after the opening section (strip ' + f.strip.top + ' to ' + f.strip.bottom + ' of ' + f.vh + ')', f.strip.bottom === f.vh && f.strip.h >= 30 && f.strip.top === f.heroBottom && f.scrolled === 0);
     check('/tools/ at ' + w + ' by ' + h + ': the figure and its source are on that first screen too, above the strip', f.statBottom <= f.strip.top);
     {
       const press = (kind) => (mobile ? page.tap('.tl-chip[data-kind="' + kind + '"]') : page.click('.tl-chip[data-kind="' + kind + '"]'));
       let last = f;
-      for (const [kind, n, has] of [['sports', 8, 'NFL Lines Tracker'], ['movies', 2, 'AFI 100 Tracker'], ['business', 3, 'Resume Parser'], ['sports', 8, 'Golf Pick’em']]) {
+      for (const [kind, n, has] of [['sports', 5, 'Card Evaluator'], ['movies', 2, 'AFI 100 Tracker'], ['business', 3, 'Resume Parser'], ['sports', 5, 'Golf Pick’em']]) {
         await press(kind);
         await page.waitForTimeout(150);
         const g = await tools(page);
@@ -351,7 +351,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
       return { said: r.width > 0 ? l.innerText.replace(/\s+/g, ' ').trim() : '', before: r.right <= c.left && Math.abs((r.top + r.bottom) / 2 - (c.top + c.bottom) / 2) < 6,
         counts: [...document.querySelectorAll('.tl-chip')].map((x) => x.textContent.replace(/\s+/g, ' ').trim() + getComputedStyle(x.querySelector('span'), '::after').content.replace(/^none$|"/g, '')), label: document.querySelector('.tl-chips').getAttribute('aria-label') }; });
     check('/tools/ at ' + w + ' by ' + h + (mobile ? ': on a phone the three chips fill the row and are named as categories to assistive technology' : ': the three are under the words "Browse by category", and each says how many tools it holds (' + cats.counts.join(' | ') + ')'),
-      cats.label === 'Show tools by category' && (mobile ? cats.said === '' : cats.said === 'BROWSE BY CATEGORY' && cats.before && cats.counts.join(' | ') === 'Business 3 tools | Sports 8 tools | Movies 2 tools'));
+      cats.label === 'Show tools by category' && (mobile ? cats.said === '' : cats.said === 'BROWSE BY CATEGORY' && cats.before && cats.counts.join(' | ') === 'Business 3 tools | Sports 5 tools | Movies 2 tools'));
     const b = await seen();
     check('/tools/ at ' + w + ' by ' + h + ': the two Business tools to use say so in words, each on one line (' + b.map((x) => x.tag).join(' | ') + ')', b.length === 3 && b[0].live && b[1].live && b[0].tag === 'INTERACTIVE · TRY IT NOW' && b[1].tag === 'INTERACTIVE · TRY IT NOW' && b[0].tagLines === 1 && b[1].tagLines === 1 && (!mobile || b[0].tagPx >= 13));
     check('/tools/ at ' + w + ' by ' + h + ': they are the larger tiles, their icons filled; the platform a level down is quieter and is named as built to order', b[0].area > b[2].area * 1.25 && b[1].area > b[2].area * 1.25 && b[0].filled && b[1].filled && !b[2].live && !b[2].filled && (b[2].tag.startsWith('BUILT TO ORDER') ? b[2].tagLines === 1 : b[2].group.said.startsWith('BUILT TO ORDER')) && b[0].ico > b[2].ico);
@@ -364,7 +364,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
     if (mobile) await page.tap('.tl-chip[data-kind="sports"]'); else await page.click('.tl-chip[data-kind="sports"]');
     await page.waitForTimeout(250);
     const s = await seen();
-    check('/tools/ at ' + w + ' by ' + h + ': of the eight Sports tools the six to use come first with filled icons, the two described after them without', s.length === 8 && s.slice(0, 6).every((x) => x.live && x.filled && x.group.live && !x.dashed) && s.slice(6).every((x) => !x.live && !x.filled && !x.group.live && x.dashed && x.caret && x.group.said.startsWith('BUILT TO ORDER')) && s.slice(6).every((x) => x.top >= Math.max(...s.slice(0, 6).map((y) => y.bottom))) && s.every((x) => x.drawn && x.square && x.ico >= 22 && x.nameIn));
+    check('/tools/ at ' + w + ' by ' + h + ': of the five Sports tools the three to use come first with filled icons, the two described after them without', s.length === 5 && s.slice(0, 3).every((x) => x.live && x.filled && x.group.live && !x.dashed) && s.slice(3).every((x) => !x.live && !x.filled && !x.group.live && x.dashed && x.caret && x.group.said.startsWith('BUILT TO ORDER')) && s.slice(3).every((x) => x.top >= Math.max(...s.slice(0, 3).map((y) => y.bottom))) && s.every((x) => x.drawn && x.square && x.ico >= 22 && x.nameIn));
     if (mobile) await page.tap('.tl-chip[data-kind="movies"]'); else await page.click('.tl-chip[data-kind="movies"]');
     await page.waitForTimeout(250);
     const mv = await seen();
@@ -373,7 +373,7 @@ const FEED = { ok: true, at: '2026-11-25T14:25:00Z', items: ['US 30-Yr', 'US 10-
   }
 
   // --- a small phone with its bars up: what the page opens on still ends on the strip
-  // (the eight Sports tools do not fit there with the figure, and push the strip just under)
+  // (as it opens, with Business chosen)
   for (const [w, h] of [[375, 629], [360, 640], [375, 548]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();

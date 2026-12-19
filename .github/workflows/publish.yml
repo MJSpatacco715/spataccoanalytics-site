@@ -1,21 +1,10 @@
-# Keeps the NFL tools on spataccoanalytics.com/tools/ current, for free.
+# Builds spataccoanalytics.com from this repository and deploys it over SSH,
+# the same way the Saratoga dashboard deploys. It runs on every merge to main,
+# and can be started by hand. Nothing runs on a schedule: the site changes only
+# when a change is merged.
 #
-# Each run reads the source platform's repository (read-only token), builds
-# the working public editions of its three tools from its current code and
-# data (live/build.mjs), opens them in a browser (live/smoke.mjs), rebuilds
-# the site around them and deploys it over SSH, the same way the Saratoga
-# dashboard deploys. Their live data comes through the site's own relay
-# (live/feed.php), whose config this writes beside the web root. If the tools
-# do not build or do not pass the browser check, the pages show fresh
-# screenshots instead for that run. Nothing is written to the source platform.
-#
-# Cadence: once a day, and on every merge. The tools' live figures do not wait
-# for it: they come through the relay. The daily run keeps the tools' own code
-# and the files built beside them (depth charts, ratings) current to the day.
-# GitHub may start scheduled runs late; nothing depends on exact timing.
-#
-# Secrets: DEPLOY_SSH_KEY and DEPLOY_SSH_PASSPHRASE (the same key the
-# Saratoga deploy uses), SOURCE_REPO_TOKEN (read-only) and SOURCE_SITE_URL.
+# Secrets: DEPLOY_SSH_KEY and DEPLOY_SSH_PASSPHRASE (the same key the Saratoga
+# deploy uses), and the values the steps below write beside the web root.
 # Everything else is plain configuration in config/hosting.json.
 name: Publish
 
@@ -23,15 +12,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '17 9 * * *'   # once a day, 09:17 UTC (about 4 or 5 AM Eastern)
 
 concurrency:
   group: publish
   cancel-in-progress: false
 
 permissions:
-  contents: write   # the monthly keep-alive commit only
+  contents: read
 
 jobs:
   publish:
@@ -47,11 +34,9 @@ jobs:
         id: gate
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          SRC: ${{ secrets.SOURCE_REPO_TOKEN }}
-          SITE: ${{ secrets.SOURCE_SITE_URL }}
         run: |
-          if [ -z "$KEY" ] || [ -z "$SRC" ]; then
-            echo "::notice::Deploy or source secrets are not set yet; skipping."
+          if [ -z "$KEY" ]; then
+            echo "::notice::The deploy key is not set yet; skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if [ ! -f site/.imported ]; then
@@ -59,83 +44,18 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
-          echo "source_repo=$(jq -r .source.repo config/hosting.json)" >> "$GITHUB_OUTPUT"
-          # The denylist for copy and screenshots: the committed words, plus the
-          # source site's own host name, which is never written into this repo.
-          host=$(printf '%s' "$SITE" | sed -E 's#^[a-z]+://##; s#[:/].*$##; s#^www\.##; s#\..*$##')
-          list=$(jq -r '.denylist | join(",")' config/hosting.json)
-          if [ -n "$host" ]; then echo "::add-mask::$host"; list="$list,$host"; fi
-          echo "COPY_DENYLIST=$list" >> "$GITHUB_ENV"
-
-      - name: Check out the source platform (read-only)
-        if: steps.gate.outputs.skip != 'true'
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ steps.gate.outputs.source_repo }}
-          token: ${{ secrets.SOURCE_REPO_TOKEN }}
-          path: source
-          fetch-depth: 400
-          persist-credentials: false
 
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.skip != 'true'
         with:
           python-version: '3.12'
-      - uses: shivammathur/setup-php@v2
-        if: steps.gate.outputs.skip != 'true'
-        with:
-          php-version: '8.2'
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.skip != 'true'
-        with:
-          node-version: '22'
-
-      - name: Install tools
-        if: steps.gate.outputs.skip != 'true'
-        run: |
-          pip install jsonschema==4.23.0 pillow==11.0.0
-          npm install --prefix capture --no-audit --no-fund
-          npm install --prefix live --no-audit --no-fund
-          # The browser's system packages come over apt. A package mirror refusing once fails the whole step,
-          # so it is tried three times with a pause between.
-          for try in 1 2 3; do
-            npx --yes playwright@1.48.2 install --with-deps chromium && break
-            if [ "$try" = 3 ]; then echo "::error::The browser could not be installed after 3 tries."; exit 1; fi
-            echo "::warning::Browser install failed (try $try of 3). Waiting, then trying again."
-            sleep $((try * 20))
-          done
-
-      - name: Live numbers and dates
-        if: steps.gate.outputs.skip != 'true'
-        run: python scripts/source_metrics.py source build/metrics.json > /dev/null
-
-      - name: Screenshots
-        if: steps.gate.outputs.skip != 'true'
-        env:
-          SOURCE_SITE_DIR: ${{ github.workspace }}/source/site
-          SOURCE_SITE_URL: ${{ secrets.SOURCE_SITE_URL }}
-          OUT_DIR: build/shots
-        run: node capture/capture.mjs
-
-      - name: The live tools
-        if: steps.gate.outputs.skip != 'true'
-        run: |
-          # Built from the source's code and data, then opened in a browser.
-          # Either failing is loud, and the pages fall back to the screenshots.
-          if node live/build.mjs --source source --out build/live && node live/smoke.mjs --live build/live; then
-            echo "The live tools built and drew."
-          else
-            echo "::warning::The live tools did not build or did not pass the browser check; this run's pages show screenshots."
-            rm -rf build/live
-          fi
 
       - name: Build
         if: steps.gate.outputs.skip != 'true'
         run: |
-          python scripts/build_site.py --site site --out dist --live build/live
+          python scripts/build_site.py --site site --out dist
           # Every page on the sitemap says the day it last changed, or the publish stops.
           [ "$(grep -c "<lastmod>" dist/sitemap.xml)" = "$(grep -c "<loc>" dist/sitemap.xml)" ] || { echo "::error::a sitemap page has no date"; exit 1; }
-          python scripts/validate_showcase.py --html dist/tools/football
           if grep -rlE 'sgcaptcha|/cdn-cgi/' dist --include=*.html; then
             echo "::error::A page holds a bot-check or CDN artifact; refusing to deploy it."; exit 1
           fi
@@ -146,25 +66,6 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_SSH_PASSPHRASE: ${{ secrets.DEPLOY_SSH_PASSPHRASE }}
         run: bash scripts/ssh_key.sh
-
-      - name: Live relay config
-        if: steps.gate.outputs.skip != 'true'
-        env:
-          SITE: ${{ secrets.SOURCE_SITE_URL }}
-        run: |
-          # The source's address and the denylist, one level above the web root
-          # where feed.php reads them and the web cannot. Sent on stdin, never
-          # on a command line; readable by this account alone.
-          [ -n "$SITE" ] || { echo "::warning::SOURCE_SITE_URL is not set; the live tools will show their files' data only."; exit 0; }
-          HOST=$(jq -r .ssh.host config/hosting.json)
-          USER=$(jq -r .ssh.user config/hosting.json)
-          port=$(jq -r .ssh.port config/hosting.json)
-          web=$(jq -r .paths.web_root config/hosting.json)
-          cfg="$(dirname "$web")/sa-feed.json"
-          jq -n --arg base "$SITE" --arg deny "$COPY_DENYLIST" '{base: $base, deny: ($deny | split(",") | map(select(length > 0)))}' \
-            | ssh -o ConnectionAttempts=8 -o ConnectTimeout=25 -i ~/.ssh/deploy_key -p "$port" "$USER@$HOST" \
-                "umask 077 && cat > '$cfg.tmp' && mv '$cfg.tmp' '$cfg'"
-          echo "Relay config written beside the web root."
 
       - name: Project pricing
         if: steps.gate.outputs.skip != 'true'
@@ -281,6 +182,26 @@ jobs:
             incoming.tgz incoming.txt "$USER@$HOST:$priv/"
           ssh $ssh_opts "$USER@$HOST" bash -s -- "$web" "$priv" "'$never'" < scripts/remote_deploy.sh
 
+      - name: Remove the retired relay's files
+        # The NFL tools are gone (2026-12-19). Their relay kept its config
+        # (sa-feed.json) and its cache (sa-feed-cache/) one level above the web
+        # root, where the deploy never looks. Only those two names are touched.
+        # Once a publish has removed them this step finds nothing to do.
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          HOST=$(jq -r .ssh.host config/hosting.json)
+          USER=$(jq -r .ssh.user config/hosting.json)
+          port=$(jq -r .ssh.port config/hosting.json)
+          web=$(jq -r .paths.web_root config/hosting.json)
+          ssh -o ConnectionAttempts=8 -o ConnectTimeout=25 -i ~/.ssh/deploy_key -p "$port" "$USER@$HOST" bash -s -- "$(dirname "$web")" <<'REMOTE'
+          set -eu
+          case "$1" in ""|.|/*|*..*) echo "REFUSING: unexpected folder $1" >&2; exit 1 ;; esac
+          up="$HOME/$1"
+          if [ -f "$up/sa-feed.json" ]; then rm -f -- "$up/sa-feed.json"; echo "Removed the relay's config."; fi
+          if [ -d "$up/sa-feed-cache" ]; then rm -rf -- "$up/sa-feed-cache"; echo "Removed the relay's cache."; fi
+          echo "Nothing of the retired relay is left beside the web root."
+          REMOTE
+
       - name: Verify on the server
         if: steps.gate.outputs.skip != 'true'
         run: |
@@ -293,9 +214,7 @@ jobs:
           ssh -o ConnectTimeout=25 -i ~/.ssh/deploy_key -p "$port" "$USER@$HOST" bash -s -- "$web" <<'REMOTE'
           set -eu
           root="$HOME/$1"
-          grep -q 'sa-tools:nfl-cards:start' "$root/tools/index.html"
           grep -q 'class="scorecard"' "$root/tools/index.html"
-          for f in nfl-lines-tracker nfl-injury-tracker nfl-depth-charts; do test -s "$root/tools/football/$f/index.html"; test ! -e "$root/tools/football/$f.html"; done
           test -d "$root/saratoga" && echo "saratoga/ still present"
           # Nothing is under /unleash/ (2026-12-16): no file may be left there.
           # A publish removes files and leaves their folders, so the folders
@@ -307,14 +226,19 @@ jobs:
           else
             echo "unleash/ is not on the host."
           fi
-          # The relay, end to end from the server: one call through feed.php.
-          live="$root/tools/football/live"
-          if [ -f "$live/feed.php" ]; then
-            out=$(cd "$live" && php -r '$_SERVER["DOCUMENT_ROOT"] = $argv[1]; $_GET = ["a" => "referees"]; include "feed.php";' "$root" 2>/dev/null | head -c 200)
-            case "$out" in
-              *'"ok":true'*) echo "The live relay answers." ;;
-              *) echo "::warning::The live relay did not answer with data: ${out:0:80}" ;;
-            esac
+          # The NFL tools are gone (2026-12-19): no file may be left under
+          # tools/football/, or the host would go on handing out a page by its
+          # file name. The folders themselves may still be there, empty.
+          if [ -d "$root/tools/football" ]; then
+            left=$(find "$root/tools/football" -type f | wc -l)
+            if [ "$left" -ne 0 ]; then
+              echo "::error::$left file(s) are still under tools/football/ on the host:"
+              find "$root/tools/football" -type f | sed "s#^$root/##" | head -20
+              exit 1
+            fi
+            echo "tools/football/ on the host: no files. Folders left, empty: $(find "$root/tools/football" -type d | wc -l)"
+          else
+            echo "tools/football/ is not on the host."
           fi
           # The market strip, from the server: which figures its sources gave.
           if [ -f "$root/market/feed.php" ]; then
@@ -351,19 +275,6 @@ jobs:
             --data-binary @indexnow.json https://api.indexnow.org/indexnow)
           echo "IndexNow answered $code for: $(jq -r '.urlList | join(" ")' indexnow.json)"
           case "$code" in 200|202) ;; *) exit 1 ;; esac
-
-      - name: Keep the schedule alive
-        if: steps.gate.outputs.skip != 'true' && github.event_name == 'schedule'
-        run: |
-          # GitHub turns off scheduled workflows in a public repository after
-          # 60 days without activity. One small commit a month counts.
-          month=$(date -u +%Y-%m)
-          if [ "$(cat .github/keepalive 2>/dev/null)" != "$month" ]; then
-            echo "$month" > .github/keepalive
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .github/keepalive && git commit -m "Keep the publish schedule alive ($month)" && git push origin HEAD:main
-          fi
 
       - name: Clean up
         if: always()

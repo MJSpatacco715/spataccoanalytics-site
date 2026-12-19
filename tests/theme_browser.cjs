@@ -95,7 +95,7 @@ const lum = (rgb) => { const p = rgb.match(/[\d.]+/g).map(Number); const f = (v)
     }
     // a tool's own page is not drawn for the light version yet: no switch, and navy whatever was chosen
     await page.goto(base + '/', { waitUntil: 'load' }); await page.evaluate(() => { try { localStorage.setItem('sa_theme', 'light'); } catch (e) {} });
-    for (const url of ['/tools/football/nfl-lines-tracker/', '/tools/curling-explainer/']) {
+    for (const url of ['/tools/curling-explainer/']) {
       await page.goto(base + url, { waitUntil: 'load' }); await page.waitForTimeout(300);
       const t = await page.evaluate(() => ({ sw: !!document.getElementById('sa-switch'), theme: document.documentElement.getAttribute('data-theme') }));
       check(url + ' at ' + w + ': a tool\'s own page has no switch and stays as it was drawn, even with light chosen', !t.sw && t.theme === null);

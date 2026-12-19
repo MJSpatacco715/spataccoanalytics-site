@@ -41,7 +41,10 @@ RewriteRule ^tools/website-scorer\.html$ https://spataccoanalytics.com/tools/web
 # and so has every tool's own page (the owner, 2026-11-27, chose this over a host setting): each is a folder now,
 # and its old address, the file by name, forwards
 RewriteRule ^tools/(afi-tracker|card-evaluator|cricket-explainer|curling-explainer|oscar-tracker)\.html$ https://spataccoanalytics.com/tools/$1/ [R=301,L]
-RewriteRule ^tools/football/(nfl-lines-tracker|nfl-injury-tracker|nfl-depth-charts)\.html$ https://spataccoanalytics.com/tools/football/$1/ [R=301,L]
+# The NFL tools are gone (2026-12-19): every address under /tools/football/, their old file names included,
+# forwards to the Tools page. A publish removes files and leaves their folders, so this line also answers for
+# the empty folders.
+RewriteRule ^tools/football(/.*)?$ https://spataccoanalytics.com/tools/ [R=301,QSD,L]
 
 # Nothing is under /unleash/ (2026-12-16): the pages that were there are removed, and every address there, the old
 # file names included, answers 410 Gone. A publish removes files and leaves their folders, so without this line the

@@ -5,7 +5,7 @@ The owner, 2026-12-11, after twelve questions put to four AI assistants named th
 name: "Trim sitemap.xml to the 12 core pages with lastmod", then "generated, lastmod from git history, hobby pages
 out of the sitemap but still indexed". So this runs last in the build, on the list every earlier step worked from:
 
-- A page under UNLISTED (the film lists, the sports tools, the two explainers, the card evaluator) is taken off the
+- A page under UNLISTED (the film lists, the two explainers, the card evaluator) is taken off the
   list. Nothing else about it changes: it is still built, still linked from the Tools page, still has its
   breadcrumb, and is NOT marked noindex. It is only no longer put forward as what the firm is about.
 - Every page left gets <lastmod>, the day of the last commit that changed its own source file. A commit that only
@@ -27,7 +27,7 @@ from pathlib import Path
 
 BASE = "https://spataccoanalytics.com"
 UNLISTED = ("/films/", "/tools/afi-tracker/", "/tools/oscar-tracker/", "/tools/card-evaluator/",
-            "/tools/cricket-explainer/", "/tools/curling-explainer/", "/tools/football/")
+            "/tools/cricket-explainer/", "/tools/curling-explainer/")
 VERSION = re.compile(r"\?v=[0-9a-f]{6,12}")
 
 

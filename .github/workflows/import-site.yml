@@ -4,9 +4,8 @@
 #
 # Takes only files a browser is served as-is (pages, styles, scripts, images,
 # fonts) plus .htaccess files, from the main web root, skipping directories
-# other projects own (config/hosting.json never_touch) and the generated
-# tools/football/. Anything else (PHP and the like) is listed in the pull
-# request and left on the server, unmanaged.
+# other projects own (config/hosting.json never_touch). Anything else (PHP and
+# the like) is listed in the pull request and left on the server, unmanaged.
 #
 # Before anything is committed, every file is scanned for credentials. This
 # repository is public: one hit stops the import and nothing is pushed.
@@ -40,7 +39,7 @@ jobs:
           port=$(jq -r .ssh.port config/hosting.json)
           web=$(jq -r .paths.web_root config/hosting.json)
           never=$(jq -r '.never_touch | join(" ")' config/hosting.json)
-          ssh -o ConnectTimeout=25 -i ~/.ssh/deploy_key -p "$port" "$USER@$HOST" bash -s -- "$web" "'$never tools/football'" > listing.txt <<'REMOTE'
+          ssh -o ConnectTimeout=25 -i ~/.ssh/deploy_key -p "$port" "$USER@$HOST" bash -s -- "$web" "'$never'" > listing.txt <<'REMOTE'
           set -eu
           cd "$HOME/$1"
           prune=""
